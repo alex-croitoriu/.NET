@@ -70,14 +70,14 @@ sequenceDiagram
     actor B as Buyer
     participant API
 
-    S->>API: POST /api/listings/price-suggestion
+    S->>API: POST /api/v1/listings/price-suggestion
     API-->>S: suggested price and range
-    S->>API: POST /api/listings
-    S->>API: POST /api/listings/{id}/publish
-    B->>API: GET /api/listings?category=...
-    B->>API: POST /api/listings/{id}/reservations
+    S->>API: POST /api/v1/listings
+    S->>API: POST /api/v1/listings/{id}/publish
+    B->>API: GET /api/v1/listings?category=...
+    B->>API: POST /api/v1/listings/{id}/reservations
     API-->>B: 201 (expires in 48h)
-    S->>API: POST /api/listings/{id}/confirm-sale
+    S->>API: POST /api/v1/listings/{id}/confirm-sale
     API-->>S: 200 (Sold)
 ```
 
@@ -88,16 +88,16 @@ One .NET 10 minimal API organized in vertical slices (request, validation, handl
 
 | Slice | Endpoint |
 |-------|----------|
-| CreateMember | `POST /api/members` |
-| CreateListing | `POST /api/listings` |
-| PublishListing | `POST /api/listings/{id}/publish` |
-| GetListings | `GET /api/listings?category=&minPrice=&maxPrice=&page=&pageSize=` |
-| GetListingById | `GET /api/listings/{id}` |
-| ReserveListing | `POST /api/listings/{id}/reservations` |
-| CancelReservation | `DELETE /api/reservations/{id}` |
-| ConfirmSale | `POST /api/listings/{id}/confirm-sale` |
-| GetMyReservations | `GET /api/members/{memberId}/reservations` |
-| SuggestPrice | `POST /api/listings/price-suggestion` |
+| CreateMember | `POST /api/v1/members` |
+| CreateListing | `POST /api/v1/listings` |
+| PublishListing | `POST /api/v1/listings/{id}/publish` |
+| GetListings | `GET /api/v1/listings?category=&minPrice=&maxPrice=&page=&pageSize=` |
+| GetListingById | `GET /api/v1/listings/{id}` |
+| ReserveListing | `POST /api/v1/listings/{id}/reservations` |
+| CancelReservation | `DELETE /api/v1/reservations/{id}` |
+| ConfirmSale | `POST /api/v1/listings/{id}/confirm-sale` |
+| GetMyReservations | `GET /api/v1/members/{memberId}/reservations` |
+| SuggestPrice | `POST /api/v1/listings/price-suggestion` |
 
 ## 6. Hard rule: concurrent reservations
 
@@ -126,7 +126,7 @@ sequenceDiagram
 - **Features:** category, condition, product age in months, list price. **Label:** the price it actually sold for.
 - **Data:** first a **synthetic** CSV (clearly marked as synthetic, not real student data), later real sales from `Listing` rows with `Status = Sold`.
 - **Train tool:** a separate console tool produces `price-model.zip`; the API only loads it at startup.
-- **Endpoint:** `POST /api/listings/price-suggestion` returns a suggested price and a range (± the RMSE measured on the test set).
+- **Endpoint:** `POST /api/v1/listings/price-suggestion` returns a suggested price and a range (± the RMSE measured on the test set).
 
 
 ## 8. Testing
@@ -147,3 +147,9 @@ sequenceDiagram
 | 6. Final | Postman collections finished, retrain on real sales, discuss pitfalls, demo | Release `v1.0` |
 
 The AI work (step 5) can start in parallel once the skeleton exists, since it only depends on the model contract.
+
+## 10. Running the API (domain + in-memory repositories step)
+
+1. Install the .NET 10 SDK, then run `dotnet run` in this folder; the API listens on `http://localhost:5080`.
+2. In Postman choose **Import**, select `CampusMarket.postman_collection.json` (the `baseUrl` variable already points to port 5080).
+3. Run the collection top to bottom with the Collection Runner (data lives in memory, so restart the API before running it again).

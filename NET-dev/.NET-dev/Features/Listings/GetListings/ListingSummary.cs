@@ -1,0 +1,16 @@
+﻿using CampusMarket.Domain.Listings;
+
+namespace CampusMarket.Features.Listings.GetListings;
+
+public sealed record ListingSummary(
+    Guid Id,
+    string Title,
+    ListingCategory Category,
+    ItemCondition Condition,
+    decimal Price,
+    string Currency,
+    ListingStatus Status)
+{
+    public static ListingSummary From(Listing l) => new(
+        l.Id, l.Title, l.Category, l.Condition, l.AskingPrice.Amount, l.AskingPrice.Currency, l.Status);
+}

@@ -1,0 +1,28 @@
+using Asp.Versioning.Builder;
+using CampusMarket.Features.Listings.CreateListing;
+using CampusMarket.Features.Listings.DeleteListing;
+using CampusMarket.Features.Listings.GetListingById;
+using CampusMarket.Features.Listings.GetListings;
+using CampusMarket.Features.Listings.PublishListing;
+using CampusMarket.Features.Listings.UpdateListing;
+
+namespace CampusMarket.Features.Listings;
+
+public static class ListingsEndpoints
+{
+    public static IEndpointRouteBuilder MapListingsEndpoints(this IEndpointRouteBuilder app, ApiVersionSet versionSet)
+    {
+        var group = app.MapGroup("/api/v{version:apiVersion}/listings")
+            .WithTags("Listings")
+            .WithApiVersionSet(versionSet);
+
+        CreateListingEndpoint.Map(group);
+        PublishListingEndpoint.Map(group);
+        GetListingByIdEndpoint.Map(group);
+        GetListingsEndpoint.Map(group);
+        UpdateListingEndpoint.Map(group);
+        DeleteListingEndpoint.Map(group);
+
+        return app;
+    }
+}

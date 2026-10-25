@@ -8,7 +8,7 @@
     <RootNamespace>CampusMarket.UnitTests</RootNamespace>
   </PropertyGroup>
 
-  <!-- Coverage: measured on every `dotnet test`, build fails below 100% line and method coverage. -->
+  
   <PropertyGroup>
     <CollectCoverage>true</CollectCoverage>
     <CoverletOutputFormat>cobertura</CoverletOutputFormat>

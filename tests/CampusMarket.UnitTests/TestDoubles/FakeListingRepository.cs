@@ -5,8 +5,7 @@ namespace CampusMarket.UnitTests.TestDoubles;
 public sealed class FakeListingRepository : IListingRepository
 {
     private readonly Dictionary<Guid, Listing> _items = [];
-
-    // Switches to simulate the repository refusing a write (duplicate id, row deleted concurrently).
+    
     public bool AddSucceeds { get; set; } = true;
     public bool UpdateSucceeds { get; set; } = true;
     public bool DeleteSucceeds { get; set; } = true;

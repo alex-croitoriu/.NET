@@ -31,3 +31,9 @@
 - **Skill used:** integration-testing
 - **Result:** Created tests/CampusMarket.IntegrationTests (factory, base class, 11 test classes, 22 tests) and added the DefaultItemExcludes line to CampusMarket.csproj; 22/22 passed twice, root build 0 warnings, no API bugs found.
 - **Skill change / why:** none
+
+## 5. Write the code-review skill and review the own repo
+- **Prompt:** "/code-review-c"
+- **Skill used:** code-review-c
+- **Result:** The /code-review-c run created REVIEW.md with 4 Critical Test quality findings (the 4 *RequestTests only assert record constructor values to pad coverage) and changed no code.
+- **Skill change / why:** none

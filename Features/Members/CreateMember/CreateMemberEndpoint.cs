@@ -1,5 +1,4 @@
-using CampusMarket.Domain.Common;
-using CampusMarket.Domain.Members;
+using System.Diagnostics;
 using CampusMarket.Features.Common;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -12,23 +11,20 @@ public static class CreateMemberEndpoint
 
     private static async Task<Results<Created<CreateMemberResponse>, BadRequest<ProblemDetails>, Conflict<ProblemDetails>>> Handle(
         CreateMemberRequest request,
-        IMemberRepository members,
-        TimeProvider clock,
+        ICommandHandler<CreateMemberCommand, CreateMemberResponse> handler,
         CancellationToken cancellationToken)
     {
-        Member member;
-        try
-        {
-            member = Member.Create(request.DisplayName, Email.Create(request.Email), clock.GetUtcNow());
-        }
-        catch (DomainException ex)
-        {
-            return ApiProblems.Invalid(ex.Message);
-        }
+        var result = await handler.HandleAsync(
+            new CreateMemberCommand(request.DisplayName, request.Email), cancellationToken);
 
-        if (!await members.AddAsync(member, cancellationToken))
-            return ApiProblems.Duplicate($"A member with Id {member.Id} already exists.");
+        if (result.IsSuccess)
+            return TypedResults.Created($"/api/v1/members/{result.Value.Id}", result.Value);
 
-        return TypedResults.Created($"/api/v1/members/{member.Id}", CreateMemberResponse.From(member));
+        return result.Error.Type switch
+        {
+            ErrorType.Validation => ApiProblems.Invalid(result.Error.Message),
+            ErrorType.Conflict => ApiProblems.Conflict(result.Error.Message),
+            _ => throw new UnreachableException($"CreateMember cannot return {result.Error.Type}.")
+        };
     }
 }

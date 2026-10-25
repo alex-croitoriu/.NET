@@ -1,6 +1,4 @@
-﻿using CampusMarket.Domain.Common;
-using CampusMarket.Domain.Listings;
-using CampusMarket.Domain.Members;
+﻿using System.Diagnostics;
 using CampusMarket.Features.Common;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -13,34 +11,21 @@ public static class CreateListingEndpoint
 
     private static async Task<Results<Created<CreateListingResponse>, BadRequest<ProblemDetails>, Conflict<ProblemDetails>>> Handle(
         CreateListingRequest request,
-        IListingRepository listings,
-        IMemberRepository members,
-        TimeProvider clock,
+        ICommandHandler<CreateListingCommand, CreateListingResponse> handler,
         CancellationToken cancellationToken)
     {
-        if (await members.GetByIdAsync(request.SellerId, cancellationToken) is null)
-            return ApiProblems.Invalid($"Seller {request.SellerId} does not exist.");
+        var result = await handler.HandleAsync(new CreateListingCommand(
+            request.SellerId, request.Title, request.Description,
+            request.Category, request.Condition, request.Price, request.Currency), cancellationToken);
 
-        Listing listing;
-        try
+        if (result.IsSuccess)
+            return TypedResults.Created($"/api/v1/listings/{result.Value.Id}", result.Value);
+
+        return result.Error.Type switch
         {
-            listing = Listing.Create(
-                request.SellerId,
-                request.Title,
-                request.Description,
-                request.Category,
-                request.Condition,
-                Money.Create(request.Price, request.Currency ?? Money.DefaultCurrency),
-                clock.GetUtcNow());
-        }
-        catch (DomainException ex)
-        {
-            return ApiProblems.Invalid(ex.Message);
-        }
-
-        if (!await listings.AddAsync(listing, cancellationToken))
-            return ApiProblems.Duplicate($"A listing with Id {listing.Id} already exists.");
-
-        return TypedResults.Created($"/api/v1/listings/{listing.Id}", CreateListingResponse.From(listing));
+            ErrorType.Validation => ApiProblems.Invalid(result.Error.Message),
+            ErrorType.Conflict => ApiProblems.Conflict(result.Error.Message),
+            _ => throw new UnreachableException($"CreateListing cannot return {result.Error.Type}.")
+        };
     }
 }

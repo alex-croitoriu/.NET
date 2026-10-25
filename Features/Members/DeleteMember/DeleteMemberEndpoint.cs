@@ -1,6 +1,4 @@
-using CampusMarket.Domain.Common;
-using CampusMarket.Domain.Listings;
-using CampusMarket.Domain.Members;
+using System.Diagnostics;
 using CampusMarket.Features.Common;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -11,30 +9,21 @@ public static class DeleteMemberEndpoint
 {
     public static void Map(RouteGroupBuilder group) => group.MapDelete("/{id}", Handle);
 
-    private static async Task<Results<NoContent, NotFound, BadRequest<ProblemDetails>>> Handle(
+    private static async Task<Results<NoContent, NotFound<ProblemDetails>, Conflict<ProblemDetails>>> Handle(
         Guid id,
-        IMemberRepository members,
-        IListingRepository listings,
+        ICommandHandler<DeleteMemberCommand> handler,
         CancellationToken cancellationToken)
     {
-        var member = await members.GetByIdAsync(id, cancellationToken);
-        if (member is null)
-            return TypedResults.NotFound();
+        var result = await handler.HandleAsync(new DeleteMemberCommand(id), cancellationToken);
 
-        var allListings = await listings.GetAllAsync(cancellationToken);
+        if (result.IsSuccess)
+            return TypedResults.NoContent();
 
-        try
+        return result.Error.Type switch
         {
-            member.EnsureCanBeRemoved(allListings);
-        }
-        catch (DomainException ex)
-        {
-            return ApiProblems.Invalid(ex.Message);
-        }
-
-        if (!await members.DeleteAsync(id, cancellationToken))
-            return TypedResults.NotFound();
-
-        return TypedResults.NoContent();
+            ErrorType.NotFound => ApiProblems.NotFound(result.Error.Message),
+            ErrorType.Conflict => ApiProblems.Conflict(result.Error.Message),
+            _ => throw new UnreachableException($"DeleteMember cannot return {result.Error.Type}.")
+        };
     }
 }

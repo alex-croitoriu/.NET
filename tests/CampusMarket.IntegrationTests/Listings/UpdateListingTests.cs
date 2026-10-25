@@ -1,0 +1,70 @@
+using System.Net;
+using System.Net.Http.Json;
+using CampusMarket.Domain.Listings;
+using CampusMarket.Features.Listings.UpdateListing;
+using Microsoft.EntityFrameworkCore;
+
+namespace CampusMarket.IntegrationTests.Listings;
+
+public sealed class UpdateListingTests : IntegrationTestBase
+{
+    [Fact]
+    public async Task Given_DraftListing_When_Updating_Then_Returns200AndNewValuesAreStored()
+    {
+        var listing = NewListing();
+        await SeedAsync(listing);
+        var request = new UpdateListingRequest(
+            "Calculus II", "Some notes inside", ListingCategory.ProblemSet, ItemCondition.Worn, 30.5m, "EUR");
+
+        var response = await Client.PutAsJsonAsync($"/api/v1/listings/{listing.Id}", request, Json);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var body = await ReadBodyAsync<UpdateListingResponse>(response);
+        Assert.Equal(listing.Id, body.Id);
+        Assert.Equal(listing.SellerId, body.SellerId);
+        Assert.Equal("Calculus II", body.Title);
+        Assert.Equal("Some notes inside", body.Description);
+        Assert.Equal(ListingCategory.ProblemSet, body.Category);
+        Assert.Equal(ItemCondition.Worn, body.Condition);
+        Assert.Equal(30.5m, body.Price);
+        Assert.Equal("EUR", body.Currency);
+        Assert.Equal(ListingStatus.Draft, body.Status);
+        Assert.Equal(2, body.Version);
+        Assert.Equal(Factory.Clock.GetUtcNow(), body.CreatedAt);
+
+        var saved = await QueryDbAsync(db => db.Listings.SingleAsync());
+        Assert.Equal("Calculus II", saved.Title);
+        Assert.Equal("Some notes inside", saved.Description);
+        Assert.Equal(ListingCategory.ProblemSet, saved.Category);
+        Assert.Equal(ItemCondition.Worn, saved.Condition);
+        Assert.Equal(Money.Create(30.5m, "EUR"), saved.AskingPrice);
+        Assert.Equal(ListingStatus.Draft, saved.Status);
+        Assert.Equal(2, saved.Version);
+    }
+
+    [Fact]
+    public async Task Given_ZeroPrice_When_Updating_Then_Returns400AndOldValuesAreKept()
+    {
+        var listing = NewListing();
+        await SeedAsync(listing);
+        var request = new UpdateListingRequest(
+            "Calculus II", "Some notes inside", ListingCategory.ProblemSet, ItemCondition.Worn, 0m, null);
+
+        var response = await Client.PutAsJsonAsync($"/api/v1/listings/{listing.Id}", request, Json);
+
+        await AssertProblemAsync(response, HttpStatusCode.BadRequest, "Bad request", "Price must be greater than zero.");
+
+        var saved = await QueryDbAsync(db => db.Listings.SingleAsync());
+        Assert.Equal("Calculus I", saved.Title);
+        Assert.Equal("Barely used", saved.Description);
+        Assert.Equal(ListingCategory.Textbook, saved.Category);
+        Assert.Equal(ItemCondition.Good, saved.Condition);
+        Assert.Equal(Money.Create(45m), saved.AskingPrice);
+        Assert.Equal(1, saved.Version);
+    }
+
+    private Listing NewListing() => Listing.Create(
+        Guid.NewGuid(), "Calculus I", "Barely used", ListingCategory.Textbook, ItemCondition.Good,
+        Money.Create(45m), Factory.Clock.GetUtcNow());
+}

@@ -1,0 +1,68 @@
+using System.Net;
+using CampusMarket.Domain.Listings;
+using CampusMarket.Domain.Reservations;
+using CampusMarket.Features.Listings.GetListingById;
+using Microsoft.EntityFrameworkCore;
+
+namespace CampusMarket.IntegrationTests.Listings;
+
+public sealed class GetListingByIdTests : IntegrationTestBase
+{
+    [Fact]
+    public async Task Given_ReservedListing_When_GettingById_Then_Returns200WithSeededValuesAndReservation()
+    {
+        var listing = NewListing();
+        listing.Publish();
+        var buyerId = Guid.NewGuid();
+        var reservation = listing.Reserve(buyerId, 0, Factory.Clock.GetUtcNow());
+        await SeedAsync(listing);
+
+        var response = await Client.GetAsync($"/api/v1/listings/{listing.Id}");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var body = await ReadBodyAsync<GetListingByIdResponse>(response);
+        Assert.Equal(listing.Id, body.Id);
+        Assert.Equal(listing.SellerId, body.SellerId);
+        Assert.Equal("Calculus I", body.Title);
+        Assert.Equal("Barely used", body.Description);
+        Assert.Equal(ListingCategory.Textbook, body.Category);
+        Assert.Equal(ItemCondition.Good, body.Condition);
+        Assert.Equal(45m, body.Price);
+        Assert.Equal("RON", body.Currency);
+        Assert.Equal(ListingStatus.Reserved, body.Status);
+        Assert.Equal(3, body.Version);
+        Assert.Equal(Factory.Clock.GetUtcNow(), body.CreatedAt);
+        var bodyReservation = Assert.Single(body.Reservations);
+        Assert.Equal(
+            new ReservationResponse(
+                reservation.Id, buyerId, ReservationStatus.Active,
+                Factory.Clock.GetUtcNow(), Factory.Clock.GetUtcNow() + Reservation.Lifetime),
+            bodyReservation);
+
+        var saved = await QueryDbAsync(db => db.Listings.SingleAsync());
+        Assert.Equal(ListingStatus.Reserved, saved.Status);
+        Assert.Equal(3, saved.Version);
+        Assert.Equal(reservation.Id, Assert.Single(saved.Reservations).Id);
+    }
+
+    [Fact]
+    public async Task Given_UnknownId_When_GettingById_Then_Returns404AndDatabaseIsUnchanged()
+    {
+        var listing = NewListing();
+        await SeedAsync(listing);
+        var unknownId = Guid.NewGuid();
+
+        var response = await Client.GetAsync($"/api/v1/listings/{unknownId}");
+
+        await AssertProblemAsync(response, HttpStatusCode.NotFound, "Not found", $"Listing {unknownId} was not found.");
+
+        var saved = await QueryDbAsync(db => db.Listings.SingleAsync());
+        Assert.Equal(listing.Id, saved.Id);
+        Assert.Equal(1, saved.Version);
+    }
+
+    private Listing NewListing() => Listing.Create(
+        Guid.NewGuid(), "Calculus I", "Barely used", ListingCategory.Textbook, ItemCondition.Good,
+        Money.Create(45m), Factory.Clock.GetUtcNow());
+}

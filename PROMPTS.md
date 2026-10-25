@@ -1,7 +1,12 @@
 # PROMPTS.md
 
-## Skill 2: efcore-sqlite-repositories
+## 1. Write the cqrs skill and refactor the slices into commands/queries
+- **Prompt:** "edit <.claude/skills/cqrs/SKILL.md> and add the skill (prompt you need for cqrs specs) required and all you should need to follow the requirements from <Assignment2.docx.md>. Do this only for cqrs skill" / "/cqrs" / "/cqrs" / "rewrite cqrs skill for the new code" / "/cqrs"
+- **Skill used:** cqrs
+- **Result:** First /cqrs run refactored the old sync codebase (build + checks passed). After the repo was replaced by a tree with async repositories, `Create` factories and `/api/v1` versioning, the second /cqrs run was stopped because the skill no longer matched; the rewritten skill's run produced 7 commands, 4 queries, 11 async handlers, Result type and DI registration with 0 warnings, all 10 checks passing and the HTTP test OK (publish/delete conflicts now 409, 404 now has a ProblemDetails body).
+- **Skill change / why:** none
 
+## 2. Write the efcore-sqlite-repositories skill
 ### Run 1
 - Prompt: "Use the efcore-sqlite-repositories skill to replace the in-memory repositories with EF Core + SQLite."
 - Skill: efcore-sqlite-repositories (v1)
@@ -14,13 +19,15 @@
 - Result: Same 7 files in Infrastructure/Persistence/, same 3 modified files, same 2 deleted files. dotnet build: 0 warnings, 0 errors. Nothing changed under Features/ or Domain/. Smoke test passed (create, publish, update, get, restart, delete, get returns 404) and the app log had no exceptions. Money is stored as a single "amount|currency" column from the start, with no ComplexProperty attempt and no startup crash. The table is now named Reservations.
 - Before and after: run 1 (skill v1) took about 4 min 4 s and went through a failed ComplexProperty attempt that crashed the app at startup. Run 2 (skill v2) took 2 min 58 s with no failed attempt and uniform table names. This is one run each, so the time difference is only indicative.
 - Note: during the smoke test Claude's own first test request used an invalid category value and failed, then passed after it fixed the request. That was a mistake in its test script, not in the generated code.
-## 1. Write the cqrs skill and refactor the slices into commands/queries
-- **Prompt:** "edit <.claude/skills/cqrs/SKILL.md> and add the skill (prompt you need for cqrs specs) required and all you should need to follow the requirements from <Assignment2.docx.md>. Do this only for cqrs skill" / "/cqrs" / "/cqrs" / "rewrite cqrs skill for the new code" / "/cqrs"
-- **Skill used:** cqrs
-- **Result:** First /cqrs run refactored the old sync codebase (build + checks passed). After the repo was replaced by a tree with async repositories, `Create` factories and `/api/v1` versioning, the second /cqrs run was stopped because the skill no longer matched; the rewritten skill's run produced 7 commands, 4 queries, 11 async handlers, Result type and DI registration with 0 warnings, all 10 checks passing and the HTTP test OK (publish/delete conflicts now 409, 404 now has a ProblemDetails body).
-- **Skill change / why:** none
-## 2. Generate the unit-test project with the unit-testing skill
+
+## 3. Generate the unit-test project with the unit-testing skill
 - **Prompt:** "/unit-testing"
 - **Skill used:** unit-testing
 - **Result:** Created tests/CampusMarket.UnitTests (hand-written fakes, FakeClock, Build helpers, 160 test methods / 190 test cases, all green twice), COVERAGE.md, coverage/ report, .config/dotnet-tools.json and the README section; only the tests/** ItemGroup was added to CampusMarket.csproj. Coverage: 100% line, 99.3% branch, 100% method (the one unreachable branch is Listing.cs:168). The first run was at 93.7% line because multi-line Request/Response record getters were never read, so 4 extra *RequestTests were added and the record assertions switched to BeEquivalentTo. Other deviations: the tool manifest was created at the root and had to be moved to .config/, the two "already exists" Conflict messages are checked with a regex because they contain a generated GUID, and the free ReportGenerator does not show method coverage.
+- **Skill change / why:** none
+
+## 4. Write the integration-testing skill and generate the integration tests
+- **Prompt:** "/integration-testing"
+- **Skill used:** integration-testing
+- **Result:** Created tests/CampusMarket.IntegrationTests (factory, base class, 11 test classes, 22 tests) and added the DefaultItemExcludes line to CampusMarket.csproj; 22/22 passed twice, root build 0 warnings, no API bugs found.
 - **Skill change / why:** none

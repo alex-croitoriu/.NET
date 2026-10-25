@@ -60,8 +60,9 @@ The domain has private setters, get-only properties, private constructors and a 
 - Enums (`ListingCategory`, `ItemCondition`, `ListingStatus`, `ReservationStatus`) are stored as strings: `HasConversion<string>()`.
 - `Listing.Version` is a concurrency token: `IsConcurrencyToken()`. The domain increments it, EF checks the old value.
 - `Member.Email` (a record with private constructor): `HasConversion(e => e.Value, v => Email.Create(v))`, max length `Email.MaxLength`.
-- `Listing.AskingPrice` (a `Money` record, private constructor): FIRST try `ComplexProperty` with two columns (Amount with `HasPrecision(18, 2)`, Currency with max length 3). If EF cannot bind the `Listing` constructor, fall back to a single-column `ValueConverter` (string "amount|currency" with invariant culture, parsed through `Money.Create`). Add a one-line code comment stating which one is used and why. Do not change `Money` or `Listing` to make this work.
+- `Listing.AskingPrice` (a `Money` record, private constructor): EF cannot bind a value object to the `Listing` constructor, so do NOT use `ComplexProperty` or `OwnsOne` (a previous run crashed at startup with the error "Cannot bind askingPrice in Listing"). Use a single-column `ValueConverter` directly: string "amount|currency" (amount with invariant culture), parsed back through `Money.Create`. Add a one-line code comment saying why. Do not change `Money` or `Listing`.
 - `Listing.Reservations`: one-to-many to Reservation, foreign key `Reservation.ListingId`, `OnDelete(DeleteBehavior.Cascade)`, access through the private field: `Navigation(l => l.Reservations).HasField("_reservations").UsePropertyAccessMode(PropertyAccessMode.Field).AutoInclude()`.
+- `Reservation` has no DbSet, so call `builder.ToTable("Reservations")` in `ReservationConfiguration` to keep table names plural like `Listings` and `Members`.
 - Do not map static members (`Reservation.Lifetime`) or computed members.
 
 # Repository rules

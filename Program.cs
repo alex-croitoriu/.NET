@@ -1,8 +1,10 @@
 using System.Text.Json.Serialization;
 using Asp.Versioning;
+using CampusMarket.Domain.Listings;
+using CampusMarket.Domain.Members;
 using CampusMarket.Features.Listings;
 using CampusMarket.Features.Members;
-using CampusMarket.Infrastructure.Persistence;
+using CampusMarket.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -18,15 +20,10 @@ builder.Services.AddApiVersioning(options =>
 
 builder.Services.AddSingleton(TimeProvider.System);
 
-builder.Services.AddPersistence(builder.Configuration.GetConnectionString("Default") ?? "Data Source=campusmarket.db");
+builder.Services.AddSingleton<IListingRepository, InMemoryListingRepository>();
+builder.Services.AddSingleton<IMemberRepository, InMemoryMemberRepository>();
 
 var app = builder.Build();
-
-using (var scope = app.Services.CreateScope())
-{
-    var db = scope.ServiceProvider.GetRequiredService<CampusMarketDbContext>();
-    db.Database.EnsureCreated();
-}
 
 var apiVersionSet = app.NewApiVersionSet()
     .HasApiVersion(new ApiVersion(1, 0))

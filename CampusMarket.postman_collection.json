@@ -1,13 +1,17 @@
 {
   "info": {
-    "name": "CampusMarket - Domain and in-memory repositories",
-    "description": "11 vertical slices (5 Members, 6 Listings). Run the collection top to bottom with the Collection Runner: folders are ordered by dependency and the tests save ids in collection variables. Data lives in memory, so restart the API before re-running the whole collection.",
+    "name": "CampusMarket - CQRS handlers, URL-segment API versioning",
+    "description": "11 vertical slices (5 Members, 6 Listings), each endpoint delegating to a command or query handler. Routes are versioned by URL segment (/api/v{version}/...); the version comes from the apiVersion collection variable and every versioned response must report the api-supported-versions header. Expected failures come back as ProblemDetails (400 validation, 404 not found, 409 conflict with the entity's current state). Run the collection top to bottom with the Collection Runner: folders are ordered by dependency and the tests save ids in collection variables. Data lives in memory, so restart the API before re-running the whole collection.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     {
       "key": "baseUrl",
       "value": "http://localhost:5080"
+    },
+    {
+      "key": "apiVersion",
+      "value": "1"
     },
     {
       "key": "memberId",
@@ -28,8 +32,101 @@
   ],
   "item": [
     {
+      "name": "00 API versioning",
+      "description": "GET /api/v{version}/members - the version is a URL segment; only 1.0 is registered",
+      "item": [
+        {
+          "name": "200 v1.0 is the same version as v1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"api-supported-versions header reports 1.0\", () => pm.expect(pm.response.headers.get(\"api-supported-versions\")).to.include(\"1.0\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1.0/members",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1.0",
+                "members"
+              ]
+            }
+          }
+        },
+        {
+          "name": "404 unsupported version v2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/members",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "members"
+              ]
+            }
+          }
+        },
+        {
+          "name": "404 missing version segment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/members",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "members"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "01 Members - CreateMember",
-      "description": "POST /api/v1/members",
+      "description": "POST /api/v{version}/members",
       "item": [
         {
           "name": "201 happy path: create seller (saves memberId)",
@@ -40,7 +137,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
-                  "pm.test(\"Location header points to the new resource\", () => { const id = pm.response.json().id; pm.expect(pm.response.headers.get(\"Location\")).to.eql(\"/api/v1/members/\" + id); });",
+                  "pm.test(\"Location header points to the new resource\", () => { const id = pm.response.json().id; pm.expect(pm.response.headers.get(\"Location\")).to.eql(\"/api/v\" + pm.collectionVariables.get(\"apiVersion\") + \"/members/\" + id); });",
                   "pm.test(\"body echoes the data (email lower-cased)\", () => { const b = pm.response.json(); pm.expect(b.displayName).to.eql(\"Alice Popescu\"); pm.expect(b.email).to.eql(\"alice@campus.ro\"); });",
                   "pm.collectionVariables.set(\"memberId\", pm.response.json().id);"
                 ]
@@ -56,13 +153,13 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/members",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/members",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
+                "v{{apiVersion}}",
                 "members"
               ]
             },
@@ -100,13 +197,13 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/members",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/members",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
+                "v{{apiVersion}}",
                 "members"
               ]
             },
@@ -144,13 +241,13 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/members",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/members",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
+                "v{{apiVersion}}",
                 "members"
               ]
             },
@@ -188,13 +285,13 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/members",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/members",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
+                "v{{apiVersion}}",
                 "members"
               ]
             },
@@ -213,7 +310,7 @@
     },
     {
       "name": "02 Members - GetMemberById",
-      "description": "GET /api/v1/members/{id}",
+      "description": "GET /api/v{version}/members/{id}",
       "item": [
         {
           "name": "200 happy path",
@@ -233,13 +330,13 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/members/{{memberId}}",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/members/{{memberId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
+                "v{{apiVersion}}",
                 "members",
                 "{{memberId}}"
               ]
@@ -254,7 +351,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));"
+                  "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"error body has a detail message\", () => pm.expect(pm.response.json().detail).to.be.a(\"string\").and.not.empty);"
                 ]
               }
             }
@@ -263,13 +361,13 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/members/00000000-0000-0000-0000-000000000001",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/members/00000000-0000-0000-0000-000000000001",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
+                "v{{apiVersion}}",
                 "members",
                 "00000000-0000-0000-0000-000000000001"
               ]
@@ -293,13 +391,13 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/members/not-a-guid",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/members/not-a-guid",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
+                "v{{apiVersion}}",
                 "members",
                 "not-a-guid"
               ]
@@ -310,7 +408,7 @@
     },
     {
       "name": "03 Members - GetMembers",
-      "description": "GET /api/v1/members?search=&page=&pageSize=",
+      "description": "GET /api/v{version}/members?search=&page=&pageSize=",
       "item": [
         {
           "name": "200 happy path: lists both members",
@@ -330,13 +428,13 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/members",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/members",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
+                "v{{apiVersion}}",
                 "members"
               ]
             }
@@ -360,13 +458,13 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/members?search=alice",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/members?search=alice",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
+                "v{{apiVersion}}",
                 "members"
               ],
               "query": [
@@ -396,13 +494,13 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/members?search=zzz-nobody",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/members?search=zzz-nobody",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
+                "v{{apiVersion}}",
                 "members"
               ],
               "query": [
@@ -432,13 +530,13 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/members?pageSize=0",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/members?pageSize=0",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
+                "v{{apiVersion}}",
                 "members"
               ],
               "query": [
@@ -454,7 +552,7 @@
     },
     {
       "name": "04 Members - UpdateMember",
-      "description": "PUT /api/v1/members/{id}",
+      "description": "PUT /api/v{version}/members/{id}",
       "item": [
         {
           "name": "200 happy path",
@@ -479,13 +577,13 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/members/{{memberId}}",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/members/{{memberId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
+                "v{{apiVersion}}",
                 "members",
                 "{{memberId}}"
               ]
@@ -509,7 +607,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));"
+                  "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"error body has a detail message\", () => pm.expect(pm.response.json().detail).to.be.a(\"string\").and.not.empty);"
                 ]
               }
             }
@@ -523,13 +622,13 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/members/00000000-0000-0000-0000-000000000001",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/members/00000000-0000-0000-0000-000000000001",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
+                "v{{apiVersion}}",
                 "members",
                 "00000000-0000-0000-0000-000000000001"
               ]
@@ -568,13 +667,13 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/members/{{memberId}}",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/members/{{memberId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
+                "v{{apiVersion}}",
                 "members",
                 "{{memberId}}"
               ]
@@ -613,13 +712,13 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/members/{{memberId}}",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/members/{{memberId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
+                "v{{apiVersion}}",
                 "members",
                 "{{memberId}}"
               ]
@@ -639,7 +738,7 @@
     },
     {
       "name": "05 Listings - CreateListing",
-      "description": "POST /api/v1/listings",
+      "description": "POST /api/v{version}/listings",
       "item": [
         {
           "name": "201 happy path (saves listingId)",
@@ -650,7 +749,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
-                  "pm.test(\"Location header points to the new resource\", () => { const id = pm.response.json().id; pm.expect(pm.response.headers.get(\"Location\")).to.eql(\"/api/v1/listings/\" + id); });",
+                  "pm.test(\"Location header points to the new resource\", () => { const id = pm.response.json().id; pm.expect(pm.response.headers.get(\"Location\")).to.eql(\"/api/v\" + pm.collectionVariables.get(\"apiVersion\") + \"/listings/\" + id); });",
                   "pm.test(\"starts as Draft, version 1, price kept\", () => { const b = pm.response.json(); pm.expect(b.status).to.eql(\"Draft\"); pm.expect(b.version).to.eql(1); pm.expect(b.price).to.eql(80); pm.expect(b.currency).to.eql(\"RON\"); });",
                   "pm.collectionVariables.set(\"listingId\", pm.response.json().id);"
                 ]
@@ -666,13 +765,13 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/listings",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
+                "v{{apiVersion}}",
                 "listings"
               ]
             },
@@ -710,13 +809,13 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/listings",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
+                "v{{apiVersion}}",
                 "listings"
               ]
             },
@@ -754,13 +853,13 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/listings",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
+                "v{{apiVersion}}",
                 "listings"
               ]
             },
@@ -798,13 +897,13 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/listings",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
+                "v{{apiVersion}}",
                 "listings"
               ]
             },
@@ -841,13 +940,13 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/listings",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
+                "v{{apiVersion}}",
                 "listings"
               ]
             },
@@ -885,13 +984,13 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/listings",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
+                "v{{apiVersion}}",
                 "listings"
               ]
             },
@@ -910,7 +1009,7 @@
     },
     {
       "name": "06 Listings - PublishListing",
-      "description": "POST /api/v1/listings/{id}/publish",
+      "description": "POST /api/v{version}/listings/{id}/publish",
       "item": [
         {
           "name": "200 happy path: Draft becomes Active, version goes up",
@@ -930,13 +1029,13 @@
             "method": "POST",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/listings/{{listingId}}/publish",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings/{{listingId}}/publish",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
+                "v{{apiVersion}}",
                 "listings",
                 "{{listingId}}",
                 "publish"
@@ -952,38 +1051,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/listings/00000000-0000-0000-0000-000000000001/publish",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "listings",
-                "00000000-0000-0000-0000-000000000001",
-                "publish"
-              ]
-            }
-          }
-        },
-        {
-          "name": "400 edge case: publishing again (already Active)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"400 Bad Request\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));",
                   "pm.test(\"error body has a detail message\", () => pm.expect(pm.response.json().detail).to.be.a(\"string\").and.not.empty);"
                 ]
               }
@@ -993,13 +1061,45 @@
             "method": "POST",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/listings/{{listingId}}/publish",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings/00000000-0000-0000-0000-000000000001/publish",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
+                "v{{apiVersion}}",
+                "listings",
+                "00000000-0000-0000-0000-000000000001",
+                "publish"
+              ]
+            }
+          }
+        },
+        {
+          "name": "409 edge case: publishing again (already Active)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409 Conflict\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"error body has a detail message\", () => pm.expect(pm.response.json().detail).to.be.a(\"string\").and.not.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings/{{listingId}}/publish",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
                 "listings",
                 "{{listingId}}",
                 "publish"
@@ -1024,13 +1124,13 @@
             "method": "POST",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/listings/not-a-guid/publish",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings/not-a-guid/publish",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
+                "v{{apiVersion}}",
                 "listings",
                 "not-a-guid",
                 "publish"
@@ -1042,7 +1142,7 @@
     },
     {
       "name": "07 Listings - GetListingById",
-      "description": "GET /api/v1/listings/{id}",
+      "description": "GET /api/v{version}/listings/{id}",
       "item": [
         {
           "name": "200 happy path",
@@ -1062,13 +1162,13 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/listings/{{listingId}}",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings/{{listingId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
+                "v{{apiVersion}}",
                 "listings",
                 "{{listingId}}"
               ]
@@ -1083,7 +1183,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));"
+                  "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"error body has a detail message\", () => pm.expect(pm.response.json().detail).to.be.a(\"string\").and.not.empty);"
                 ]
               }
             }
@@ -1092,13 +1193,13 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/listings/00000000-0000-0000-0000-000000000001",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings/00000000-0000-0000-0000-000000000001",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
+                "v{{apiVersion}}",
                 "listings",
                 "00000000-0000-0000-0000-000000000001"
               ]
@@ -1122,13 +1223,13 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/listings/not-a-guid",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings/not-a-guid",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
+                "v{{apiVersion}}",
                 "listings",
                 "not-a-guid"
               ]
@@ -1139,7 +1240,7 @@
     },
     {
       "name": "08 Listings - GetListings",
-      "description": "GET /api/v1/listings?category=&minPrice=&maxPrice=&page=&pageSize=",
+      "description": "GET /api/v{version}/listings?category=&minPrice=&maxPrice=&page=&pageSize=",
       "item": [
         {
           "name": "200 happy path: filter by category and price range",
@@ -1159,13 +1260,13 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/listings?category=Textbook&minPrice=10&maxPrice=200&page=1&pageSize=5",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings?category=Textbook&minPrice=10&maxPrice=200&page=1&pageSize=5",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
+                "v{{apiVersion}}",
                 "listings"
               ],
               "query": [
@@ -1211,13 +1312,13 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/listings?page=99",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings?page=99",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
+                "v{{apiVersion}}",
                 "listings"
               ],
               "query": [
@@ -1247,13 +1348,13 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/listings?minPrice=500&maxPrice=10",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings?minPrice=500&maxPrice=10",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
+                "v{{apiVersion}}",
                 "listings"
               ],
               "query": [
@@ -1286,13 +1387,13 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/listings?category=Spaceship",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings?category=Spaceship",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
+                "v{{apiVersion}}",
                 "listings"
               ],
               "query": [
@@ -1308,7 +1409,7 @@
     },
     {
       "name": "09 Listings - UpdateListing",
-      "description": "PUT /api/v1/listings/{id}",
+      "description": "PUT /api/v{version}/listings/{id}",
       "item": [
         {
           "name": "200 happy path: new title and price, version goes up",
@@ -1333,13 +1434,13 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/listings/{{listingId}}",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings/{{listingId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
+                "v{{apiVersion}}",
                 "listings",
                 "{{listingId}}"
               ]
@@ -1363,7 +1464,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));"
+                  "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"error body has a detail message\", () => pm.expect(pm.response.json().detail).to.be.a(\"string\").and.not.empty);"
                 ]
               }
             }
@@ -1377,13 +1479,13 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/listings/00000000-0000-0000-0000-000000000001",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings/00000000-0000-0000-0000-000000000001",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
+                "v{{apiVersion}}",
                 "listings",
                 "00000000-0000-0000-0000-000000000001"
               ]
@@ -1422,13 +1524,13 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/listings/{{listingId}}",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings/{{listingId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
+                "v{{apiVersion}}",
                 "listings",
                 "{{listingId}}"
               ]
@@ -1467,13 +1569,13 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/listings/{{listingId}}",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings/{{listingId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
+                "v{{apiVersion}}",
                 "listings",
                 "{{listingId}}"
               ]
@@ -1493,7 +1595,7 @@
     },
     {
       "name": "10 Listings - DeleteListing",
-      "description": "DELETE /api/v1/listings/{id}",
+      "description": "DELETE /api/v{version}/listings/{id}",
       "item": [
         {
           "name": "204 happy path",
@@ -1512,13 +1614,13 @@
             "method": "DELETE",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/listings/{{deleteListingId}}",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings/{{deleteListingId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
+                "v{{apiVersion}}",
                 "listings",
                 "{{deleteListingId}}"
               ]
@@ -1533,7 +1635,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));"
+                  "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"error body has a detail message\", () => pm.expect(pm.response.json().detail).to.be.a(\"string\").and.not.empty);"
                 ]
               }
             }
@@ -1542,13 +1645,13 @@
             "method": "DELETE",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/listings/{{deleteListingId}}",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings/{{deleteListingId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
+                "v{{apiVersion}}",
                 "listings",
                 "{{deleteListingId}}"
               ]
@@ -1563,7 +1666,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));"
+                  "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"error body has a detail message\", () => pm.expect(pm.response.json().detail).to.be.a(\"string\").and.not.empty);"
                 ]
               }
             }
@@ -1572,13 +1676,13 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/listings/{{deleteListingId}}",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings/{{deleteListingId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
+                "v{{apiVersion}}",
                 "listings",
                 "{{deleteListingId}}"
               ]
@@ -1602,13 +1706,13 @@
             "method": "DELETE",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/listings/not-a-guid",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings/not-a-guid",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
+                "v{{apiVersion}}",
                 "listings",
                 "not-a-guid"
               ]
@@ -1619,17 +1723,17 @@
     },
     {
       "name": "11 Members - DeleteMember",
-      "description": "DELETE /api/v1/members/{id} (runs last: needs the listing created earlier)",
+      "description": "DELETE /api/v{version}/members/{id} (runs last: needs the listing created earlier)",
       "item": [
         {
-          "name": "400 member still owns a listing",
+          "name": "409 member still owns a listing",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"400 Bad Request\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"409 Conflict\", () => pm.response.to.have.status(409));",
                   "pm.test(\"error body has a detail message\", () => pm.expect(pm.response.json().detail).to.be.a(\"string\").and.not.empty);"
                 ]
               }
@@ -1639,13 +1743,13 @@
             "method": "DELETE",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/members/{{memberId}}",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/members/{{memberId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
+                "v{{apiVersion}}",
                 "members",
                 "{{memberId}}"
               ]
@@ -1669,13 +1773,13 @@
             "method": "DELETE",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/members/{{otherMemberId}}",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/members/{{otherMemberId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
+                "v{{apiVersion}}",
                 "members",
                 "{{otherMemberId}}"
               ]
@@ -1690,7 +1794,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));"
+                  "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"error body has a detail message\", () => pm.expect(pm.response.json().detail).to.be.a(\"string\").and.not.empty);"
                 ]
               }
             }
@@ -1699,13 +1804,13 @@
             "method": "DELETE",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/members/{{otherMemberId}}",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/members/{{otherMemberId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "v1",
+                "v{{apiVersion}}",
                 "members",
                 "{{otherMemberId}}"
               ]
@@ -1713,6 +1818,20 @@
           }
         }
       ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Every request routed to a supported version must advertise it (ReportApiVersions = true).",
+          "if (pm.request.url.getPath().startsWith(\"/api/v\" + pm.collectionVariables.get(\"apiVersion\") + \"/\")) {",
+          "    pm.test(\"api-supported-versions header reports 1.0\", () => pm.expect(pm.response.headers.get(\"api-supported-versions\")).to.include(\"1.0\"));",
+          "}"
+        ]
+      }
     }
   ]
 }

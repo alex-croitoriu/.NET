@@ -1,5 +1,19 @@
 # PROMPTS.md
 
+## Skill 2: efcore-sqlite-repositories
+
+### Run 1
+- Prompt: "Use the efcore-sqlite-repositories skill to replace the in-memory repositories with EF Core + SQLite."
+- Skill: efcore-sqlite-repositories (v1)
+- Result: Generated the 7 files in Infrastructure/Persistence/, deleted the two InMemory repositories, updated Program.cs, .gitignore and the .csproj. dotnet build: 0 warnings, 0 errors. Nothing changed under Features/ or Domain/. Smoke test (create, publish, update, get, restart, delete) passed. Problem: the skill told Claude to try ComplexProperty for Money first. The app crashed at startup with "Cannot bind 'askingPrice' in Listing(...)", so Claude fell back to a single-column ValueConverter. The run took about 4 minutes.
+- Skill change: after this run I changed the skill to v2: Money must use a single-column ValueConverter directly (no ComplexProperty or OwnsOne, because EF cannot bind a value object to the Listing constructor), and ReservationConfiguration must call ToTable("Reservations") so the table names are plural like Listings and Members.
+
+### Run 2
+- Prompt: "Use the efcore-sqlite-repositories skill to replace the in-memory repositories with EF Core + SQLite." (same prompt, new session, run after reverting the run 1 code)
+- Skill: efcore-sqlite-repositories (v2)
+- Result: Same 7 files in Infrastructure/Persistence/, same 3 modified files, same 2 deleted files. dotnet build: 0 warnings, 0 errors. Nothing changed under Features/ or Domain/. Smoke test passed (create, publish, update, get, restart, delete, get returns 404) and the app log had no exceptions. Money is stored as a single "amount|currency" column from the start, with no ComplexProperty attempt and no startup crash. The table is now named Reservations.
+- Before and after: run 1 (skill v1) took about 4 min 4 s and went through a failed ComplexProperty attempt that crashed the app at startup. Run 2 (skill v2) took 2 min 58 s with no failed attempt and uniform table names. This is one run each, so the time difference is only indicative.
+- Note: during the smoke test Claude's own first test request used an invalid category value and failed, then passed after it fixed the request. That was a mistake in its test script, not in the generated code.
 ## 1. Write the cqrs skill and refactor the slices into commands/queries
 - **Prompt:** "edit <.claude/skills/cqrs/SKILL.md> and add the skill (prompt you need for cqrs specs) required and all you should need to follow the requirements from <Assignment2.docx.md>. Do this only for cqrs skill" / "/cqrs" / "/cqrs" / "rewrite cqrs skill for the new code" / "/cqrs"
 - **Skill used:** cqrs

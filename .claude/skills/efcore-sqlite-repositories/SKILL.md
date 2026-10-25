@@ -9,10 +9,10 @@ description: Replaces the in-memory repositories (InMemoryListingRepository, InM
 
 1. NEVER modify any file under `Features/` or `Domain/`. If something seems to require it, STOP and report the problem instead of editing.
 2. The repository interfaces keep their exact signatures and return semantics:
-&#x20;  - `AddAsync` returns `false` if an entity with the same Id already exists, otherwise `true`.
-&#x20;  - `UpdateAsync` and `DeleteAsync` return `false` if the entity does not exist, otherwise `true`.
-&#x20;  - `GetByIdAsync` returns `null` if not found.
-&#x20;  - `GetAllAsync` returns an `IReadOnlyList<T>` (empty when nothing exists).
+   - `AddAsync` returns `false` if an entity with the same Id already exists, otherwise `true`.
+   - `UpdateAsync` and `DeleteAsync` return `false` if the entity does not exist, otherwise `true`.
+   - `GetByIdAsync` returns `null` if not found.
+   - `GetAllAsync` returns an `IReadOnlyList<T>` (empty when nothing exists).
 3. Do not add database constraints the in-memory version did not have (no unique indexes, e.g. none on Email). Domain rules stay in the domain.
 4. Only write generated code. Do not leave scratch files, smoke-test projects or test code behind.
 
@@ -98,47 +98,47 @@ namespace CampusMarket.Infrastructure.Persistence.Repositories;
 
 public sealed class EfMemberRepository(CampusMarketDbContext db) : IMemberRepository
 {
-&#x20;   public async Task<bool> AddAsync(Member member, CancellationToken cancellationToken = default)
-&#x20;   {
-&#x20;       ArgumentNullException.ThrowIfNull(member);
+    public async Task<bool> AddAsync(Member member, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(member);
 
-&#x20;       if (await db.Members.AnyAsync(m => m.Id == member.Id, cancellationToken))
-&#x20;           return false;
+        if (await db.Members.AnyAsync(m => m.Id == member.Id, cancellationToken))
+            return false;
 
-&#x20;       db.Members.Add(member);
-&#x20;       await db.SaveChangesAsync(cancellationToken);
-&#x20;       return true;
-&#x20;   }
+        db.Members.Add(member);
+        await db.SaveChangesAsync(cancellationToken);
+        return true;
+    }
 
-&#x20;   public Task<Member?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
-&#x20;       db.Members.FirstOrDefaultAsync(m => m.Id == id, cancellationToken);
+    public Task<Member?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
+        db.Members.FirstOrDefaultAsync(m => m.Id == id, cancellationToken);
 
-&#x20;   public async Task<IReadOnlyList<Member>> GetAllAsync(CancellationToken cancellationToken = default) =>
-&#x20;       await db.Members.AsNoTracking().ToListAsync(cancellationToken);
+    public async Task<IReadOnlyList<Member>> GetAllAsync(CancellationToken cancellationToken = default) =>
+        await db.Members.AsNoTracking().ToListAsync(cancellationToken);
 
-&#x20;   public async Task<bool> UpdateAsync(Member member, CancellationToken cancellationToken = default)
-&#x20;   {
-&#x20;       ArgumentNullException.ThrowIfNull(member);
+    public async Task<bool> UpdateAsync(Member member, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(member);
 
-&#x20;       if (db.Entry(member).State == EntityState.Detached)
-&#x20;           throw new InvalidOperationException("Member must be loaded through the repository before updating.");
+        if (db.Entry(member).State == EntityState.Detached)
+            throw new InvalidOperationException("Member must be loaded through the repository before updating.");
 
-&#x20;       if (!await db.Members.AnyAsync(m => m.Id == member.Id, cancellationToken))
-&#x20;           return false;
+        if (!await db.Members.AnyAsync(m => m.Id == member.Id, cancellationToken))
+            return false;
 
-&#x20;       await db.SaveChangesAsync(cancellationToken);
-&#x20;       return true;
-&#x20;   }
+        await db.SaveChangesAsync(cancellationToken);
+        return true;
+    }
 
-&#x20;   public async Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken = default)
-&#x20;   {
-&#x20;       var member = await db.Members.FirstOrDefaultAsync(m => m.Id == id, cancellationToken);
-&#x20;       if (member is null)
-&#x20;           return false;
+    public async Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        var member = await db.Members.FirstOrDefaultAsync(m => m.Id == id, cancellationToken);
+        if (member is null)
+            return false;
 
-&#x20;       db.Members.Remove(member);
-&#x20;       await db.SaveChangesAsync(cancellationToken);
-&#x20;       return true;
-&#x20;   }
+        db.Members.Remove(member);
+        await db.SaveChangesAsync(cancellationToken);
+        return true;
+    }
 }
 ```

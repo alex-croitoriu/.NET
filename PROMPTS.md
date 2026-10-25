@@ -32,8 +32,17 @@
 - **Result:** Created tests/CampusMarket.IntegrationTests (factory, base class, 11 test classes, 22 tests) and added the DefaultItemExcludes line to CampusMarket.csproj; 22/22 passed twice, root build 0 warnings, no API bugs found.
 - **Skill change / why:** none
 
-## 5. Write the code-review skill and review the own repo
+## 5. Write the code-review skill and review the own repo & colleague repo
+
+Our project
 - **Prompt:** "/code-review-c"
 - **Skill used:** code-review-c
 - **Result:** The /code-review-c run created REVIEW.md with 4 Critical Test quality findings (the 4 *RequestTests only assert record constructor values to pad coverage) and changed no code.
+- **Skill change / why:** none
+
+
+Another project
+- **Prompt:** "/code-review-c ../CampusMarket"
+- **Skill used:** code-review-c
+- **Result:** Appended a "CampusMarket" section (commit 29a7dd5) to REVIEW.md with 0 findings ("No issues found"); SaveChangesCount asserts and the unique favorites index were not reported because the classmate's own skills allow them. A real page-overflow bug in GetListingsHandler/GetMembersHandler (`(Page - 1) * PageSize`) was left out because it fits none of the six categories. No code changed in either repo.
 - **Skill change / why:** none

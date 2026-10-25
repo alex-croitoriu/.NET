@@ -1,4 +1,4 @@
-using CampusMarket.Domain.Members;
+using System.Diagnostics;
 using CampusMarket.Features.Common;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -10,30 +10,21 @@ public static class GetMembersEndpoint
     public static void Map(RouteGroupBuilder group) => group.MapGet("/", Handle);
 
     private static async Task<Results<Ok<GetMembersResponse>, BadRequest<ProblemDetails>>> Handle(
-        IMemberRepository members,
+        IQueryHandler<GetMembersQuery, GetMembersResponse> handler,
         CancellationToken cancellationToken,
         string? search,
         int page = 1,
         int pageSize = Paging.DefaultPageSize)
     {
-        if (Paging.Validate(page, pageSize) is { } error)
-            return ApiProblems.Invalid(error);
+        var result = await handler.HandleAsync(new GetMembersQuery(search, page, pageSize), cancellationToken);
 
-        var all = await members.GetAllAsync(cancellationToken);
+        if (result.IsSuccess)
+            return TypedResults.Ok(result.Value);
 
-        var filtered = all
-            .Where(m => string.IsNullOrWhiteSpace(search)
-                        || m.DisplayName.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase))
-            .OrderBy(m => m.CreatedAt)
-            .ThenBy(m => m.Id)
-            .ToList();
-
-        var items = filtered
-            .Skip(Paging.Skip(page, pageSize))
-            .Take(pageSize)
-            .Select(MemberSummary.From)
-            .ToList();
-
-        return TypedResults.Ok(new GetMembersResponse(items, page, pageSize, filtered.Count));
+        return result.Error.Type switch
+        {
+            ErrorType.Validation => ApiProblems.Invalid(result.Error.Message),
+            _ => throw new UnreachableException($"GetMembers cannot return {result.Error.Type}.")
+        };
     }
 }

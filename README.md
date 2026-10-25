@@ -153,3 +153,11 @@ The AI work (step 5) can start in parallel once the skeleton exists, since it on
 1. Install the .NET 10 SDK, then run `dotnet run` in this folder; the API listens on `http://localhost:5080`.
 2. In Postman choose **Import**, select `CampusMarket.postman_collection.json` (the `baseUrl` variable already points to port 5080).
 3. Run the collection top to bottom with the Collection Runner (data lives in memory, so restart the API before running it again).
+
+## Tests and coverage
+
+1. Install the .NET 10 SDK, then run `dotnet tool restore` once in the repository root.
+2. Unit tests: `dotnet test tests/CampusMarket.UnitTests` (fails if Domain + handler coverage drops below 100%).
+3. Raw coverage is written to `coverage/coverage.cobertura.xml`.
+4. HTML report: `dotnet tool run reportgenerator -reports:coverage/coverage.cobertura.xml -targetdir:coverage/report "-reporttypes:Html;MarkdownSummaryGithub"`.
+5. Open `coverage/report/index.html`; every exclusion is justified in `COVERAGE.md`.

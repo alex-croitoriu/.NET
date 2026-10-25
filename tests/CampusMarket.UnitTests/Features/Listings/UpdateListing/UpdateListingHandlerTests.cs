@@ -1,0 +1,124 @@
+using CampusMarket.Domain.Listings;
+using CampusMarket.Features.Common;
+using CampusMarket.Features.Listings.UpdateListing;
+using CampusMarket.UnitTests.TestData;
+using CampusMarket.UnitTests.TestDoubles;
+
+namespace CampusMarket.UnitTests.Features.Listings.UpdateListing;
+
+public sealed class UpdateListingHandlerTests
+{
+    private readonly FakeListingRepository _listings = new();
+    private readonly UpdateListingHandler _handler;
+
+    public UpdateListingHandlerTests() => _handler = new UpdateListingHandler(_listings);
+
+    private static UpdateListingCommand Command(Guid id, string? title = " Linear Algebra ", string? currency = "eur") =>
+        new(id, title, "Some notes", ListingCategory.ProblemSet, ItemCondition.Worn, 45.5m, currency);
+
+    [Fact]
+    public async Task Given_DraftListing_When_Updating_Then_ReturnsUpdatedListing()
+    {
+        var sellerId = Guid.NewGuid();
+        var listing = Build.DraftListing(sellerId);
+        _listings.Seed(listing);
+
+        var result = await _handler.HandleAsync(Command(listing.Id), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().BeEquivalentTo(new UpdateListingResponse(listing.Id, sellerId, "Linear Algebra", "Some notes",
+            ListingCategory.ProblemSet, ItemCondition.Worn, 45.5m, "EUR", ListingStatus.Draft, 2, Build.Now));
+    }
+
+    [Fact]
+    public async Task Given_DraftListing_When_Updating_Then_StoredListingHasNewValues()
+    {
+        var listing = Build.DraftListing();
+        _listings.Seed(listing);
+
+        await _handler.HandleAsync(Command(listing.Id), CancellationToken.None);
+
+        var stored = _listings.Stored.Should().ContainSingle().Subject;
+        stored.Title.Should().Be("Linear Algebra");
+        stored.AskingPrice.Should().Be(Money.Create(45.5m, "EUR"));
+        stored.Version.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task Given_NullCurrency_When_Updating_Then_CurrencyIsRon()
+    {
+        var listing = Build.DraftListing();
+        _listings.Seed(listing);
+
+        var result = await _handler.HandleAsync(Command(listing.Id, currency: null), CancellationToken.None);
+
+        result.Value.Currency.Should().Be("RON");
+    }
+
+    [Fact]
+    public async Task Given_InvalidCurrency_When_Updating_Then_ReturnsValidationAndListingIsUnchanged()
+    {
+        var listing = Build.DraftListing();
+        _listings.Seed(listing);
+
+        var result = await _handler.HandleAsync(Command(listing.Id, currency: "EURO"), CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.Error!.Type.Should().Be(ErrorType.Validation);
+        result.Error.Message.Should().Be("Currency must be a 3-letter code such as RON or EUR.");
+        _listings.Stored.Single().Title.Should().Be("Calculus I");
+        _listings.Stored.Single().Version.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Given_BlankTitle_When_Updating_Then_ReturnsValidationAndListingIsUnchanged()
+    {
+        var listing = Build.DraftListing();
+        _listings.Seed(listing);
+
+        var result = await _handler.HandleAsync(Command(listing.Id, title: "  "), CancellationToken.None);
+
+        result.Error!.Type.Should().Be(ErrorType.Validation);
+        result.Error.Message.Should().Be("Title is required.");
+        _listings.Stored.Single().Title.Should().Be("Calculus I");
+        _listings.Stored.Single().Version.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Given_ReservedListing_When_Updating_Then_ReturnsValidationAndListingIsUnchanged()
+    {
+        var listing = Build.ReservedListing(Guid.NewGuid());
+        _listings.Seed(listing);
+
+        var result = await _handler.HandleAsync(Command(listing.Id), CancellationToken.None);
+
+        result.Error!.Type.Should().Be(ErrorType.Validation);
+        result.Error.Message.Should().Be("A Reserved listing cannot be edited.");
+        _listings.Stored.Single().Title.Should().Be("Calculus I");
+        _listings.Stored.Single().Version.Should().Be(3);
+    }
+
+    [Fact]
+    public async Task Given_MissingListing_When_Updating_Then_ReturnsNotFound()
+    {
+        var id = Guid.NewGuid();
+
+        var result = await _handler.HandleAsync(Command(id), CancellationToken.None);
+
+        result.Error!.Type.Should().Be(ErrorType.NotFound);
+        result.Error.Message.Should().Be($"Listing {id} was not found.");
+    }
+
+    [Fact]
+    public async Task Given_ListingDeletedConcurrently_When_Updating_Then_ReturnsNotFound()
+    {
+        var listing = Build.DraftListing();
+        _listings.Seed(listing);
+        _listings.UpdateSucceeds = false;
+
+        var result = await _handler.HandleAsync(Command(listing.Id), CancellationToken.None);
+
+        result.Error!.Type.Should().Be(ErrorType.NotFound);
+        result.Error.Message.Should().Be($"Listing {listing.Id} was not found.");
+    }
+}

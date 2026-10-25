@@ -1,0 +1,89 @@
+using CampusMarket.Features.Common;
+using CampusMarket.Features.Listings.DeleteListing;
+using CampusMarket.UnitTests.TestData;
+using CampusMarket.UnitTests.TestDoubles;
+
+namespace CampusMarket.UnitTests.Features.Listings.DeleteListing;
+
+public sealed class DeleteListingHandlerTests
+{
+    private readonly FakeListingRepository _listings = new();
+    private readonly DeleteListingHandler _handler;
+
+    public DeleteListingHandlerTests() => _handler = new DeleteListingHandler(_listings);
+
+    [Fact]
+    public async Task Given_DraftListing_When_Deleting_Then_ReturnsSuccessAndListingIsRemoved()
+    {
+        var listing = Build.DraftListing();
+        _listings.Seed(listing);
+
+        var result = await _handler.HandleAsync(new DeleteListingCommand(listing.Id), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        _listings.Stored.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_ActiveListing_When_Deleting_Then_ReturnsSuccessAndListingIsRemoved()
+    {
+        var listing = Build.ActiveListing();
+        _listings.Seed(listing);
+
+        var result = await _handler.HandleAsync(new DeleteListingCommand(listing.Id), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        _listings.Stored.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_ReservedListing_When_Deleting_Then_ReturnsConflictAndListingIsKept()
+    {
+        var listing = Build.ReservedListing(Guid.NewGuid());
+        _listings.Seed(listing);
+
+        var result = await _handler.HandleAsync(new DeleteListingCommand(listing.Id), CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.Error!.Type.Should().Be(ErrorType.Conflict);
+        result.Error.Message.Should().Be("A Reserved listing cannot be deleted.");
+        _listings.Stored.Should().ContainSingle().Which.Should().BeSameAs(listing);
+    }
+
+    [Fact]
+    public async Task Given_SoldListing_When_Deleting_Then_ReturnsConflictAndListingIsKept()
+    {
+        var listing = Build.SoldListing();
+        _listings.Seed(listing);
+
+        var result = await _handler.HandleAsync(new DeleteListingCommand(listing.Id), CancellationToken.None);
+
+        result.Error!.Type.Should().Be(ErrorType.Conflict);
+        result.Error.Message.Should().Be("A Sold listing cannot be deleted.");
+        _listings.Stored.Should().ContainSingle().Which.Should().BeSameAs(listing);
+    }
+
+    [Fact]
+    public async Task Given_MissingListing_When_Deleting_Then_ReturnsNotFound()
+    {
+        var id = Guid.NewGuid();
+
+        var result = await _handler.HandleAsync(new DeleteListingCommand(id), CancellationToken.None);
+
+        result.Error!.Type.Should().Be(ErrorType.NotFound);
+        result.Error.Message.Should().Be($"Listing {id} was not found.");
+    }
+
+    [Fact]
+    public async Task Given_ListingDeletedConcurrently_When_Deleting_Then_ReturnsNotFound()
+    {
+        var listing = Build.DraftListing();
+        _listings.Seed(listing);
+        _listings.DeleteSucceeds = false;
+
+        var result = await _handler.HandleAsync(new DeleteListingCommand(listing.Id), CancellationToken.None);
+
+        result.Error!.Type.Should().Be(ErrorType.NotFound);
+        result.Error.Message.Should().Be($"Listing {listing.Id} was not found.");
+    }
+}

@@ -1,0 +1,98 @@
+using CampusMarket.Features.Common;
+using CampusMarket.Features.Members.CreateMember;
+using CampusMarket.UnitTests.TestData;
+using CampusMarket.UnitTests.TestDoubles;
+
+namespace CampusMarket.UnitTests.Features.Members.CreateMember;
+
+public sealed class CreateMemberHandlerTests
+{
+    private readonly FakeMemberRepository _members = new();
+    private readonly FakeClock _clock = new(Build.Now);
+    private readonly CreateMemberHandler _handler;
+
+    public CreateMemberHandlerTests() => _handler = new CreateMemberHandler(_members, _clock);
+
+    [Fact]
+    public async Task Given_ValidData_When_CreatingMember_Then_ReturnsCreatedMember()
+    {
+        var command = new CreateMemberCommand("  Ana Pop ", " Ana@Campus.ro ");
+
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().BeEquivalentTo(new
+        {
+            DisplayName = "Ana Pop",
+            Email = "ana@campus.ro",
+            CreatedAt = Build.Now
+        });
+        result.Value.Id.Should().NotBeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_ValidData_When_CreatingMember_Then_MemberIsStoredWithReturnedId()
+    {
+        var command = new CreateMemberCommand("Ana Pop", "ana@campus.ro");
+
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
+
+        var stored = _members.Stored.Should().ContainSingle().Subject;
+        stored.Id.Should().Be(result.Value.Id);
+        stored.DisplayName.Should().Be("Ana Pop");
+        stored.Email.Value.Should().Be("ana@campus.ro");
+    }
+
+    [Fact]
+    public async Task Given_ClockAdvancedOneHour_When_CreatingMember_Then_CreatedAtIsClockTime()
+    {
+        _clock.Advance(TimeSpan.FromHours(1));
+
+        var result = await _handler.HandleAsync(new CreateMemberCommand("Ana Pop", "ana@campus.ro"),
+            CancellationToken.None);
+
+        result.Value.CreatedAt.Should().Be(new DateTimeOffset(2026, 1, 15, 11, 0, 0, TimeSpan.Zero));
+    }
+
+    [Fact]
+    public async Task Given_InvalidEmail_When_CreatingMember_Then_ReturnsValidationAndStoresNothing()
+    {
+        var command = new CreateMemberCommand("Ana Pop", "not-an-email");
+
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.Error!.Type.Should().Be(ErrorType.Validation);
+        result.Error.Message.Should().Be("Email is not a valid address.");
+        _members.Stored.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task Given_BlankDisplayName_When_CreatingMember_Then_ReturnsValidationAndStoresNothing(string? displayName)
+    {
+        var command = new CreateMemberCommand(displayName, "ana@campus.ro");
+
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
+
+        result.Error!.Type.Should().Be(ErrorType.Validation);
+        result.Error.Message.Should().Be("DisplayName is required.");
+        _members.Stored.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_RepositoryRefusesAdd_When_CreatingMember_Then_ReturnsConflict()
+    {
+        _members.AddSucceeds = false;
+
+        var result = await _handler.HandleAsync(new CreateMemberCommand("Ana Pop", "ana@campus.ro"),
+            CancellationToken.None);
+
+        result.Error!.Type.Should().Be(ErrorType.Conflict);
+        result.Error.Message.Should().MatchRegex(
+            "^A member with Id [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} already exists\\.$");
+        _members.Stored.Should().BeEmpty();
+    }
+}

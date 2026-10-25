@@ -19,3 +19,8 @@
 - **Skill used:** cqrs
 - **Result:** First /cqrs run refactored the old sync codebase (build + checks passed). After the repo was replaced by a tree with async repositories, `Create` factories and `/api/v1` versioning, the second /cqrs run was stopped because the skill no longer matched; the rewritten skill's run produced 7 commands, 4 queries, 11 async handlers, Result type and DI registration with 0 warnings, all 10 checks passing and the HTTP test OK (publish/delete conflicts now 409, 404 now has a ProblemDetails body).
 - **Skill change / why:** none
+## 2. Generate the unit-test project with the unit-testing skill
+- **Prompt:** "/unit-testing"
+- **Skill used:** unit-testing
+- **Result:** Created tests/CampusMarket.UnitTests (hand-written fakes, FakeClock, Build helpers, 160 test methods / 190 test cases, all green twice), COVERAGE.md, coverage/ report, .config/dotnet-tools.json and the README section; only the tests/** ItemGroup was added to CampusMarket.csproj. Coverage: 100% line, 99.3% branch, 100% method (the one unreachable branch is Listing.cs:168). The first run was at 93.7% line because multi-line Request/Response record getters were never read, so 4 extra *RequestTests were added and the record assertions switched to BeEquivalentTo. Other deviations: the tool manifest was created at the root and had to be moved to .config/, the two "already exists" Conflict messages are checked with a regex because they contain a generated GUID, and the free ReportGenerator does not show method coverage.
+- **Skill change / why:** none

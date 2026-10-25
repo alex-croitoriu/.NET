@@ -23,6 +23,9 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<IListingRepository, InMemoryListingRepository>();
 builder.Services.AddSingleton<IMemberRepository, InMemoryMemberRepository>();
 
+builder.Services.AddMembersHandlers();
+builder.Services.AddListingsHandlers();
+
 var app = builder.Build();
 
 var apiVersionSet = app.NewApiVersionSet()

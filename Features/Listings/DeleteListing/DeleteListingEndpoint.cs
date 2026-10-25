@@ -1,5 +1,4 @@
-using CampusMarket.Domain.Common;
-using CampusMarket.Domain.Listings;
+using System.Diagnostics;
 using CampusMarket.Features.Common;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -10,27 +9,21 @@ public static class DeleteListingEndpoint
 {
     public static void Map(RouteGroupBuilder group) => group.MapDelete("/{id}", Handle);
 
-    private static async Task<Results<NoContent, NotFound, BadRequest<ProblemDetails>>> Handle(
+    private static async Task<Results<NoContent, NotFound<ProblemDetails>, Conflict<ProblemDetails>>> Handle(
         Guid id,
-        IListingRepository listings,
+        ICommandHandler<DeleteListingCommand> handler,
         CancellationToken cancellationToken)
     {
-        var listing = await listings.GetByIdAsync(id, cancellationToken);
-        if (listing is null)
-            return TypedResults.NotFound();
+        var result = await handler.HandleAsync(new DeleteListingCommand(id), cancellationToken);
 
-        try
+        if (result.IsSuccess)
+            return TypedResults.NoContent();
+
+        return result.Error.Type switch
         {
-            listing.EnsureCanBeDeleted();
-        }
-        catch (DomainException ex)
-        {
-            return ApiProblems.Invalid(ex.Message);
-        }
-
-        if (!await listings.DeleteAsync(id, cancellationToken))
-            return TypedResults.NotFound();
-
-        return TypedResults.NoContent();
+            ErrorType.NotFound => ApiProblems.NotFound(result.Error.Message),
+            ErrorType.Conflict => ApiProblems.Conflict(result.Error.Message),
+            _ => throw new UnreachableException($"DeleteListing cannot return {result.Error.Type}.")
+        };
     }
 }

@@ -20,6 +20,9 @@ builder.Services.AddSingleton(TimeProvider.System);
 
 builder.Services.AddPersistence(builder.Configuration.GetConnectionString("Default") ?? "Data Source=campusmarket.db");
 
+builder.Services.AddMembersHandlers();
+builder.Services.AddListingsHandlers();
+
 var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())

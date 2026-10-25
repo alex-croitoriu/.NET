@@ -1,5 +1,4 @@
-using CampusMarket.Domain.Common;
-using CampusMarket.Domain.Members;
+using System.Diagnostics;
 using CampusMarket.Features.Common;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -10,28 +9,23 @@ public static class UpdateMemberEndpoint
 {
     public static void Map(RouteGroupBuilder group) => group.MapPut("/{id}", Handle);
 
-    private static async Task<Results<Ok<UpdateMemberResponse>, BadRequest<ProblemDetails>, NotFound>> Handle(
+    private static async Task<Results<Ok<UpdateMemberResponse>, BadRequest<ProblemDetails>, NotFound<ProblemDetails>>> Handle(
         Guid id,
         UpdateMemberRequest request,
-        IMemberRepository members,
+        ICommandHandler<UpdateMemberCommand, UpdateMemberResponse> handler,
         CancellationToken cancellationToken)
     {
-        var member = await members.GetByIdAsync(id, cancellationToken);
-        if (member is null)
-            return TypedResults.NotFound();
+        var result = await handler.HandleAsync(
+            new UpdateMemberCommand(id, request.DisplayName, request.Email), cancellationToken);
 
-        try
+        if (result.IsSuccess)
+            return TypedResults.Ok(result.Value);
+
+        return result.Error.Type switch
         {
-            member.Update(request.DisplayName, Email.Create(request.Email));
-        }
-        catch (DomainException ex)
-        {
-            return ApiProblems.Invalid(ex.Message);
-        }
-
-        if (!await members.UpdateAsync(member, cancellationToken))
-            return TypedResults.NotFound();
-
-        return TypedResults.Ok(UpdateMemberResponse.From(member));
+            ErrorType.Validation => ApiProblems.Invalid(result.Error.Message),
+            ErrorType.NotFound => ApiProblems.NotFound(result.Error.Message),
+            _ => throw new UnreachableException($"UpdateMember cannot return {result.Error.Type}.")
+        };
     }
 }

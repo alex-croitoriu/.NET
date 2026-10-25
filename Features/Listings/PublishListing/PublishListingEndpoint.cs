@@ -1,5 +1,4 @@
-using CampusMarket.Domain.Common;
-using CampusMarket.Domain.Listings;
+using System.Diagnostics;
 using CampusMarket.Features.Common;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -10,27 +9,21 @@ public static class PublishListingEndpoint
 {
     public static void Map(RouteGroupBuilder group) => group.MapPost("/{id}/publish", Handle);
 
-    private static async Task<Results<Ok<PublishListingResponse>, BadRequest<ProblemDetails>, NotFound>> Handle(
+    private static async Task<Results<Ok<PublishListingResponse>, NotFound<ProblemDetails>, Conflict<ProblemDetails>>> Handle(
         Guid id,
-        IListingRepository listings,
+        ICommandHandler<PublishListingCommand, PublishListingResponse> handler,
         CancellationToken cancellationToken)
     {
-        var listing = await listings.GetByIdAsync(id, cancellationToken);
-        if (listing is null)
-            return TypedResults.NotFound();
+        var result = await handler.HandleAsync(new PublishListingCommand(id), cancellationToken);
 
-        try
+        if (result.IsSuccess)
+            return TypedResults.Ok(result.Value);
+
+        return result.Error.Type switch
         {
-            listing.Publish();
-        }
-        catch (DomainException ex)
-        {
-            return ApiProblems.Invalid(ex.Message);
-        }
-
-        if (!await listings.UpdateAsync(listing, cancellationToken))
-            return TypedResults.NotFound();
-
-        return TypedResults.Ok(PublishListingResponse.From(listing));
+            ErrorType.NotFound => ApiProblems.NotFound(result.Error.Message),
+            ErrorType.Conflict => ApiProblems.Conflict(result.Error.Message),
+            _ => throw new UnreachableException($"PublishListing cannot return {result.Error.Type}.")
+        };
     }
 }

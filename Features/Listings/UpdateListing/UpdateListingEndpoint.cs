@@ -1,5 +1,4 @@
-using CampusMarket.Domain.Common;
-using CampusMarket.Domain.Listings;
+using System.Diagnostics;
 using CampusMarket.Features.Common;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -10,33 +9,24 @@ public static class UpdateListingEndpoint
 {
     public static void Map(RouteGroupBuilder group) => group.MapPut("/{id}", Handle);
 
-    private static async Task<Results<Ok<UpdateListingResponse>, BadRequest<ProblemDetails>, NotFound>> Handle(
+    private static async Task<Results<Ok<UpdateListingResponse>, BadRequest<ProblemDetails>, NotFound<ProblemDetails>>> Handle(
         Guid id,
         UpdateListingRequest request,
-        IListingRepository listings,
+        ICommandHandler<UpdateListingCommand, UpdateListingResponse> handler,
         CancellationToken cancellationToken)
     {
-        var listing = await listings.GetByIdAsync(id, cancellationToken);
-        if (listing is null)
-            return TypedResults.NotFound();
+        var result = await handler.HandleAsync(new UpdateListingCommand(
+            id, request.Title, request.Description,
+            request.Category, request.Condition, request.Price, request.Currency), cancellationToken);
 
-        try
+        if (result.IsSuccess)
+            return TypedResults.Ok(result.Value);
+
+        return result.Error.Type switch
         {
-            listing.Update(
-                request.Title,
-                request.Description,
-                request.Category,
-                request.Condition,
-                Money.Create(request.Price, request.Currency ?? Money.DefaultCurrency));
-        }
-        catch (DomainException ex)
-        {
-            return ApiProblems.Invalid(ex.Message);
-        }
-
-        if (!await listings.UpdateAsync(listing, cancellationToken))
-            return TypedResults.NotFound();
-
-        return TypedResults.Ok(UpdateListingResponse.From(listing));
+            ErrorType.Validation => ApiProblems.Invalid(result.Error.Message),
+            ErrorType.NotFound => ApiProblems.NotFound(result.Error.Message),
+            _ => throw new UnreachableException($"UpdateListing cannot return {result.Error.Type}.")
+        };
     }
 }

@@ -13,7 +13,15 @@ public static class ApiProblems
             Detail = detail
         });
 
-    public static Conflict<ProblemDetails> Duplicate(string detail) =>
+    public static NotFound<ProblemDetails> NotFound(string detail) =>
+        TypedResults.NotFound(new ProblemDetails
+        {
+            Status = StatusCodes.Status404NotFound,
+            Title = "Not found",
+            Detail = detail
+        });
+
+    public static Conflict<ProblemDetails> Conflict(string detail) =>
         TypedResults.Conflict(new ProblemDetails
         {
             Status = StatusCodes.Status409Conflict,

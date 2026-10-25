@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using CampusMarket.Domain.Listings;
 using CampusMarket.Features.Common;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -10,7 +11,7 @@ public static class GetListingsEndpoint
     public static void Map(RouteGroupBuilder group) => group.MapGet("/", Handle);
 
     private static async Task<Results<Ok<GetListingsResponse>, BadRequest<ProblemDetails>>> Handle(
-        IListingRepository listings,
+        IQueryHandler<GetListingsQuery, GetListingsResponse> handler,
         CancellationToken cancellationToken,
         ListingCategory? category,
         decimal? minPrice,
@@ -18,28 +19,16 @@ public static class GetListingsEndpoint
         int page = 1,
         int pageSize = Paging.DefaultPageSize)
     {
-        if (Paging.Validate(page, pageSize) is { } error)
-            return ApiProblems.Invalid(error);
+        var result = await handler.HandleAsync(
+            new GetListingsQuery(category, minPrice, maxPrice, page, pageSize), cancellationToken);
 
-        if (minPrice > maxPrice)
-            return ApiProblems.Invalid("minPrice cannot be greater than maxPrice.");
+        if (result.IsSuccess)
+            return TypedResults.Ok(result.Value);
 
-        var all = await listings.GetAllAsync(cancellationToken);
-
-        var filtered = all
-            .Where(l => category is null || l.Category == category)
-            .Where(l => minPrice is null || l.AskingPrice.Amount >= minPrice)
-            .Where(l => maxPrice is null || l.AskingPrice.Amount <= maxPrice)
-            .OrderBy(l => l.CreatedAt)
-            .ThenBy(l => l.Id)
-            .ToList();
-
-        var items = filtered
-            .Skip(Paging.Skip(page, pageSize))
-            .Take(pageSize)
-            .Select(ListingSummary.From)
-            .ToList();
-
-        return TypedResults.Ok(new GetListingsResponse(items, page, pageSize, filtered.Count));
+        return result.Error.Type switch
+        {
+            ErrorType.Validation => ApiProblems.Invalid(result.Error.Message),
+            _ => throw new UnreachableException($"GetListings cannot return {result.Error.Type}.")
+        };
     }
 }

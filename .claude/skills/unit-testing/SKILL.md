@@ -56,7 +56,7 @@ dotnet add tests/CampusMarket.UnitTests reference CampusMarket.csproj
 dotnet add tests/CampusMarket.UnitTests package FluentAssertions --version "7.*"
 dotnet add tests/CampusMarket.UnitTests package coverlet.msbuild --version "6.*"
 dotnet remove tests/CampusMarket.UnitTests package coverlet.collector
-dotnet new tool-manifest            # skip if .config/dotnet-tools.json already exists
+dotnet new tool-manifest
 dotnet tool install dotnet-reportgenerator-globaltool
 ```
 
@@ -91,7 +91,7 @@ resolved by `dotnet add`, FluentAssertions literally `7.*`):
     <RootNamespace>CampusMarket.UnitTests</RootNamespace>
   </PropertyGroup>
 
-  <!-- Coverage: measured on every `dotnet test`, build fails below 100% line and method coverage. -->
+  
   <PropertyGroup>
     <CollectCoverage>true</CollectCoverage>
     <CoverletOutputFormat>cobertura</CoverletOutputFormat>
@@ -105,7 +105,6 @@ resolved by `dotnet add`, FluentAssertions literally `7.*`):
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- template packages: Microsoft.NET.Test.Sdk, xunit, xunit.runner.visualstudio -->
     <PackageReference Include="FluentAssertions" Version="7.*" />
     <PackageReference Include="coverlet.msbuild" Version="6.*">
       <PrivateAssets>all</PrivateAssets>
@@ -142,7 +141,7 @@ tests/CampusMarket.UnitTests/
         FakeListingRepository.cs
         FakeMemberRepository.cs
     TestData/
-        Build.cs                         // factory helpers for valid domain objects
+        Build.cs                         
     Domain/
         Listings/ListingTests.cs
         Listings/MoneyTests.cs
@@ -241,7 +240,7 @@ public sealed class FakeListingRepository : IListingRepository
 {
     private readonly Dictionary<Guid, Listing> _items = [];
 
-    // Switches to simulate the repository refusing a write (duplicate id, row deleted concurrently).
+    
     public bool AddSucceeds { get; set; } = true;
     public bool UpdateSucceeds { get; set; } = true;
     public bool DeleteSucceeds { get; set; } = true;

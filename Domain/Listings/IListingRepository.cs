@@ -8,6 +8,8 @@ public interface IListingRepository
 
     Task<IReadOnlyList<Listing>> GetAllAsync(CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<Listing>> GetByBuyerIdAsync(Guid buyerId, CancellationToken cancellationToken = default);
+
     Task<bool> UpdateAsync(Listing listing, CancellationToken cancellationToken = default);
 
     Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken = default);

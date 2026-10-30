@@ -1,3 +1,4 @@
+using CampusMarket.Domain.Common;
 using CampusMarket.Domain.Listings;
 using Microsoft.EntityFrameworkCore;
 
@@ -23,6 +24,12 @@ public sealed class EfListingRepository(CampusMarketDbContext db) : IListingRepo
     public async Task<IReadOnlyList<Listing>> GetAllAsync(CancellationToken cancellationToken = default) =>
         await db.Listings.AsNoTracking().ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<Listing>> GetByBuyerIdAsync(Guid buyerId, CancellationToken cancellationToken = default) =>
+        await db.Listings
+            .AsNoTracking()
+            .Where(l => l.Reservations.Any(r => r.BuyerId == buyerId))
+            .ToListAsync(cancellationToken);
+
     public async Task<bool> UpdateAsync(Listing listing, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(listing);
@@ -40,8 +47,8 @@ public sealed class EfListingRepository(CampusMarketDbContext db) : IListingRepo
         }
         catch (DbUpdateConcurrencyException)
         {
-            // Known limitation: the endpoint maps false to 404 rather than 409.
-            return false;
+            throw new ConcurrencyConflictException(
+                $"Listing {listing.Id} was changed by another request. Reload it and try again.");
         }
     }
 

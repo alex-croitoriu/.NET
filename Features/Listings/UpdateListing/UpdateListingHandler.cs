@@ -29,8 +29,15 @@ public sealed class UpdateListingHandler(IListingRepository listings)
             return Error.Validation(ex.Message);
         }
 
-        if (!await listings.UpdateAsync(listing, cancellationToken))
-            return Error.NotFound($"Listing {command.Id} was not found.");
+        try
+        {
+            if (!await listings.UpdateAsync(listing, cancellationToken))
+                return Error.NotFound($"Listing {command.Id} was not found.");
+        }
+        catch (ConcurrencyConflictException ex)
+        {
+            return Error.Conflict(ex.Message);
+        }
 
         return UpdateListingResponse.From(listing);
     }

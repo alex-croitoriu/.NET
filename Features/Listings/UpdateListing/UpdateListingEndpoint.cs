@@ -9,7 +9,7 @@ public static class UpdateListingEndpoint
 {
     public static void Map(RouteGroupBuilder group) => group.MapPut("/{id}", Handle);
 
-    private static async Task<Results<Ok<UpdateListingResponse>, BadRequest<ProblemDetails>, NotFound<ProblemDetails>>> Handle(
+    private static async Task<Results<Ok<UpdateListingResponse>, BadRequest<ProblemDetails>, NotFound<ProblemDetails>, Conflict<ProblemDetails>>> Handle(
         Guid id,
         UpdateListingRequest request,
         ICommandHandler<UpdateListingCommand, UpdateListingResponse> handler,
@@ -26,6 +26,7 @@ public static class UpdateListingEndpoint
         {
             ErrorType.Validation => ApiProblems.Invalid(result.Error.Message),
             ErrorType.NotFound => ApiProblems.NotFound(result.Error.Message),
+            ErrorType.Conflict => ApiProblems.Conflict(result.Error.Message),
             _ => throw new UnreachableException($"UpdateListing cannot return {result.Error.Type}.")
         };
     }

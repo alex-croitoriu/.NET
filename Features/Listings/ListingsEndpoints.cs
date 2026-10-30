@@ -5,6 +5,7 @@ using CampusMarket.Features.Listings.DeleteListing;
 using CampusMarket.Features.Listings.GetListingById;
 using CampusMarket.Features.Listings.GetListings;
 using CampusMarket.Features.Listings.PublishListing;
+using CampusMarket.Features.Listings.ReserveListing;
 using CampusMarket.Features.Listings.UpdateListing;
 
 namespace CampusMarket.Features.Listings;
@@ -17,6 +18,7 @@ public static class ListingsEndpoints
         services.AddScoped<ICommandHandler<UpdateListingCommand, UpdateListingResponse>, UpdateListingHandler>();
         services.AddScoped<ICommandHandler<PublishListingCommand, PublishListingResponse>, PublishListingHandler>();
         services.AddScoped<ICommandHandler<DeleteListingCommand>, DeleteListingHandler>();
+        services.AddScoped<ICommandHandler<ReserveListingCommand, ReserveListingResponse>, ReserveListingHandler>();
         services.AddScoped<IQueryHandler<GetListingByIdQuery, GetListingByIdResponse>, GetListingByIdHandler>();
         services.AddScoped<IQueryHandler<GetListingsQuery, GetListingsResponse>, GetListingsHandler>();
         return services;
@@ -34,6 +36,7 @@ public static class ListingsEndpoints
         GetListingsEndpoint.Map(group);
         UpdateListingEndpoint.Map(group);
         DeleteListingEndpoint.Map(group);
+        ReserveListingEndpoint.Map(group);
 
         return app;
     }

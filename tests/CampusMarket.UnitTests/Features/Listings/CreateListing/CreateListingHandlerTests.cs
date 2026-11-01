@@ -123,7 +123,7 @@ public sealed class CreateListingHandlerTests
     [Fact]
     public async Task Given_MissingSeller_When_CreatingListing_Then_ReturnsValidationAndStoresNothing()
     {
-        var sellerId = Guid.NewGuid();
+        var sellerId = TestIds.SellerId;
         var command = new CreateListingCommand(sellerId, "Calculus I", null, ListingCategory.Textbook,
             ItemCondition.Good, 100m, null);
 

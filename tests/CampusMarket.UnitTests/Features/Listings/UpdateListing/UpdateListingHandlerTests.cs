@@ -19,7 +19,7 @@ public sealed class UpdateListingHandlerTests
     [Fact]
     public async Task Given_DraftListing_When_Updating_Then_ReturnsUpdatedListing()
     {
-        var sellerId = Guid.NewGuid();
+        var sellerId = TestIds.SellerId;
         var listing = Build.DraftListing(sellerId);
         _listings.Seed(listing);
 
@@ -87,7 +87,7 @@ public sealed class UpdateListingHandlerTests
     [Fact]
     public async Task Given_ReservedListing_When_Updating_Then_ReturnsValidationAndListingIsUnchanged()
     {
-        var listing = Build.ReservedListing(Guid.NewGuid());
+        var listing = Build.ReservedListing(TestIds.BuyerId);
         _listings.Seed(listing);
 
         var result = await _handler.HandleAsync(Command(listing.Id), CancellationToken.None);
@@ -101,7 +101,7 @@ public sealed class UpdateListingHandlerTests
     [Fact]
     public async Task Given_MissingListing_When_Updating_Then_ReturnsNotFound()
     {
-        var id = Guid.NewGuid();
+        var id = TestIds.UnknownId;
 
         var result = await _handler.HandleAsync(Command(id), CancellationToken.None);
 

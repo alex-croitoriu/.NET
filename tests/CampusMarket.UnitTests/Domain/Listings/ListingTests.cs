@@ -13,8 +13,8 @@ public sealed class ListingTests
     [Fact]
     public void Given_ValidDataAndId_When_Creating_Then_ListingIsDraftWithVersion1AndTrimmedTitle()
     {
-        var id = Guid.NewGuid();
-        var sellerId = Guid.NewGuid();
+        var id = TestIds.ListingId;
+        var sellerId = TestIds.SellerId;
 
         var listing = Listing.Create(sellerId, "  Calculus I  ", "Barely used", ListingCategory.Textbook,
             ItemCondition.Good, Money.Create(100m), Build.Now, id);
@@ -35,7 +35,7 @@ public sealed class ListingTests
     [Fact]
     public void Given_NoId_When_Creating_Then_IdIsGenerated()
     {
-        var listing = Listing.Create(Guid.NewGuid(), "Calculus I", "Barely used", ListingCategory.Textbook,
+        var listing = Listing.Create(TestIds.SellerId, "Calculus I", "Barely used", ListingCategory.Textbook,
             ItemCondition.Good, Money.Create(100m), Build.Now);
 
         listing.Id.Should().NotBeEmpty();
@@ -44,16 +44,16 @@ public sealed class ListingTests
     [Fact]
     public void Given_NullDescription_When_Creating_Then_DescriptionIsEmpty()
     {
-        var listing = Listing.Create(Guid.NewGuid(), "Calculus I", null, ListingCategory.Textbook,
+        var listing = Listing.Create(TestIds.SellerId, "Calculus I", null, ListingCategory.Textbook,
             ItemCondition.Good, Money.Create(100m), Build.Now);
 
         listing.Description.Should().BeEmpty();
     }
 
     [Fact]
-    public void Given_EmptyGuidId_When_Creating_Then_ThrowsDomainException()
+    public void Given_EmptyId_When_Creating_Then_ThrowsDomainException()
     {
-        var act = () => Listing.Create(Guid.NewGuid(), "Calculus I", "desc", ListingCategory.Textbook,
+        var act = () => Listing.Create(TestIds.SellerId, "Calculus I", "desc", ListingCategory.Textbook,
             ItemCondition.Good, Money.Create(100m), Build.Now, Guid.Empty);
 
         act.Should().Throw<DomainException>().WithMessage("id cannot be an empty GUID.");
@@ -74,7 +74,7 @@ public sealed class ListingTests
     [InlineData("   ")]
     public void Given_BlankTitle_When_Creating_Then_ThrowsDomainException(string? title)
     {
-        var act = () => Listing.Create(Guid.NewGuid(), title, "desc", ListingCategory.Laptop,
+        var act = () => Listing.Create(TestIds.SellerId, title, "desc", ListingCategory.Laptop,
             ItemCondition.New, Money.Create(10m), Build.Now);
 
         act.Should().Throw<DomainException>().WithMessage("Title is required.");
@@ -85,7 +85,7 @@ public sealed class ListingTests
     {
         var title = new string('t', 121);
 
-        var act = () => Listing.Create(Guid.NewGuid(), title, "desc", ListingCategory.Laptop,
+        var act = () => Listing.Create(TestIds.SellerId, title, "desc", ListingCategory.Laptop,
             ItemCondition.New, Money.Create(10m), Build.Now);
 
         act.Should().Throw<DomainException>().WithMessage("Title must be at most 120 characters.");
@@ -96,7 +96,7 @@ public sealed class ListingTests
     {
         var description = new string('d', 2001);
 
-        var act = () => Listing.Create(Guid.NewGuid(), "Calculus I", description, ListingCategory.Laptop,
+        var act = () => Listing.Create(TestIds.SellerId, "Calculus I", description, ListingCategory.Laptop,
             ItemCondition.New, Money.Create(10m), Build.Now);
 
         act.Should().Throw<DomainException>().WithMessage("Description must be at most 2000 characters.");
@@ -105,7 +105,7 @@ public sealed class ListingTests
     [Fact]
     public void Given_UndefinedCategory_When_Creating_Then_ThrowsDomainException()
     {
-        var act = () => Listing.Create(Guid.NewGuid(), "Calculus I", "desc", (ListingCategory)99,
+        var act = () => Listing.Create(TestIds.SellerId, "Calculus I", "desc", (ListingCategory)99,
             ItemCondition.New, Money.Create(10m), Build.Now);
 
         act.Should().Throw<DomainException>().WithMessage("Category has an invalid value.");
@@ -114,7 +114,7 @@ public sealed class ListingTests
     [Fact]
     public void Given_UndefinedCondition_When_Creating_Then_ThrowsDomainException()
     {
-        var act = () => Listing.Create(Guid.NewGuid(), "Calculus I", "desc", ListingCategory.Laptop,
+        var act = () => Listing.Create(TestIds.SellerId, "Calculus I", "desc", ListingCategory.Laptop,
             (ItemCondition)99, Money.Create(10m), Build.Now);
 
         act.Should().Throw<DomainException>().WithMessage("Condition has an invalid value.");
@@ -123,7 +123,7 @@ public sealed class ListingTests
     [Fact]
     public void Given_NullPrice_When_Creating_Then_ThrowsDomainException()
     {
-        var act = () => Listing.Create(Guid.NewGuid(), "Calculus I", "desc", ListingCategory.Laptop,
+        var act = () => Listing.Create(TestIds.SellerId, "Calculus I", "desc", ListingCategory.Laptop,
             ItemCondition.New, null, Build.Now);
 
         act.Should().Throw<DomainException>().WithMessage("Price is required.");
@@ -132,7 +132,7 @@ public sealed class ListingTests
     [Fact]
     public void Given_ZeroPrice_When_Creating_Then_ThrowsDomainException()
     {
-        var act = () => Listing.Create(Guid.NewGuid(), "Calculus I", "desc", ListingCategory.Laptop,
+        var act = () => Listing.Create(TestIds.SellerId, "Calculus I", "desc", ListingCategory.Laptop,
             ItemCondition.New, Money.Create(0m), Build.Now);
 
         act.Should().Throw<DomainException>().WithMessage("Price must be greater than zero.");
@@ -170,7 +170,7 @@ public sealed class ListingTests
     [Fact]
     public void Given_ReservedListing_When_Updating_Then_ThrowsDomainException()
     {
-        var listing = Build.ReservedListing(Guid.NewGuid());
+        var listing = Build.ReservedListing(TestIds.BuyerId);
 
         var act = () => listing.Update("Linear Algebra", null, ListingCategory.Textbook, ItemCondition.Good,
             Money.Create(80m));
@@ -246,7 +246,7 @@ public sealed class ListingTests
     {
         var listing = Build.ActiveListing();
 
-        var reservation = listing.Reserve(Guid.NewGuid(), 0, Build.Now);
+        var reservation = listing.Reserve(TestIds.BuyerId, 0, Build.Now);
 
         listing.Status.Should().Be(ListingStatus.Reserved);
         listing.Version.Should().Be(3);
@@ -267,7 +267,7 @@ public sealed class ListingTests
     [Fact]
     public void Given_SellerAsBuyer_When_Reserving_Then_ThrowsDomainException()
     {
-        var sellerId = Guid.NewGuid();
+        var sellerId = TestIds.SellerId;
         var listing = Build.ActiveListing(sellerId);
 
         var act = () => listing.Reserve(sellerId, 0, Build.Now);
@@ -280,7 +280,7 @@ public sealed class ListingTests
     {
         var listing = Build.DraftListing();
 
-        var act = () => listing.Reserve(Guid.NewGuid(), 0, Build.Now);
+        var act = () => listing.Reserve(TestIds.BuyerId, 0, Build.Now);
 
         act.Should().Throw<DomainException>().WithMessage("Only published listings can be reserved.");
     }
@@ -288,9 +288,9 @@ public sealed class ListingTests
     [Fact]
     public void Given_ReservedListing_When_Reserving_Then_ThrowsDomainException()
     {
-        var listing = Build.ReservedListing(Guid.NewGuid());
+        var listing = Build.ReservedListing(TestIds.BuyerId);
 
-        var act = () => listing.Reserve(Guid.NewGuid(), 0, Build.Now);
+        var act = () => listing.Reserve(TestIds.OtherBuyerId, 0, Build.Now);
 
         act.Should().Throw<DomainException>().WithMessage("This listing is already reserved.");
     }
@@ -300,7 +300,7 @@ public sealed class ListingTests
     {
         var listing = Build.SoldListing();
 
-        var act = () => listing.Reserve(Guid.NewGuid(), 0, Build.Now);
+        var act = () => listing.Reserve(TestIds.BuyerId, 0, Build.Now);
 
         act.Should().Throw<DomainException>().WithMessage("A sold listing cannot be reserved.");
     }
@@ -310,7 +310,7 @@ public sealed class ListingTests
     {
         var listing = Build.ActiveListing();
 
-        listing.Reserve(Guid.NewGuid(), 2, Build.Now);
+        listing.Reserve(TestIds.BuyerId, 2, Build.Now);
 
         listing.Status.Should().Be(ListingStatus.Reserved);
     }
@@ -320,7 +320,7 @@ public sealed class ListingTests
     {
         var listing = Build.ActiveListing();
 
-        var act = () => listing.Reserve(Guid.NewGuid(), 3, Build.Now);
+        var act = () => listing.Reserve(TestIds.BuyerId, 3, Build.Now);
 
         act.Should().Throw<DomainException>().WithMessage("A buyer can hold at most 3 active reservations.");
     }
@@ -328,9 +328,9 @@ public sealed class ListingTests
     [Fact]
     public void Given_ReservationYoungerThan48Hours_When_AnotherBuyerReserves_Then_ThrowsDomainException()
     {
-        var listing = Build.ReservedListing(Guid.NewGuid(), Build.Now);
+        var listing = Build.ReservedListing(TestIds.BuyerId, Build.Now);
 
-        var act = () => listing.Reserve(Guid.NewGuid(), 0, Build.Now + JustUnder48Hours);
+        var act = () => listing.Reserve(TestIds.OtherBuyerId, 0, Build.Now + JustUnder48Hours);
 
         act.Should().Throw<DomainException>().WithMessage("This listing is already reserved.");
     }
@@ -338,10 +338,10 @@ public sealed class ListingTests
     [Fact]
     public void Given_ReservationOlderThan48Hours_When_Reserving_Then_PreviousReservationIsExpired()
     {
-        var listing = Build.ReservedListing(Guid.NewGuid(), Build.Now);
+        var listing = Build.ReservedListing(TestIds.BuyerId, Build.Now);
         var previous = listing.Reservations.Single();
 
-        listing.Reserve(Guid.NewGuid(), 0, ReservationExpiresAt);
+        listing.Reserve(TestIds.OtherBuyerId, 0, ReservationExpiresAt);
 
         previous.Status.Should().Be(ReservationStatus.Expired);
     }
@@ -349,8 +349,8 @@ public sealed class ListingTests
     [Fact]
     public void Given_ReservationOlderThan48Hours_When_NewBuyerReserves_Then_ListingIsReservedByNewBuyer()
     {
-        var newBuyerId = Guid.NewGuid();
-        var listing = Build.ReservedListing(Guid.NewGuid(), Build.Now);
+        var newBuyerId = TestIds.OtherBuyerId;
+        var listing = Build.ReservedListing(TestIds.BuyerId, Build.Now);
 
         var reservation = listing.Reserve(newBuyerId, 0, ReservationExpiresAt);
 
@@ -363,7 +363,7 @@ public sealed class ListingTests
     [Fact]
     public void Given_ActiveReservation_When_CancellingReservation_Then_ListingIsActiveAndReservationCancelled()
     {
-        var listing = Build.ReservedListing(Guid.NewGuid(), Build.Now);
+        var listing = Build.ReservedListing(TestIds.BuyerId, Build.Now);
         var reservation = listing.Reservations.Single();
 
         listing.CancelReservation(reservation.Id, Build.Now + JustUnder48Hours);
@@ -376,9 +376,9 @@ public sealed class ListingTests
     [Fact]
     public void Given_UnknownReservationId_When_CancellingReservation_Then_ThrowsDomainException()
     {
-        var listing = Build.ReservedListing(Guid.NewGuid());
+        var listing = Build.ReservedListing(TestIds.BuyerId);
 
-        var act = () => listing.CancelReservation(Guid.NewGuid(), Build.Now);
+        var act = () => listing.CancelReservation(TestIds.UnknownId, Build.Now);
 
         act.Should().Throw<DomainException>().WithMessage("Reservation not found on this listing.");
     }
@@ -386,7 +386,7 @@ public sealed class ListingTests
     [Fact]
     public void Given_AlreadyCancelledReservation_When_CancellingReservation_Then_ThrowsDomainException()
     {
-        var listing = Build.ReservedListing(Guid.NewGuid());
+        var listing = Build.ReservedListing(TestIds.BuyerId);
         var reservationId = listing.Reservations.Single().Id;
         listing.CancelReservation(reservationId, Build.Now);
 
@@ -398,7 +398,7 @@ public sealed class ListingTests
     [Fact]
     public void Given_ExpiredReservation_When_CancellingReservation_Then_ThrowsDomainException()
     {
-        var listing = Build.ReservedListing(Guid.NewGuid(), Build.Now);
+        var listing = Build.ReservedListing(TestIds.BuyerId, Build.Now);
         var reservationId = listing.Reservations.Single().Id;
 
         var act = () => listing.CancelReservation(reservationId, ReservationExpiresAt);
@@ -409,8 +409,8 @@ public sealed class ListingTests
     [Fact]
     public void Given_ActiveReservation_When_ConfirmingSale_Then_ListingIsSoldAndReservationConfirmed()
     {
-        var sellerId = Guid.NewGuid();
-        var listing = Build.ReservedListing(Guid.NewGuid(), Build.Now, sellerId);
+        var sellerId = TestIds.SellerId;
+        var listing = Build.ReservedListing(TestIds.BuyerId, Build.Now, sellerId);
         var reservation = listing.Reservations.Single();
 
         listing.ConfirmSale(sellerId, Build.Now + JustUnder48Hours);
@@ -423,9 +423,9 @@ public sealed class ListingTests
     [Fact]
     public void Given_OtherMemberThanSeller_When_ConfirmingSale_Then_ThrowsDomainException()
     {
-        var listing = Build.ReservedListing(Guid.NewGuid());
+        var listing = Build.ReservedListing(TestIds.BuyerId);
 
-        var act = () => listing.ConfirmSale(Guid.NewGuid(), Build.Now);
+        var act = () => listing.ConfirmSale(TestIds.OtherMemberId, Build.Now);
 
         act.Should().Throw<DomainException>().WithMessage("Only the seller can confirm the sale.");
     }
@@ -433,7 +433,7 @@ public sealed class ListingTests
     [Fact]
     public void Given_ActiveListing_When_ConfirmingSale_Then_ThrowsDomainException()
     {
-        var sellerId = Guid.NewGuid();
+        var sellerId = TestIds.SellerId;
         var listing = Build.ActiveListing(sellerId);
 
         var act = () => listing.ConfirmSale(sellerId, Build.Now);
@@ -445,8 +445,8 @@ public sealed class ListingTests
     [Fact]
     public void Given_ExpiredReservation_When_ConfirmingSale_Then_ThrowsDomainException()
     {
-        var sellerId = Guid.NewGuid();
-        var listing = Build.ReservedListing(Guid.NewGuid(), Build.Now, sellerId);
+        var sellerId = TestIds.SellerId;
+        var listing = Build.ReservedListing(TestIds.BuyerId, Build.Now, sellerId);
 
         var act = () => listing.ConfirmSale(sellerId, Build.Now + Reservation.Lifetime);
 
@@ -477,7 +477,7 @@ public sealed class ListingTests
     [Fact]
     public void Given_ReservedListing_When_EnsuringCanBeDeleted_Then_ThrowsDomainException()
     {
-        var listing = Build.ReservedListing(Guid.NewGuid());
+        var listing = Build.ReservedListing(TestIds.BuyerId);
 
         var act = () => listing.EnsureCanBeDeleted();
 

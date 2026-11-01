@@ -39,7 +39,7 @@ public sealed class DeleteListingHandlerTests
     [Fact]
     public async Task Given_ReservedListing_When_Deleting_Then_ReturnsConflictAndListingIsKept()
     {
-        var listing = Build.ReservedListing(Guid.NewGuid());
+        var listing = Build.ReservedListing(TestIds.BuyerId);
         _listings.Seed(listing);
 
         var result = await _handler.HandleAsync(new DeleteListingCommand(listing.Id), CancellationToken.None);
@@ -66,7 +66,7 @@ public sealed class DeleteListingHandlerTests
     [Fact]
     public async Task Given_MissingListing_When_Deleting_Then_ReturnsNotFound()
     {
-        var id = Guid.NewGuid();
+        var id = TestIds.UnknownId;
 
         var result = await _handler.HandleAsync(new DeleteListingCommand(id), CancellationToken.None);
 

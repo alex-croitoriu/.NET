@@ -10,7 +10,7 @@ public sealed class ReservationTests
     [Fact]
     public void Given_ActiveListing_When_Reserving_Then_ReservationHoldsBuyerListingAndTimes()
     {
-        var buyerId = Guid.NewGuid();
+        var buyerId = TestIds.BuyerId;
         var listing = Build.ActiveListing();
 
         var reservation = listing.Reserve(buyerId, 0, Build.Now);
@@ -26,7 +26,7 @@ public sealed class ReservationTests
     [Fact]
     public void Given_ActiveReservation_When_CheckingJustBeforeExpiry_Then_IsActive()
     {
-        var reservation = Build.ActiveListing().Reserve(Guid.NewGuid(), 0, Build.Now);
+        var reservation = Build.ActiveListing().Reserve(TestIds.BuyerId, 0, Build.Now);
 
         var isActive = reservation.IsActiveAt(ExpiresAt - TimeSpan.FromTicks(1));
 
@@ -36,7 +36,7 @@ public sealed class ReservationTests
     [Fact]
     public void Given_ActiveReservation_When_CheckingAtExpiry_Then_IsNotActive()
     {
-        var reservation = Build.ActiveListing().Reserve(Guid.NewGuid(), 0, Build.Now);
+        var reservation = Build.ActiveListing().Reserve(TestIds.BuyerId, 0, Build.Now);
 
         var isActive = reservation.IsActiveAt(ExpiresAt);
 
@@ -47,7 +47,7 @@ public sealed class ReservationTests
     public void Given_CancelledReservation_When_CheckingBeforeExpiry_Then_IsNotActive()
     {
         var listing = Build.ActiveListing();
-        var reservation = listing.Reserve(Guid.NewGuid(), 0, Build.Now);
+        var reservation = listing.Reserve(TestIds.BuyerId, 0, Build.Now);
         listing.CancelReservation(reservation.Id, Build.Now);
 
         var isActive = reservation.IsActiveAt(Build.Now);

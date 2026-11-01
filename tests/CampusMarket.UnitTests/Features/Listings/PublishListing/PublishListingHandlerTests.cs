@@ -43,7 +43,7 @@ public sealed class PublishListingHandlerTests
     [Fact]
     public async Task Given_MissingListing_When_Publishing_Then_ReturnsNotFound()
     {
-        var id = Guid.NewGuid();
+        var id = TestIds.UnknownId;
 
         var result = await _handler.HandleAsync(new PublishListingCommand(id), CancellationToken.None);
 

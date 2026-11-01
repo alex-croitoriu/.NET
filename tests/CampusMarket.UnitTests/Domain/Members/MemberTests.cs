@@ -10,7 +10,7 @@ public sealed class MemberTests
     [Fact]
     public void Given_ValidDataAndId_When_Creating_Then_NameIsTrimmedAndIdAndCreatedAtAreKept()
     {
-        var id = Guid.NewGuid();
+        var id = TestIds.MemberId;
 
         var member = Member.Create("  Ana Pop  ", Email.Create("ana@campus.ro"), Build.Now, id);
 

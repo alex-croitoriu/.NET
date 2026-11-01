@@ -27,7 +27,7 @@ public sealed class GetMemberByIdHandlerTests
     [Fact]
     public async Task Given_MissingMember_When_GettingById_Then_ReturnsNotFound()
     {
-        var id = Guid.NewGuid();
+        var id = TestIds.UnknownId;
 
         var result = await _handler.HandleAsync(new GetMemberByIdQuery(id), CancellationToken.None);
 

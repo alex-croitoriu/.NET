@@ -1,5 +1,6 @@
 using CampusMarket.Domain.Listings;
 using CampusMarket.Features.Listings.CreateListing;
+using CampusMarket.UnitTests.TestData;
 
 namespace CampusMarket.UnitTests.Features.Listings.CreateListing;
 
@@ -8,7 +9,7 @@ public sealed class CreateListingRequestTests
     [Fact]
     public void Given_Values_When_CreatingRequest_Then_PropertiesExposeThem()
     {
-        var sellerId = Guid.NewGuid();
+        var sellerId = TestIds.SellerId;
 
         var request = new CreateListingRequest(sellerId, "Calculus I", "Barely used", ListingCategory.Textbook,
             ItemCondition.Good, 100m, "RON");

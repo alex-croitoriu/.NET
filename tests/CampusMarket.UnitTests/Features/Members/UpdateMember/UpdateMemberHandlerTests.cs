@@ -73,7 +73,7 @@ public sealed class UpdateMemberHandlerTests
     [Fact]
     public async Task Given_MissingMember_When_Updating_Then_ReturnsNotFound()
     {
-        var id = Guid.NewGuid();
+        var id = TestIds.UnknownId;
 
         var result = await _handler.HandleAsync(new UpdateMemberCommand(id, "Ana Pop", "ana@campus.ro"),
             CancellationToken.None);

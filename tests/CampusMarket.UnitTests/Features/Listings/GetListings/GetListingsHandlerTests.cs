@@ -15,11 +15,11 @@ public sealed class GetListingsHandlerTests
     private readonly GetListingsHandler _handler;
 
     private readonly Listing _cheapTextbook = Build.DraftListing(price: 50m, category: ListingCategory.Textbook,
-        createdAt: Build.Now);
+        createdAt: Build.Now, id: TestIds.ListingId);
     private readonly Listing _laptop = Build.DraftListing(price: 100m, category: ListingCategory.Laptop,
-        createdAt: Build.Now + TimeSpan.FromHours(1));
+        createdAt: Build.Now + TimeSpan.FromHours(1), id: TestIds.OtherListingId);
     private readonly Listing _expensiveTextbook = Build.DraftListing(price: 150m, category: ListingCategory.Textbook,
-        createdAt: Build.Now + TimeSpan.FromHours(2));
+        createdAt: Build.Now + TimeSpan.FromHours(2), id: TestIds.ThirdListingId);
 
     public GetListingsHandlerTests() => _handler = new GetListingsHandler(_listings);
 
@@ -32,7 +32,7 @@ public sealed class GetListingsHandlerTests
         new(category, minPrice, maxPrice, page, pageSize);
 
     private static Listing ListingWithId(Guid id, DateTimeOffset createdAt) =>
-        Listing.Create(Guid.NewGuid(), "Calculus I", null, ListingCategory.Textbook, ItemCondition.Good,
+        Listing.Create(TestIds.SellerId, "Calculus I", null, ListingCategory.Textbook, ItemCondition.Good,
             Money.Create(10m), createdAt, id);
 
     [Fact]

@@ -19,7 +19,7 @@ public sealed class GetListingByIdHandlerTests
     [Fact]
     public async Task Given_DraftListing_When_GettingById_Then_ReturnsListingWithoutReservations()
     {
-        var sellerId = Guid.NewGuid();
+        var sellerId = TestIds.SellerId;
         var listing = Build.DraftListing(sellerId);
         _listings.Seed(listing);
 
@@ -34,7 +34,7 @@ public sealed class GetListingByIdHandlerTests
     [Fact]
     public async Task Given_ReservedListing_When_GettingById_Then_ReturnsMappedReservations()
     {
-        var buyerId = Guid.NewGuid();
+        var buyerId = TestIds.BuyerId;
         var listing = Build.ReservedListing(buyerId, Build.Now);
         var reservationId = listing.Reservations.Single().Id;
         _listings.Seed(listing);
@@ -50,7 +50,7 @@ public sealed class GetListingByIdHandlerTests
     [Fact]
     public async Task Given_MissingListing_When_GettingById_Then_ReturnsNotFound()
     {
-        var id = Guid.NewGuid();
+        var id = TestIds.UnknownId;
 
         var result = await _handler.HandleAsync(new GetListingByIdQuery(id), CancellationToken.None);
 

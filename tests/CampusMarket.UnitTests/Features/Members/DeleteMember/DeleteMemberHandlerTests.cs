@@ -45,7 +45,7 @@ public sealed class DeleteMemberHandlerTests
     [Fact]
     public async Task Given_MissingMember_When_Deleting_Then_ReturnsNotFound()
     {
-        var id = Guid.NewGuid();
+        var id = TestIds.UnknownId;
 
         var result = await _handler.HandleAsync(new DeleteMemberCommand(id), CancellationToken.None);
 

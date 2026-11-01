@@ -14,9 +14,9 @@ public sealed class GetMembersHandlerTests
     private readonly FakeMemberRepository _members = new();
     private readonly GetMembersHandler _handler;
 
-    private readonly Member _ana = Build.NewMember("Ana Pop", "ana@campus.ro", Build.Now);
-    private readonly Member _ioana = Build.NewMember("Ioana Ionescu", "ioana@campus.ro", Build.Now + TimeSpan.FromHours(1));
-    private readonly Member _mihai = Build.NewMember("Mihai Radu", "mihai@campus.ro", Build.Now + TimeSpan.FromHours(2));
+    private readonly Member _ana = Build.NewMember("Ana Pop", "ana@campus.ro", Build.Now, TestIds.MemberId);
+    private readonly Member _ioana = Build.NewMember("Ioana Ionescu", "ioana@campus.ro", Build.Now + TimeSpan.FromHours(1), TestIds.OtherMemberId);
+    private readonly Member _mihai = Build.NewMember("Mihai Radu", "mihai@campus.ro", Build.Now + TimeSpan.FromHours(2), TestIds.ThirdMemberId);
 
     public GetMembersHandlerTests() => _handler = new GetMembersHandler(_members);
 

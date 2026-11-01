@@ -3,6 +3,7 @@ using Asp.Versioning;
 using CampusMarket.Features.Listings;
 using CampusMarket.Features.Members;
 using CampusMarket.Infrastructure.Persistence;
+using CampusMarket.Features.Reservations;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -22,6 +23,7 @@ builder.Services.AddPersistence(builder.Configuration.GetConnectionString("Defau
 
 builder.Services.AddMembersHandlers();
 builder.Services.AddListingsHandlers();
+builder.Services.AddReservationsHandlers();
 
 var app = builder.Build();
 
@@ -37,5 +39,6 @@ var apiVersionSet = app.NewApiVersionSet()
 
 app.MapMembersEndpoints(apiVersionSet);
 app.MapListingsEndpoints(apiVersionSet);
+app.MapReservationsEndpoints(apiVersionSet);
 
 app.Run();

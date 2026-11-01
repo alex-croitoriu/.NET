@@ -36,4 +36,12 @@ public static class ApiProblems
             Title = "Conflict",
             Detail = detail
         });
+    
+    public static JsonHttpResult<ProblemDetails> Forbidden(string detail) =>
+        TypedResults.Json(new ProblemDetails
+        {
+            Status = StatusCodes.Status403Forbidden,
+            Title = "Forbidden",
+            Detail = detail
+        }, statusCode: StatusCodes.Status403Forbidden);
 }

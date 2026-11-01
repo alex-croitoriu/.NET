@@ -65,6 +65,6 @@ public sealed class UpdateListingTests : IntegrationTestBase
     }
 
     private Listing NewListing() => Listing.Create(
-        Guid.NewGuid(), "Calculus I", "Barely used", ListingCategory.Textbook, ItemCondition.Good,
-        Money.Create(45m), Factory.Clock.GetUtcNow());
+        TestIds.SellerId, "Calculus I", "Barely used", ListingCategory.Textbook, ItemCondition.Good,
+        Money.Create(45m), Factory.Clock.GetUtcNow(), TestIds.ListingId);
 }

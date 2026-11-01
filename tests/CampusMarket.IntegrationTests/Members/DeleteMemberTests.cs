@@ -28,7 +28,7 @@ public sealed class DeleteMemberTests : IntegrationTestBase
         var member = NewMember();
         var listing = Listing.Create(
             member.Id, "Calculus I", "Barely used", ListingCategory.Textbook, ItemCondition.Good,
-            Money.Create(45m), Factory.Clock.GetUtcNow());
+            Money.Create(45m), Factory.Clock.GetUtcNow(), TestIds.ListingId);
         await SeedAsync(member, listing);
 
         var response = await Client.DeleteAsync($"/api/v1/members/{member.Id}");
@@ -44,5 +44,5 @@ public sealed class DeleteMemberTests : IntegrationTestBase
     }
 
     private Member NewMember() =>
-        Member.Create("Ana Pop", Email.Create("ana.pop@uaic.ro"), Factory.Clock.GetUtcNow());
+        Member.Create("Ana Pop", Email.Create("ana.pop@uaic.ro"), Factory.Clock.GetUtcNow(), TestIds.MemberId);
 }

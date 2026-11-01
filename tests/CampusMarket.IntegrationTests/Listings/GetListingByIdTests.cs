@@ -13,7 +13,7 @@ public sealed class GetListingByIdTests : IntegrationTestBase
     {
         var listing = NewListing();
         listing.Publish();
-        var buyerId = Guid.NewGuid();
+        var buyerId = TestIds.BuyerId;
         var reservation = listing.Reserve(buyerId, 0, Factory.Clock.GetUtcNow());
         await SeedAsync(listing);
 
@@ -51,7 +51,7 @@ public sealed class GetListingByIdTests : IntegrationTestBase
     {
         var listing = NewListing();
         await SeedAsync(listing);
-        var unknownId = Guid.NewGuid();
+        var unknownId = TestIds.UnknownId;
 
         var response = await Client.GetAsync($"/api/v1/listings/{unknownId}");
 
@@ -63,6 +63,6 @@ public sealed class GetListingByIdTests : IntegrationTestBase
     }
 
     private Listing NewListing() => Listing.Create(
-        Guid.NewGuid(), "Calculus I", "Barely used", ListingCategory.Textbook, ItemCondition.Good,
-        Money.Create(45m), Factory.Clock.GetUtcNow());
+        TestIds.SellerId, "Calculus I", "Barely used", ListingCategory.Textbook, ItemCondition.Good,
+        Money.Create(45m), Factory.Clock.GetUtcNow(), TestIds.ListingId);
 }

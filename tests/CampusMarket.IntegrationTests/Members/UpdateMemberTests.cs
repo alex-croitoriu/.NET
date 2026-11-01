@@ -48,5 +48,5 @@ public sealed class UpdateMemberTests : IntegrationTestBase
     }
 
     private Member NewMember() =>
-        Member.Create("Ana Pop", Email.Create("ana.pop@uaic.ro"), Factory.Clock.GetUtcNow());
+        Member.Create("Ana Pop", Email.Create("ana.pop@uaic.ro"), Factory.Clock.GetUtcNow(), TestIds.MemberId);
 }

@@ -10,11 +10,11 @@ public sealed class GetListingsTests : IntegrationTestBase
     [Fact]
     public async Task Given_ListingsInTwoCategories_When_FilteringByCategory_Then_Returns200WithMatchingListingsInCreationOrder()
     {
-        var calculus = NewListing("Calculus I", ListingCategory.Textbook, 45m);
+        var calculus = NewListing(TestIds.ListingId, "Calculus I", ListingCategory.Textbook, 45m);
         Factory.Clock.Advance(TimeSpan.FromMinutes(1));
-        var laptop = NewListing("ThinkPad X1", ListingCategory.Laptop, 1500m);
+        var laptop = NewListing(TestIds.SecondListingId, "ThinkPad X1", ListingCategory.Laptop, 1500m);
         Factory.Clock.Advance(TimeSpan.FromMinutes(1));
-        var physics = NewListing("Physics II", ListingCategory.Textbook, 30m);
+        var physics = NewListing(TestIds.ThirdListingId, "Physics II", ListingCategory.Textbook, 30m);
         physics.Publish();
         await SeedAsync(calculus, laptop, physics);
 
@@ -40,7 +40,7 @@ public sealed class GetListingsTests : IntegrationTestBase
     [Fact]
     public async Task Given_MinPriceAboveMaxPrice_When_GettingListings_Then_Returns400AndDatabaseIsUnchanged()
     {
-        await SeedAsync(NewListing("Calculus I", ListingCategory.Textbook, 45m));
+        await SeedAsync(NewListing(TestIds.ListingId, "Calculus I", ListingCategory.Textbook, 45m));
 
         var response = await Client.GetAsync("/api/v1/listings?minPrice=100&maxPrice=10");
 
@@ -50,7 +50,7 @@ public sealed class GetListingsTests : IntegrationTestBase
         Assert.Equal(1, await QueryDbAsync(db => db.Listings.CountAsync()));
     }
 
-    private Listing NewListing(string title, ListingCategory category, decimal price) => Listing.Create(
-        Guid.NewGuid(), title, "Barely used", category, ItemCondition.Good,
-        Money.Create(price), Factory.Clock.GetUtcNow());
+    private Listing NewListing(Guid id, string title, ListingCategory category, decimal price) => Listing.Create(
+        TestIds.SellerId, title, "Barely used", category, ItemCondition.Good,
+        Money.Create(price), Factory.Clock.GetUtcNow(), id);
 }

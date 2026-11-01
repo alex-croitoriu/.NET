@@ -10,7 +10,7 @@ public sealed class GetMemberByIdTests : IntegrationTestBase
     [Fact]
     public async Task Given_ExistingMember_When_GettingById_Then_Returns200WithSeededValues()
     {
-        var member = Member.Create("Ana Pop", Email.Create("ana.pop@uaic.ro"), Factory.Clock.GetUtcNow());
+        var member = Member.Create("Ana Pop", Email.Create("ana.pop@uaic.ro"), Factory.Clock.GetUtcNow(), TestIds.MemberId);
         await SeedAsync(member);
 
         var response = await Client.GetAsync($"/api/v1/members/{member.Id}");
@@ -31,9 +31,9 @@ public sealed class GetMemberByIdTests : IntegrationTestBase
     [Fact]
     public async Task Given_UnknownId_When_GettingById_Then_Returns404AndDatabaseIsUnchanged()
     {
-        var member = Member.Create("Ana Pop", Email.Create("ana.pop@uaic.ro"), Factory.Clock.GetUtcNow());
+        var member = Member.Create("Ana Pop", Email.Create("ana.pop@uaic.ro"), Factory.Clock.GetUtcNow(), TestIds.MemberId);
         await SeedAsync(member);
-        var unknownId = Guid.NewGuid();
+        var unknownId = TestIds.UnknownId;
 
         var response = await Client.GetAsync($"/api/v1/members/{unknownId}");
 

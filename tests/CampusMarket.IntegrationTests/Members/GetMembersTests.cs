@@ -10,11 +10,11 @@ public sealed class GetMembersTests : IntegrationTestBase
     [Fact]
     public async Task Given_ThreeMembers_When_SearchingByName_Then_Returns200WithMatchingMembersInCreationOrder()
     {
-        var anaPop = NewMember("Ana Pop", "ana.pop@uaic.ro");
+        var anaPop = NewMember(TestIds.MemberId, "Ana Pop", "ana.pop@uaic.ro");
         Factory.Clock.Advance(TimeSpan.FromMinutes(1));
-        var ion = NewMember("Ion Rusu", "ion.rusu@uaic.ro");
+        var ion = NewMember(TestIds.SecondMemberId, "Ion Rusu", "ion.rusu@uaic.ro");
         Factory.Clock.Advance(TimeSpan.FromMinutes(1));
-        var anaMaria = NewMember("Ana Maria", "ana.maria@uaic.ro");
+        var anaMaria = NewMember(TestIds.ThirdMemberId, "Ana Maria", "ana.maria@uaic.ro");
         await SeedAsync(anaPop, ion, anaMaria);
 
         var response = await Client.GetAsync("/api/v1/members?search=ana&page=1&pageSize=10");
@@ -39,7 +39,7 @@ public sealed class GetMembersTests : IntegrationTestBase
     [Fact]
     public async Task Given_PageZero_When_GettingMembers_Then_Returns400AndDatabaseIsUnchanged()
     {
-        await SeedAsync(NewMember("Ana Pop", "ana.pop@uaic.ro"));
+        await SeedAsync(NewMember(TestIds.MemberId, "Ana Pop", "ana.pop@uaic.ro"));
 
         var response = await Client.GetAsync("/api/v1/members?page=0");
 
@@ -48,6 +48,6 @@ public sealed class GetMembersTests : IntegrationTestBase
         Assert.Equal(1, await QueryDbAsync(db => db.Members.CountAsync()));
     }
 
-    private Member NewMember(string displayName, string email) =>
-        Member.Create(displayName, Email.Create(email), Factory.Clock.GetUtcNow());
+    private Member NewMember(Guid id, string displayName, string email) =>
+        Member.Create(displayName, Email.Create(email), Factory.Clock.GetUtcNow(), id);
 }

@@ -27,7 +27,7 @@ public sealed class DeleteListingTests : IntegrationTestBase
     {
         var listing = NewListing();
         listing.Publish();
-        var reservation = listing.Reserve(Guid.NewGuid(), 0, Factory.Clock.GetUtcNow());
+        var reservation = listing.Reserve(TestIds.BuyerId, 0, Factory.Clock.GetUtcNow());
         await SeedAsync(listing);
 
         var response = await Client.DeleteAsync($"/api/v1/listings/{listing.Id}");
@@ -43,6 +43,6 @@ public sealed class DeleteListingTests : IntegrationTestBase
     }
 
     private Listing NewListing() => Listing.Create(
-        Guid.NewGuid(), "Calculus I", "Barely used", ListingCategory.Textbook, ItemCondition.Good,
-        Money.Create(45m), Factory.Clock.GetUtcNow());
+        TestIds.SellerId, "Calculus I", "Barely used", ListingCategory.Textbook, ItemCondition.Good,
+        Money.Create(45m), Factory.Clock.GetUtcNow(), TestIds.ListingId);
 }

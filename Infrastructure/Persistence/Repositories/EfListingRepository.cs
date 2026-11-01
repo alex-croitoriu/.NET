@@ -1,3 +1,8 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using CampusMarket.Domain.Common;
 using CampusMarket.Domain.Listings;
 using Microsoft.EntityFrameworkCore;
@@ -29,6 +34,10 @@ public sealed class EfListingRepository(CampusMarketDbContext db) : IListingRepo
             .AsNoTracking()
             .Where(l => l.Reservations.Any(r => r.BuyerId == buyerId))
             .ToListAsync(cancellationToken);
+    
+    public Task<Listing?> GetByReservationIdAsync(Guid reservationId, CancellationToken cancellationToken = default) =>
+        db.Listings.FirstOrDefaultAsync(
+            l => l.Reservations.Any(r => r.Id == reservationId), cancellationToken);
 
     public async Task<bool> UpdateAsync(Listing listing, CancellationToken cancellationToken = default)
     {

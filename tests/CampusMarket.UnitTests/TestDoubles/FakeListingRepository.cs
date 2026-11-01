@@ -47,4 +47,6 @@ public sealed class FakeListingRepository : IListingRepository
         WriteCount++;
         return Task.FromResult(DeleteSucceeds && _items.Remove(id));
     }
+    public Task<Listing?> GetByReservationIdAsync(Guid reservationId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(_items.Values.FirstOrDefault(l => l.Reservations.Any(r => r.Id == reservationId)));
 }

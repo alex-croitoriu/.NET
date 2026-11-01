@@ -9,7 +9,7 @@ public static class CancelReservationEndpoint
 {
     public static void Map(RouteGroupBuilder group) => group.MapDelete("/{id}", Handle);
 
-    private static async Task<Results<NoContent, BadRequest<ProblemDetails>, JsonHttpResult<ProblemDetails>, NotFound<ProblemDetails>, Conflict<ProblemDetails>>> Handle(
+    private static async Task<Results<NoContent, BadRequest<ProblemDetails>, ProblemHttpResult, NotFound<ProblemDetails>, Conflict<ProblemDetails>>> Handle(
         Guid id,
         Guid buyerId,
         ICommandHandler<CancelReservationCommand> handler,

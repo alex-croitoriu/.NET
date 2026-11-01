@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "CampusMarket - CQRS handlers, URL-segment API versioning",
-    "description": "13 vertical slices (5 Members, 8 Listings), each endpoint delegating to a command or query handler. Routes are versioned by URL segment (/api/v{version}/...); the version comes from the apiVersion collection variable and every versioned response must report the api-supported-versions header. Expected failures come back as ProblemDetails (400 validation, 403 forbidden, 404 not found, 409 conflict with the entity's current state). Run the collection top to bottom with the Collection Runner: folders are ordered by dependency and the tests save ids in collection variables. Data lives in memory, so restart the API before re-running the whole collection.",
+    "description": "15 vertical slices (6 Members, 8 Listings, 1 Reservations), each endpoint delegating to a command or query handler. Routes are versioned by URL segment (/api/v{version}/...); the version comes from the apiVersion collection variable and every versioned response must report the api-supported-versions header. Expected failures come back as ProblemDetails (400 validation, 403 forbidden, 404 not found, 409 conflict with the entity's current state). Run the collection top to bottom with the Collection Runner: folders are ordered by dependency and the tests save ids in collection variables. Data lives in memory, so restart the API before re-running the whole collection.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -35,6 +35,14 @@
     },
     {
       "key": "reservationId",
+      "value": ""
+    },
+    {
+      "key": "cancelListingId",
+      "value": ""
+    },
+    {
+      "key": "cancelReservationId",
       "value": ""
     }
   ],
@@ -2320,7 +2328,613 @@
       ]
     },
     {
-      "name": "12 Listings - DeleteListing",
+      "name": "12 Members - GetMyReservations",
+      "description": "GET /api/v{version}/members/{memberId}/reservations - the member's reservations with listing title, status and expiresAt (an Active reservation past its 48h shows as Expired)",
+      "item": [
+        {
+          "name": "200 happy path: the buyer sees the reservation confirmed in folder 11",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"the reservation is listed as Confirmed with its listing and expiry\", () => { const find = (id) => pm.response.json().items.find(i => i.reservationId === id); const i = find(pm.collectionVariables.get(\"reservationId\")); pm.expect(i).to.exist; pm.expect(i.listingId).to.eql(pm.collectionVariables.get(\"listingId\")); pm.expect(i.listingTitle).to.be.a(\"string\").and.not.empty; pm.expect(i.status).to.eql(\"Confirmed\"); pm.expect(i.expiresAt).to.be.a(\"string\").and.not.empty; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/members/{{buyerId}}/reservations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "members",
+                "{{buyerId}}",
+                "reservations"
+              ]
+            }
+          }
+        },
+        {
+          "name": "200 edge case: a member without reservations gets an empty list",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"empty items, not an error\", () => pm.expect(pm.response.json().items).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/members/{{otherMemberId}}/reservations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "members",
+                "{{otherMemberId}}",
+                "reservations"
+              ]
+            }
+          }
+        },
+        {
+          "name": "404 unknown member",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"error body has a detail message\", () => pm.expect(pm.response.json().detail).to.be.a(\"string\").and.not.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/members/00000000-0000-0000-0000-000000000001/reservations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "members",
+                "00000000-0000-0000-0000-000000000001",
+                "reservations"
+              ]
+            }
+          }
+        },
+        {
+          "name": "400 id is not a GUID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 Bad Request\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/members/not-a-guid/reservations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "members",
+                "not-a-guid",
+                "reservations"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 Reservations - CancelReservation",
+      "description": "DELETE /api/v{version}/reservations/{id}?buyerId= - only the buyer who made the reservation can cancel it (403 otherwise), and only while it is Active (409 otherwise). The folder first creates its own Active reservation, because the listing from folders 10-11 is already Sold.",
+      "item": [
+        {
+          "name": "201 setup: create a second listing (saves cancelListingId)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"cancelListingId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "listings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sellerId\": \"{{memberId}}\",\n  \"title\": \"Linear Algebra textbook\",\n  \"description\": \"Strang, 5th edition\",\n  \"category\": \"Textbook\",\n  \"condition\": \"Good\",\n  \"price\": 60,\n  \"currency\": \"RON\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "200 setup: publish it",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings/{{cancelListingId}}/publish",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "listings",
+                "{{cancelListingId}}",
+                "publish"
+              ]
+            }
+          }
+        },
+        {
+          "name": "201 setup: reserve it as the buyer (saves cancelReservationId)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"cancelReservationId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings/{{cancelListingId}}/reservations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "listings",
+                "{{cancelListingId}}",
+                "reservations"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"buyerId\": \"{{buyerId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "200 edge case: GetMyReservations lists it as Active",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Active with the listing title\", () => { const find = (id) => pm.response.json().items.find(i => i.reservationId === id); const i = find(pm.collectionVariables.get(\"cancelReservationId\")); pm.expect(i).to.exist; pm.expect(i.status).to.eql(\"Active\"); pm.expect(i.listingTitle).to.eql(\"Linear Algebra textbook\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/members/{{buyerId}}/reservations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "members",
+                "{{buyerId}}",
+                "reservations"
+              ]
+            }
+          }
+        },
+        {
+          "name": "400 buyerId is missing",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 Bad Request\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/reservations/{{cancelReservationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "reservations",
+                "{{cancelReservationId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "400 buyerId is an empty GUID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 Bad Request\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"error body has a detail message\", () => pm.expect(pm.response.json().detail).to.be.a(\"string\").and.not.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/reservations/{{cancelReservationId}}?buyerId=00000000-0000-0000-0000-000000000000",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "reservations",
+                "{{cancelReservationId}}"
+              ],
+              "query": [
+                {
+                  "key": "buyerId",
+                  "value": "00000000-0000-0000-0000-000000000000"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "400 id is not a GUID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 Bad Request\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/reservations/not-a-guid?buyerId={{buyerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "reservations",
+                "not-a-guid"
+              ],
+              "query": [
+                {
+                  "key": "buyerId",
+                  "value": "{{buyerId}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "404 unknown id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"error body has a detail message\", () => pm.expect(pm.response.json().detail).to.be.a(\"string\").and.not.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/reservations/00000000-0000-0000-0000-000000000001?buyerId={{buyerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "reservations",
+                "00000000-0000-0000-0000-000000000001"
+              ],
+              "query": [
+                {
+                  "key": "buyerId",
+                  "value": "{{buyerId}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "403 someone else (the seller) cannot cancel the reservation",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"403 Forbidden\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"detail explains why\", () => pm.expect(pm.response.json().detail).to.eql(\"Only the buyer who made the reservation can cancel it.\"));",
+                  "pm.test(\"title is Forbidden\", () => pm.expect(pm.response.json().title).to.eql(\"Forbidden\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/reservations/{{cancelReservationId}}?buyerId={{memberId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "reservations",
+                "{{cancelReservationId}}"
+              ],
+              "query": [
+                {
+                  "key": "buyerId",
+                  "value": "{{memberId}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "204 happy path: the buyer cancels",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"204 No Content\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/reservations/{{cancelReservationId}}?buyerId={{buyerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "reservations",
+                "{{cancelReservationId}}"
+              ],
+              "query": [
+                {
+                  "key": "buyerId",
+                  "value": "{{buyerId}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "409 edge case: cancelling again (already Cancelled)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409 Conflict\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"error body has a detail message\", () => pm.expect(pm.response.json().detail).to.be.a(\"string\").and.not.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/reservations/{{cancelReservationId}}?buyerId={{buyerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "reservations",
+                "{{cancelReservationId}}"
+              ],
+              "query": [
+                {
+                  "key": "buyerId",
+                  "value": "{{buyerId}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "200 edge case: the listing is Active again and the reservation Cancelled",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Active with one Cancelled reservation\", () => { const b = pm.response.json(); pm.expect(b.status).to.eql(\"Active\"); pm.expect(b.reservations).to.have.lengthOf(1); pm.expect(b.reservations[0].status).to.eql(\"Cancelled\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings/{{cancelListingId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "listings",
+                "{{cancelListingId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "200 edge case: GetMyReservations now shows it as Cancelled",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"status is Cancelled\", () => { const find = (id) => pm.response.json().items.find(i => i.reservationId === id); const i = find(pm.collectionVariables.get(\"cancelReservationId\")); pm.expect(i).to.exist; pm.expect(i.status).to.eql(\"Cancelled\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/members/{{buyerId}}/reservations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "members",
+                "{{buyerId}}",
+                "reservations"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 Listings - DeleteListing",
       "description": "DELETE /api/v{version}/listings/{id}",
       "item": [
         {
@@ -2448,7 +3062,7 @@
       ]
     },
     {
-      "name": "13 Members - DeleteMember",
+      "name": "15 Members - DeleteMember",
       "description": "DELETE /api/v{version}/members/{id} (runs last: needs the listing created earlier)",
       "item": [
         {

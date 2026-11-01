@@ -21,6 +21,14 @@ public static class ApiProblems
             Detail = detail
         });
 
+    public static ProblemHttpResult Forbidden(string detail) =>
+        TypedResults.Problem(new ProblemDetails
+        {
+            Status = StatusCodes.Status403Forbidden,
+            Title = "Forbidden",
+            Detail = detail
+        });
+
     public static Conflict<ProblemDetails> Conflict(string detail) =>
         TypedResults.Conflict(new ProblemDetails
         {

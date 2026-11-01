@@ -1,5 +1,6 @@
 using Asp.Versioning.Builder;
 using CampusMarket.Features.Common;
+using CampusMarket.Features.Listings.ConfirmSale;
 using CampusMarket.Features.Listings.CreateListing;
 using CampusMarket.Features.Listings.DeleteListing;
 using CampusMarket.Features.Listings.GetListingById;
@@ -19,6 +20,7 @@ public static class ListingsEndpoints
         services.AddScoped<ICommandHandler<PublishListingCommand, PublishListingResponse>, PublishListingHandler>();
         services.AddScoped<ICommandHandler<DeleteListingCommand>, DeleteListingHandler>();
         services.AddScoped<ICommandHandler<ReserveListingCommand, ReserveListingResponse>, ReserveListingHandler>();
+        services.AddScoped<ICommandHandler<ConfirmSaleCommand, ConfirmSaleResponse>, ConfirmSaleHandler>();
         services.AddScoped<IQueryHandler<GetListingByIdQuery, GetListingByIdResponse>, GetListingByIdHandler>();
         services.AddScoped<IQueryHandler<GetListingsQuery, GetListingsResponse>, GetListingsHandler>();
         return services;
@@ -37,6 +39,7 @@ public static class ListingsEndpoints
         UpdateListingEndpoint.Map(group);
         DeleteListingEndpoint.Map(group);
         ReserveListingEndpoint.Map(group);
+        ConfirmSaleEndpoint.Map(group);
 
         return app;
     }

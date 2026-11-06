@@ -1,10 +1,13 @@
 using CampusMarket.Domain.Members;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusMarket.Infrastructure.Persistence.Repositories;
 
 public sealed class EfMemberRepository(CampusMarketDbContext db) : IMemberRepository
 {
+    private const int SqliteConstraintError = 19;
+
     public async Task<bool> AddAsync(Member member, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(member);
@@ -13,12 +16,22 @@ public sealed class EfMemberRepository(CampusMarketDbContext db) : IMemberReposi
             return false;
 
         db.Members.Add(member);
-        await db.SaveChangesAsync(cancellationToken);
-        return true;
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            return true;
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is SqliteException { SqliteErrorCode: SqliteConstraintError })
+        {
+            return false;
+        }
     }
 
     public Task<Member?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
         db.Members.FirstOrDefaultAsync(m => m.Id == id, cancellationToken);
+
+    public Task<Member?> GetByEmailAsync(Email email, CancellationToken cancellationToken = default) =>
+        db.Members.FirstOrDefaultAsync(m => m.Email == email, cancellationToken);
 
     public async Task<IReadOnlyList<Member>> GetAllAsync(CancellationToken cancellationToken = default) =>
         await db.Members.AsNoTracking().ToListAsync(cancellationToken);

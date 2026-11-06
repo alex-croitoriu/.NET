@@ -15,7 +15,7 @@ public static class CreateMemberEndpoint
         CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(
-            new CreateMemberCommand(request.DisplayName, request.Email), cancellationToken);
+            new CreateMemberCommand(request.DisplayName, request.Email, request.Password), cancellationToken);
 
         if (result.IsSuccess)
             return TypedResults.Created($"/api/v1/members/{result.Value.Id}", result.Value);

@@ -44,5 +44,5 @@ public sealed class DeleteMemberTests : IntegrationTestBase
     }
 
     private Member NewMember() =>
-        Member.Create("Ana Pop", Email.Create("ana.pop@uaic.ro"), Factory.Clock.GetUtcNow(), TestIds.MemberId);
+        Member.Create("Ana Pop", Email.Create("ana.pop@uaic.ro"), "password-hash", Factory.Clock.GetUtcNow(), TestIds.MemberId);
 }

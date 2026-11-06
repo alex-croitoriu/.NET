@@ -21,6 +21,8 @@ public sealed class CampusMarketApiFactory : WebApplicationFactory<Program>
     {
         _connection.Open();
 
+        builder.UseSetting("Jwt:SigningKey", "integration-tests-signing-key-not-a-secret");
+
         builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<DbContextOptions<CampusMarketDbContext>>();

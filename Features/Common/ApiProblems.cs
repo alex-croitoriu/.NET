@@ -21,6 +21,14 @@ public static class ApiProblems
             Detail = detail
         });
 
+    public static ProblemHttpResult Unauthorized(string detail) =>
+        TypedResults.Problem(new ProblemDetails
+        {
+            Status = StatusCodes.Status401Unauthorized,
+            Title = "Unauthorized",
+            Detail = detail
+        });
+
     public static ProblemHttpResult Forbidden(string detail) =>
         TypedResults.Problem(new ProblemDetails
         {

@@ -12,7 +12,7 @@ public sealed class CreateListingTests : IntegrationTestBase
     [Fact]
     public async Task Given_ExistingSeller_When_CreatingListing_Then_Returns201AndDraftListingIsStored()
     {
-        var seller = Member.Create("Ana Pop", Email.Create("ana.pop@uaic.ro"), Factory.Clock.GetUtcNow(), TestIds.SellerId);
+        var seller = Member.Create("Ana Pop", Email.Create("ana.pop@uaic.ro"), "password-hash", Factory.Clock.GetUtcNow(), TestIds.SellerId);
         await SeedAsync(seller);
         var request = new CreateListingRequest(
             seller.Id, "Calculus I", "Barely used", ListingCategory.Textbook, ItemCondition.Good, 45m, null);

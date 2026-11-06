@@ -10,7 +10,7 @@ public sealed class CreateMemberTests : IntegrationTestBase
     [Fact]
     public async Task Given_ValidRequest_When_CreatingMember_Then_Returns201AndMemberIsStored()
     {
-        var request = new CreateMemberRequest("Ana Pop", "  Ana.Pop@UAIC.ro ");
+        var request = new CreateMemberRequest("Ana Pop", "  Ana.Pop@UAIC.ro ", "campus-pass-123");
 
         var response = await Client.PostAsJsonAsync("/api/v1/members", request, Json);
 
@@ -33,7 +33,7 @@ public sealed class CreateMemberTests : IntegrationTestBase
     [Fact]
     public async Task Given_InvalidEmail_When_CreatingMember_Then_Returns400AndNoMemberIsStored()
     {
-        var request = new CreateMemberRequest("Ana Pop", "not-an-email");
+        var request = new CreateMemberRequest("Ana Pop", "not-an-email", "campus-pass-123");
 
         var response = await Client.PostAsJsonAsync("/api/v1/members", request, Json);
 

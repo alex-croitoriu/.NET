@@ -1,7 +1,9 @@
 using System.Text.Json.Serialization;
 using Asp.Versioning;
+using CampusMarket.Features.Auth;
 using CampusMarket.Features.Listings;
 using CampusMarket.Features.Members;
+using CampusMarket.Infrastructure.Authentication;
 using CampusMarket.Infrastructure.Persistence;
 using CampusMarket.Features.Reservations;
 
@@ -21,6 +23,9 @@ builder.Services.AddSingleton(TimeProvider.System);
 
 builder.Services.AddPersistence(builder.Configuration.GetConnectionString("Default") ?? "Data Source=campusmarket.db");
 
+builder.Services.AddJwtAuthentication(builder.Configuration);
+
+builder.Services.AddAuthHandlers();
 builder.Services.AddMembersHandlers();
 builder.Services.AddListingsHandlers();
 builder.Services.AddReservationsHandlers();
@@ -33,10 +38,14 @@ using (var scope = app.Services.CreateScope())
     db.Database.EnsureCreated();
 }
 
+app.UseAuthentication();
+app.UseAuthorization();
+
 var apiVersionSet = app.NewApiVersionSet()
     .HasApiVersion(new ApiVersion(1, 0))
     .Build();
 
+app.MapAuthEndpoints(apiVersionSet);
 app.MapMembersEndpoints(apiVersionSet);
 app.MapListingsEndpoints(apiVersionSet);
 app.MapReservationsEndpoints(apiVersionSet);

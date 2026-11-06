@@ -12,7 +12,7 @@ public sealed class MemberTests
     {
         var id = TestIds.MemberId;
 
-        var member = Member.Create("  Ana Pop  ", Email.Create("ana@campus.ro"), Build.Now, id);
+        var member = Member.Create("  Ana Pop  ", Email.Create("ana@campus.ro"), "password-hash", Build.Now, id);
 
         member.Id.Should().Be(id);
         member.DisplayName.Should().Be("Ana Pop");
@@ -23,7 +23,7 @@ public sealed class MemberTests
     [Fact]
     public void Given_NoId_When_Creating_Then_IdIsGenerated()
     {
-        var member = Member.Create("Ana Pop", Email.Create("ana@campus.ro"), Build.Now);
+        var member = Member.Create("Ana Pop", Email.Create("ana@campus.ro"), "password-hash", Build.Now);
 
         member.Id.Should().NotBeEmpty();
     }
@@ -31,7 +31,7 @@ public sealed class MemberTests
     [Fact]
     public void Given_EmptyGuidId_When_Creating_Then_ThrowsDomainException()
     {
-        var act = () => Member.Create("Ana Pop", Email.Create("ana@campus.ro"), Build.Now, Guid.Empty);
+        var act = () => Member.Create("Ana Pop", Email.Create("ana@campus.ro"), "password-hash", Build.Now, Guid.Empty);
 
         act.Should().Throw<DomainException>().WithMessage("id cannot be an empty GUID.");
     }
@@ -42,7 +42,7 @@ public sealed class MemberTests
     [InlineData("   ")]
     public void Given_BlankDisplayName_When_Creating_Then_ThrowsDomainException(string? displayName)
     {
-        var act = () => Member.Create(displayName, Email.Create("ana@campus.ro"), Build.Now);
+        var act = () => Member.Create(displayName, Email.Create("ana@campus.ro"), "password-hash", Build.Now);
 
         act.Should().Throw<DomainException>().WithMessage("DisplayName is required.");
     }
@@ -52,7 +52,7 @@ public sealed class MemberTests
     {
         var displayName = new string('a', 81);
 
-        var act = () => Member.Create(displayName, Email.Create("ana@campus.ro"), Build.Now);
+        var act = () => Member.Create(displayName, Email.Create("ana@campus.ro"), "password-hash", Build.Now);
 
         act.Should().Throw<DomainException>().WithMessage("DisplayName must be at most 80 characters.");
     }
@@ -60,7 +60,7 @@ public sealed class MemberTests
     [Fact]
     public void Given_NullEmail_When_Creating_Then_ThrowsDomainException()
     {
-        var act = () => Member.Create("Ana Pop", null, Build.Now);
+        var act = () => Member.Create("Ana Pop", null, "password-hash", Build.Now);
 
         act.Should().Throw<DomainException>().WithMessage("Email is required.");
     }

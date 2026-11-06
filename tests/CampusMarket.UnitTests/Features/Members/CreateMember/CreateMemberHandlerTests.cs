@@ -11,12 +11,12 @@ public sealed class CreateMemberHandlerTests
     private readonly FakeClock _clock = new(Build.Now);
     private readonly CreateMemberHandler _handler;
 
-    public CreateMemberHandlerTests() => _handler = new CreateMemberHandler(_members, _clock);
+    public CreateMemberHandlerTests() => _handler = new CreateMemberHandler(_members, new FakePasswordHasher(), _clock);
 
     [Fact]
     public async Task Given_ValidData_When_CreatingMember_Then_ReturnsCreatedMember()
     {
-        var command = new CreateMemberCommand("  Ana Pop ", " Ana@Campus.ro ");
+        var command = new CreateMemberCommand("  Ana Pop ", " Ana@Campus.ro ", "campus-pass-123");
 
         var result = await _handler.HandleAsync(command, CancellationToken.None);
 
@@ -33,7 +33,7 @@ public sealed class CreateMemberHandlerTests
     [Fact]
     public async Task Given_ValidData_When_CreatingMember_Then_MemberIsStoredWithReturnedId()
     {
-        var command = new CreateMemberCommand("Ana Pop", "ana@campus.ro");
+        var command = new CreateMemberCommand("Ana Pop", "ana@campus.ro", "campus-pass-123");
 
         var result = await _handler.HandleAsync(command, CancellationToken.None);
 
@@ -48,7 +48,7 @@ public sealed class CreateMemberHandlerTests
     {
         _clock.Advance(TimeSpan.FromHours(1));
 
-        var result = await _handler.HandleAsync(new CreateMemberCommand("Ana Pop", "ana@campus.ro"),
+        var result = await _handler.HandleAsync(new CreateMemberCommand("Ana Pop", "ana@campus.ro", "campus-pass-123"),
             CancellationToken.None);
 
         result.Value.CreatedAt.Should().Be(new DateTimeOffset(2026, 1, 15, 11, 0, 0, TimeSpan.Zero));
@@ -57,7 +57,7 @@ public sealed class CreateMemberHandlerTests
     [Fact]
     public async Task Given_InvalidEmail_When_CreatingMember_Then_ReturnsValidationAndStoresNothing()
     {
-        var command = new CreateMemberCommand("Ana Pop", "not-an-email");
+        var command = new CreateMemberCommand("Ana Pop", "not-an-email", "campus-pass-123");
 
         var result = await _handler.HandleAsync(command, CancellationToken.None);
 
@@ -73,7 +73,7 @@ public sealed class CreateMemberHandlerTests
     [InlineData("   ")]
     public async Task Given_BlankDisplayName_When_CreatingMember_Then_ReturnsValidationAndStoresNothing(string? displayName)
     {
-        var command = new CreateMemberCommand(displayName, "ana@campus.ro");
+        var command = new CreateMemberCommand(displayName, "ana@campus.ro", "campus-pass-123");
 
         var result = await _handler.HandleAsync(command, CancellationToken.None);
 
@@ -87,7 +87,7 @@ public sealed class CreateMemberHandlerTests
     {
         _members.AddSucceeds = false;
 
-        var result = await _handler.HandleAsync(new CreateMemberCommand("Ana Pop", "ana@campus.ro"),
+        var result = await _handler.HandleAsync(new CreateMemberCommand("Ana Pop", "ana@campus.ro", "campus-pass-123"),
             CancellationToken.None);
 
         result.Error!.Type.Should().Be(ErrorType.Conflict);

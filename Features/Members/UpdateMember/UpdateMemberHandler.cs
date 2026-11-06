@@ -17,7 +17,12 @@ public sealed class UpdateMemberHandler(IMemberRepository members)
 
         try
         {
-            member.Update(command.DisplayName, Email.Create(command.Email));
+            var email = Email.Create(command.Email);
+            var owner = await members.GetByEmailAsync(email, cancellationToken);
+            if (owner is not null && owner.Id != member.Id)
+                return Error.Conflict($"A member with email {email} already exists.");
+
+            member.Update(command.DisplayName, email);
         }
         catch (DomainException ex)
         {

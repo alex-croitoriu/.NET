@@ -49,5 +49,5 @@ public sealed class GetMembersTests : IntegrationTestBase
     }
 
     private Member NewMember(Guid id, string displayName, string email) =>
-        Member.Create(displayName, Email.Create(email), Factory.Clock.GetUtcNow(), id);
+        Member.Create(displayName, Email.Create(email), "password-hash", Factory.Clock.GetUtcNow(), id);
 }

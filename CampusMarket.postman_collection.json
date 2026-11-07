@@ -1,55 +1,38 @@
 {
   "info": {
-    "name": "CampusMarket - CQRS handlers, URL-segment API versioning",
-    "description": "15 vertical slices (6 Members, 8 Listings, 1 Reservations), each endpoint delegating to a command or query handler. Routes are versioned by URL segment (/api/v{version}/...); the version comes from the apiVersion collection variable and every versioned response must report the api-supported-versions header. Expected failures come back as ProblemDetails (400 validation, 403 forbidden, 404 not found, 409 conflict with the entity's current state). Run the collection top to bottom with the Collection Runner: folders are ordered by dependency and the tests save ids in collection variables. Data lives in memory, so restart the API before re-running the whole collection.",
+    "name": "CampusMarket - CQRS handlers, JWT auth, URL-segment API versioning",
+    "description": "18 folders covering every endpoint: Auth (login, /auth/me), 6 Members, 8 Listings and 1 Reservations slice. Routes are versioned by URL segment (/api/v{version}/...); the version comes from the apiVersion collection variable and every versioned response must report the api-supported-versions header.\n\nAuth: the collection sends Authorization: Bearer {{sellerToken}} by default. Folder 02 logs in three members and saves sellerToken, otherToken and buyerToken; requests acting as someone else override the auth with one of the others, and anonymous requests (sign-up, login, listing reads) use No Auth. Without a valid token, protected routes answer a bare 401 with WWW-Authenticate: Bearer.\n\nExpected failures come back as ProblemDetails (400 validation, 401 bad credentials on login, 403 not your resource, 404 not found, 409 conflict with the entity's current state).\n\nRun the collection top to bottom with the Collection Runner: folders are ordered by dependency and the tests save ids and tokens in collection variables. The API stores data in SQLite (campusmarket.db), so the first request picks a new runId and every run uses fresh emails; the collection can be re-run without resetting the database.\n\nBefore starting the API, set the JWT signing key (at least 32 bytes), e.g. dotnet user-secrets set \"Jwt:SigningKey\" \"<random 32+ characters>\".",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
-  "variable": [
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{sellerToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
     {
-      "key": "baseUrl",
-      "value": "http://localhost:5080"
-    },
-    {
-      "key": "apiVersion",
-      "value": "1"
-    },
-    {
-      "key": "memberId",
-      "value": ""
-    },
-    {
-      "key": "otherMemberId",
-      "value": ""
-    },
-    {
-      "key": "listingId",
-      "value": ""
-    },
-    {
-      "key": "deleteListingId",
-      "value": ""
-    },
-    {
-      "key": "buyerId",
-      "value": ""
-    },
-    {
-      "key": "reservationId",
-      "value": ""
-    },
-    {
-      "key": "cancelListingId",
-      "value": ""
-    },
-    {
-      "key": "cancelReservationId",
-      "value": ""
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Every request routed to a supported version must advertise it (ReportApiVersions = true).",
+          "// A 401 from the auth middleware is the exception: the request is rejected before the versioned endpoint runs.",
+          "if (pm.request.url.getPath().startsWith(\"/api/v\" + pm.collectionVariables.get(\"apiVersion\") + \"/\") && pm.response.code !== 401) {",
+          "    pm.test(\"api-supported-versions header reports 1.0\", () => pm.expect(pm.response.headers.get(\"api-supported-versions\")).to.include(\"1.0\"));",
+          "}"
+        ]
+      }
     }
   ],
   "item": [
     {
       "name": "00 API versioning",
-      "description": "GET /api/v{version}/members - the version is a URL segment; only 1.0 is registered",
+      "description": "GET /api/v{version}/listings - the version is a URL segment; only 1.0 is registered. Uses the anonymous listings route so it needs no token.",
       "item": [
         {
           "name": "200 v1.0 is the same version as v1",
@@ -69,15 +52,18 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v1.0/members",
+              "raw": "{{baseUrl}}/api/v1.0/listings",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
                 "v1.0",
-                "members"
+                "listings"
               ]
+            },
+            "auth": {
+              "type": "noauth"
             }
           }
         },
@@ -98,15 +84,18 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v2/members",
+              "raw": "{{baseUrl}}/api/v2/listings",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
                 "v2",
-                "members"
+                "listings"
               ]
+            },
+            "auth": {
+              "type": "noauth"
             }
           }
         },
@@ -127,14 +116,17 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/members",
+              "raw": "{{baseUrl}}/api/listings",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "members"
+                "listings"
               ]
+            },
+            "auth": {
+              "type": "noauth"
             }
           }
         }
@@ -142,11 +134,21 @@
     },
     {
       "name": "01 Members - CreateMember",
-      "description": "POST /api/v{version}/members",
+      "description": "POST /api/v{version}/members - anonymous sign-up with a password (8-128 characters, stored as a PBKDF2 hash). The first request picks a new runId so every run uses fresh emails: the API stores data in SQLite, so members from earlier runs are still there.",
       "item": [
         {
           "name": "201 happy path: create seller (saves memberId)",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// A fresh id per run keeps emails unique; the SQLite database keeps members from earlier runs.",
+                  "pm.collectionVariables.set(\"runId\", Date.now().toString(36));"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -154,7 +156,8 @@
                 "exec": [
                   "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
                   "pm.test(\"Location header points to the new resource\", () => { const id = pm.response.json().id; pm.expect(pm.response.headers.get(\"Location\")).to.eql(\"/api/v\" + pm.collectionVariables.get(\"apiVersion\") + \"/members/\" + id); });",
-                  "pm.test(\"body echoes the data (email lower-cased)\", () => { const b = pm.response.json(); pm.expect(b.displayName).to.eql(\"Alice Popescu\"); pm.expect(b.email).to.eql(\"alice@campus.ro\"); });",
+                  "pm.test(\"body echoes the data (email lower-cased)\", () => { const b = pm.response.json(); pm.expect(b.displayName).to.eql(\"Alice Popescu\"); pm.expect(b.email).to.eql(\"alice.\" + pm.collectionVariables.get(\"runId\") + \"@campus.ro\"); });",
+                  "pm.test(\"the password is never echoed back\", () => pm.expect(pm.response.json()).to.not.have.any.keys(\"password\", \"passwordHash\"));",
                   "pm.collectionVariables.set(\"memberId\", pm.response.json().id);"
                 ]
               }
@@ -179,14 +182,12 @@
                 "members"
               ]
             },
+            "auth": {
+              "type": "noauth"
+            },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"displayName\": \"Alice Popescu\",\n  \"email\": \"Alice@Campus.ro\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "raw": "{\n  \"displayName\": \"Alice Popescu\",\n  \"email\": \"Alice.{{runId}}@Campus.ro\",\n  \"password\": \"{{password}}\"\n}"
             }
           }
         },
@@ -199,7 +200,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"400 Bad Request\", () => pm.response.to.have.status(400));",
-                  "pm.test(\"error body has a detail message\", () => pm.expect(pm.response.json().detail).to.be.a(\"string\").and.not.empty);"
+                  "pm.test(\"detail explains why\", () => pm.expect(pm.response.json().detail).to.eql(\"Email is not a valid address.\"));"
                 ]
               }
             }
@@ -223,14 +224,12 @@
                 "members"
               ]
             },
+            "auth": {
+              "type": "noauth"
+            },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"displayName\": \"Bob\",\n  \"email\": \"not-an-email\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "raw": "{\n  \"displayName\": \"Bob\",\n  \"email\": \"not-an-email\",\n  \"password\": \"{{password}}\"\n}"
             }
           }
         },
@@ -267,14 +266,96 @@
                 "members"
               ]
             },
+            "auth": {
+              "type": "noauth"
+            },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"displayName\": \"   \",\n  \"email\": \"bob@campus.ro\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
+              "raw": "{\n  \"displayName\": \"   \",\n  \"email\": \"bob.{{runId}}@campus.ro\",\n  \"password\": \"{{password}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "400 password shorter than 8 characters",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 Bad Request\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"detail explains why\", () => pm.expect(pm.response.json().detail).to.eql(\"Password must be at least 8 characters.\"));"
+                ]
               }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/members",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "members"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"displayName\": \"Bob Ionescu\",\n  \"email\": \"bob.{{runId}}@campus.ro\",\n  \"password\": \"short\"\n}"
+            }
+          }
+        },
+        {
+          "name": "409 edge case: email already used (case and spaces ignored)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409 Conflict\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"detail explains why\", () => pm.expect(pm.response.json().detail).to.eql(\"A member with email alice.\" + pm.collectionVariables.get(\"runId\") + \"@campus.ro already exists.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/members",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "members"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"displayName\": \"Alice Again\",\n  \"email\": \"  ALICE.{{runId}}@campus.ro \",\n  \"password\": \"{{password}}\"\n}"
             }
           }
         },
@@ -311,22 +392,561 @@
                 "members"
               ]
             },
+            "auth": {
+              "type": "noauth"
+            },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"displayName\": \"Bob Ionescu\",\n  \"email\": \"bob@campus.ro\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
+              "raw": "{\n  \"displayName\": \"Bob Ionescu\",\n  \"email\": \"bob.{{runId}}@campus.ro\",\n  \"password\": \"{{password}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "201 buyer (saves buyerId, used by the reservation folders)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"buyerId\", pm.response.json().id);"
+                ]
               }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/members",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "members"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"displayName\": \"Carla Rusu\",\n  \"email\": \"carla.{{runId}}@campus.ro\",\n  \"password\": \"{{password}}\"\n}"
             }
           }
         }
       ]
     },
     {
-      "name": "02 Members - GetMemberById",
-      "description": "GET /api/v{version}/members/{id}",
+      "name": "02 Auth - Login",
+      "description": "POST /api/v{version}/auth/login - anonymous. Returns { accessToken, expiresAt }: an HS256 JWT whose sub claim is the member id, valid for 60 minutes. The three logins save sellerToken, otherToken and buyerToken; the collection sends {{sellerToken}} by default and requests acting as someone else override it.",
+      "item": [
+        {
+          "name": "200 seller logs in (saves sellerToken)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "const decode = (part) => { let s = part.replace(/-/g, \"+\").replace(/_/g, \"/\"); while (s.length % 4) s += \"=\"; return JSON.parse(CryptoJS.enc.Base64.parse(s).toString(CryptoJS.enc.Utf8)); };",
+                  "const b = pm.response.json();",
+                  "const payload = decode(b.accessToken.split(\".\")[1]);",
+                  "pm.test(\"token subject is the member\", () => pm.expect(payload.sub).to.eql(pm.collectionVariables.get(\"memberId\")));",
+                  "pm.test(\"token lives 60 minutes\", () => pm.expect(payload.exp - payload.iat).to.eql(3600));",
+                  "// exp is stored in whole seconds, expiresAt keeps milliseconds",
+                  "pm.test(\"expiresAt matches the token exp claim\", () => pm.expect(Math.floor(new Date(b.expiresAt).getTime() / 1000)).to.eql(payload.exp));",
+                  "pm.collectionVariables.set(\"sellerToken\", b.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"alice.{{runId}}@campus.ro\",\n  \"password\": \"{{password}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "200 second member logs in (saves otherToken)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "const decode = (part) => { let s = part.replace(/-/g, \"+\").replace(/_/g, \"/\"); while (s.length % 4) s += \"=\"; return JSON.parse(CryptoJS.enc.Base64.parse(s).toString(CryptoJS.enc.Utf8)); };",
+                  "const b = pm.response.json();",
+                  "const payload = decode(b.accessToken.split(\".\")[1]);",
+                  "pm.test(\"token subject is the member\", () => pm.expect(payload.sub).to.eql(pm.collectionVariables.get(\"otherMemberId\")));",
+                  "pm.test(\"token lives 60 minutes\", () => pm.expect(payload.exp - payload.iat).to.eql(3600));",
+                  "// exp is stored in whole seconds, expiresAt keeps milliseconds",
+                  "pm.test(\"expiresAt matches the token exp claim\", () => pm.expect(Math.floor(new Date(b.expiresAt).getTime() / 1000)).to.eql(payload.exp));",
+                  "pm.collectionVariables.set(\"otherToken\", b.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"bob.{{runId}}@campus.ro\",\n  \"password\": \"{{password}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "200 buyer logs in, email in any case (saves buyerToken)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "const decode = (part) => { let s = part.replace(/-/g, \"+\").replace(/_/g, \"/\"); while (s.length % 4) s += \"=\"; return JSON.parse(CryptoJS.enc.Base64.parse(s).toString(CryptoJS.enc.Utf8)); };",
+                  "const b = pm.response.json();",
+                  "const payload = decode(b.accessToken.split(\".\")[1]);",
+                  "pm.test(\"token subject is the member\", () => pm.expect(payload.sub).to.eql(pm.collectionVariables.get(\"buyerId\")));",
+                  "pm.test(\"token lives 60 minutes\", () => pm.expect(payload.exp - payload.iat).to.eql(3600));",
+                  "// exp is stored in whole seconds, expiresAt keeps milliseconds",
+                  "pm.test(\"expiresAt matches the token exp claim\", () => pm.expect(Math.floor(new Date(b.expiresAt).getTime() / 1000)).to.eql(payload.exp));",
+                  "pm.collectionVariables.set(\"buyerToken\", b.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \" Carla.{{runId}}@CAMPUS.ro \",\n  \"password\": \"{{password}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "401 wrong password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"401 Unauthorized\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"title is Unauthorized\", () => pm.expect(pm.response.json().title).to.eql(\"Unauthorized\"));",
+                  "pm.test(\"detail explains why\", () => pm.expect(pm.response.json().detail).to.eql(\"Invalid email or password.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"alice.{{runId}}@campus.ro\",\n  \"password\": \"wrong-password\"\n}"
+            }
+          }
+        },
+        {
+          "name": "401 edge case: unknown email gets the same answer as a wrong password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"401 Unauthorized\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"title is Unauthorized\", () => pm.expect(pm.response.json().title).to.eql(\"Unauthorized\"));",
+                  "pm.test(\"detail explains why\", () => pm.expect(pm.response.json().detail).to.eql(\"Invalid email or password.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"nobody.{{runId}}@campus.ro\",\n  \"password\": \"{{password}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "400 malformed email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 Bad Request\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"detail explains why\", () => pm.expect(pm.response.json().detail).to.eql(\"Email is not a valid address.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"not-an-email\",\n  \"password\": \"{{password}}\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Auth - GetCurrentMember and token checks",
+      "description": "GET /api/v{version}/auth/me - the member behind the bearer token. Also shows what the auth middleware rejects with a bare 401 (no token, a malformed token, a token whose payload was edited). Expiry cannot be reached here because the API uses the real clock; the integration tests cover it with a fake clock.",
+      "item": [
+        {
+          "name": "200 happy path: returns the caller's own profile",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"it is the seller\", () => { const b = pm.response.json(); pm.expect(b.id).to.eql(pm.collectionVariables.get(\"memberId\")); pm.expect(b.displayName).to.eql(\"Alice Popescu\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "auth",
+                "me"
+              ]
+            }
+          }
+        },
+        {
+          "name": "200 the buyer's token identifies the buyer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"it is the buyer\", () => pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get(\"buyerId\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "auth",
+                "me"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{buyerToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "401 no token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"401 Unauthorized\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"challenges for a bearer token\", () => pm.expect(pm.response.headers.get(\"WWW-Authenticate\")).to.include(\"Bearer\"));",
+                  "pm.test(\"empty body (rejected by the auth middleware, before the endpoint runs)\", () => pm.expect(pm.response.text()).to.eql(\"\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "auth",
+                "me"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "401 malformed token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"401 Unauthorized\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"challenges for a bearer token\", () => pm.expect(pm.response.headers.get(\"WWW-Authenticate\")).to.include(\"Bearer\"));",
+                  "pm.test(\"empty body (rejected by the auth middleware, before the endpoint runs)\", () => pm.expect(pm.response.text()).to.eql(\"\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "auth",
+                "me"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "not-a-jwt",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "401 edge case: forged token (sub swapped to the buyer, signature kept)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Re-encode the seller token with the buyer as subject but keep the original signature: the server must reject it.",
+                  "const decode = (part) => { let s = part.replace(/-/g, \"+\").replace(/_/g, \"/\"); while (s.length % 4) s += \"=\"; return JSON.parse(CryptoJS.enc.Base64.parse(s).toString(CryptoJS.enc.Utf8)); };",
+                  "const encode = (obj) => CryptoJS.enc.Base64.stringify(CryptoJS.enc.Utf8.parse(JSON.stringify(obj))).replace(/=+$/, \"\").replace(/\\+/g, \"-\").replace(/\\//g, \"_\");",
+                  "const [header, payload, signature] = pm.collectionVariables.get(\"sellerToken\").split(\".\");",
+                  "const claims = decode(payload);",
+                  "claims.sub = pm.collectionVariables.get(\"buyerId\");",
+                  "pm.collectionVariables.set(\"forgedToken\", [header, encode(claims), signature].join(\".\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"401 Unauthorized\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"challenges for a bearer token\", () => pm.expect(pm.response.headers.get(\"WWW-Authenticate\")).to.include(\"Bearer\"));",
+                  "pm.test(\"empty body (rejected by the auth middleware, before the endpoint runs)\", () => pm.expect(pm.response.text()).to.eql(\"\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "auth",
+                "me"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{forgedToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Members - GetMemberById",
+      "description": "GET /api/v{version}/members/{id} - any logged-in member can read any member.",
       "item": [
         {
           "name": "200 happy path",
@@ -360,6 +980,37 @@
           }
         },
         {
+          "name": "200 another member's profile is readable too",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"returns the buyer\", () => pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get(\"buyerId\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/members/{{buyerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "members",
+                "{{buyerId}}"
+              ]
+            }
+          }
+        },
+        {
           "name": "404 unknown id",
           "event": [
             {
@@ -368,7 +1019,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));",
-                  "pm.test(\"error body has a detail message\", () => pm.expect(pm.response.json().detail).to.be.a(\"string\").and.not.empty);"
+                  "pm.test(\"detail explains why\", () => pm.expect(pm.response.json().detail).to.eql(\"Member 00000000-0000-0000-0000-000000000001 was not found.\"));"
                 ]
               }
             }
@@ -419,23 +1070,18 @@
               ]
             }
           }
-        }
-      ]
-    },
-    {
-      "name": "03 Members - GetMembers",
-      "description": "GET /api/v{version}/members?search=&page=&pageSize=",
-      "item": [
+        },
         {
-          "name": "200 happy path: lists both members",
+          "name": "401 without a token",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"has at least 2 items and paging info\", () => { const b = pm.response.json(); pm.expect(b.items.length).to.be.at.least(2); pm.expect(b.page).to.eql(1); pm.expect(b.totalCount).to.be.at.least(2); });"
+                  "pm.test(\"401 Unauthorized\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"challenges for a bearer token\", () => pm.expect(pm.response.headers.get(\"WWW-Authenticate\")).to.include(\"Bearer\"));",
+                  "pm.test(\"empty body (rejected by the auth middleware, before the endpoint runs)\", () => pm.expect(pm.response.text()).to.eql(\"\"));"
                 ]
               }
             }
@@ -444,7 +1090,47 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v{{apiVersion}}/members",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/members/{{memberId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "members",
+                "{{memberId}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Members - GetMembers",
+      "description": "GET /api/v{version}/members?search=&page=&pageSize= - search matches the display name. Assertions hold even with members left over from earlier runs.",
+      "item": [
+        {
+          "name": "200 happy path: lists members with paging info",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"has at least 3 items and paging info\", () => { const b = pm.response.json(); pm.expect(b.page).to.eql(1); pm.expect(b.pageSize).to.eql(100); pm.expect(b.totalCount).to.be.at.least(3); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/members?pageSize=100",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -452,12 +1138,18 @@
                 "api",
                 "v{{apiVersion}}",
                 "members"
+              ],
+              "query": [
+                {
+                  "key": "pageSize",
+                  "value": "100"
+                }
               ]
             }
           }
         },
         {
-          "name": "200 search finds one member",
+          "name": "200 search only returns matching names",
           "event": [
             {
               "listen": "test",
@@ -465,7 +1157,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"only Alice matches\", () => { const b = pm.response.json(); pm.expect(b.totalCount).to.eql(1); pm.expect(b.items[0].displayName).to.eql(\"Alice Popescu\"); });"
+                  "pm.test(\"every result matches and the seller is among them\", () => { const b = pm.response.json(); pm.expect(b.totalCount).to.be.at.least(1); b.items.forEach(i => pm.expect(i.displayName.toLowerCase()).to.include(\"alice\")); pm.expect(b.items.map(i => i.id)).to.include(pm.collectionVariables.get(\"memberId\")); });"
                 ]
               }
             }
@@ -474,7 +1166,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v{{apiVersion}}/members?search=alice",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/members?search=alice&pageSize=100",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -487,6 +1179,10 @@
                 {
                   "key": "search",
                   "value": "alice"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "100"
                 }
               ]
             }
@@ -537,7 +1233,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"400 Bad Request\", () => pm.response.to.have.status(400));",
-                  "pm.test(\"error body has a detail message\", () => pm.expect(pm.response.json().detail).to.be.a(\"string\").and.not.empty);"
+                  "pm.test(\"detail explains why\", () => pm.expect(pm.response.json().detail).to.eql(\"pageSize must be between 1 and 100.\"));"
                 ]
               }
             }
@@ -567,8 +1263,8 @@
       ]
     },
     {
-      "name": "04 Members - UpdateMember",
-      "description": "PUT /api/v{version}/members/{id}",
+      "name": "06 Members - UpdateMember",
+      "description": "PUT /api/v{version}/members/{id} - members can only update their own account (403 otherwise). A 404 is only reachable with a token for a deleted member; folder 17 shows that case.",
       "item": [
         {
           "name": "200 happy path",
@@ -579,7 +1275,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"data was changed\", () => { const b = pm.response.json(); pm.expect(b.displayName).to.eql(\"Alice P. Popescu\"); pm.expect(b.email).to.eql(\"alice.popescu@campus.ro\"); });"
+                  "pm.test(\"data was changed\", () => { const b = pm.response.json(); pm.expect(b.displayName).to.eql(\"Alice P. Popescu\"); pm.expect(b.email).to.eql(\"alice.popescu.\" + pm.collectionVariables.get(\"runId\") + \"@campus.ro\"); });"
                 ]
               }
             }
@@ -606,25 +1302,21 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"displayName\": \"Alice P. Popescu\",\n  \"email\": \"alice.popescu@campus.ro\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "raw": "{\n  \"displayName\": \"Alice P. Popescu\",\n  \"email\": \"alice.popescu.{{runId}}@campus.ro\"\n}"
             }
           }
         },
         {
-          "name": "404 unknown id",
+          "name": "403 updating someone else's account",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));",
-                  "pm.test(\"error body has a detail message\", () => pm.expect(pm.response.json().detail).to.be.a(\"string\").and.not.empty);"
+                  "pm.test(\"403 Forbidden\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"title is Forbidden\", () => pm.expect(pm.response.json().title).to.eql(\"Forbidden\"));",
+                  "pm.test(\"detail explains why\", () => pm.expect(pm.response.json().detail).to.eql(\"You can only update your own account.\"));"
                 ]
               }
             }
@@ -638,7 +1330,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v{{apiVersion}}/members/00000000-0000-0000-0000-000000000001",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/members/{{otherMemberId}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -646,17 +1338,52 @@
                 "api",
                 "v{{apiVersion}}",
                 "members",
-                "00000000-0000-0000-0000-000000000001"
+                "{{otherMemberId}}"
               ]
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"displayName\": \"Ghost\",\n  \"email\": \"ghost@campus.ro\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
+              "raw": "{\n  \"displayName\": \"Hijacked\",\n  \"email\": \"hijacked.{{runId}}@campus.ro\"\n}"
+            }
+          }
+        },
+        {
+          "name": "409 edge case: email already used by another member",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409 Conflict\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"detail explains why\", () => pm.expect(pm.response.json().detail).to.eql(\"A member with email bob.\" + pm.collectionVariables.get(\"runId\") + \"@campus.ro already exists.\"));"
+                ]
               }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/members/{{memberId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "members",
+                "{{memberId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"displayName\": \"Alice P. Popescu\",\n  \"email\": \"bob.{{runId}}@campus.ro\"\n}"
             }
           }
         },
@@ -696,12 +1423,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"displayName\": \"\",\n  \"email\": \"alice@campus.ro\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "raw": "{\n  \"displayName\": \"\",\n  \"email\": \"alice.popescu.{{runId}}@campus.ro\"\n}"
             }
           }
         },
@@ -741,20 +1463,15 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"displayName\": \"Should Not Apply\",\n  \"email\": \"broken@\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "raw": "{\n  \"displayName\": \"Should Not Apply\",\n  \"email\": \"broken@\"\n}"
             }
           }
         }
       ]
     },
     {
-      "name": "05 Listings - CreateListing",
-      "description": "POST /api/v{version}/listings",
+      "name": "07 Listings - CreateListing",
+      "description": "POST /api/v{version}/listings - the seller is the member behind the token; the body no longer carries a sellerId.",
       "item": [
         {
           "name": "201 happy path (saves listingId)",
@@ -767,6 +1484,7 @@
                   "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
                   "pm.test(\"Location header points to the new resource\", () => { const id = pm.response.json().id; pm.expect(pm.response.headers.get(\"Location\")).to.eql(\"/api/v\" + pm.collectionVariables.get(\"apiVersion\") + \"/listings/\" + id); });",
                   "pm.test(\"starts as Draft, version 1, price kept\", () => { const b = pm.response.json(); pm.expect(b.status).to.eql(\"Draft\"); pm.expect(b.version).to.eql(1); pm.expect(b.price).to.eql(80); pm.expect(b.currency).to.eql(\"RON\"); });",
+                  "pm.test(\"the seller comes from the token\", () => pm.expect(pm.response.json().sellerId).to.eql(pm.collectionVariables.get(\"memberId\")));",
                   "pm.collectionVariables.set(\"listingId\", pm.response.json().id);"
                 ]
               }
@@ -793,12 +1511,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"sellerId\": \"{{memberId}}\",\n  \"title\": \"Calculus I textbook\",\n  \"description\": \"Stewart, 8th edition, lightly used\",\n  \"category\": \"Textbook\",\n  \"condition\": \"Good\",\n  \"price\": 80,\n  \"currency\": \"RON\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "raw": "{\n  \"title\": \"Calculus I textbook\",\n  \"description\": \"Stewart, 8th edition, lightly used\",\n  \"category\": \"Textbook\",\n  \"condition\": \"Good\",\n  \"price\": 80,\n  \"currency\": \"RON\"\n}"
             }
           }
         },
@@ -837,12 +1550,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"sellerId\": \"{{memberId}}\",\n  \"title\": \"   \",\n  \"description\": \"Stewart, 8th edition, lightly used\",\n  \"category\": \"Textbook\",\n  \"condition\": \"Good\",\n  \"price\": 80,\n  \"currency\": \"RON\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "raw": "{\n  \"title\": \"   \",\n  \"description\": \"Stewart, 8th edition, lightly used\",\n  \"category\": \"Textbook\",\n  \"condition\": \"Good\",\n  \"price\": 80,\n  \"currency\": \"RON\"\n}"
             }
           }
         },
@@ -855,7 +1563,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"400 Bad Request\", () => pm.response.to.have.status(400));",
-                  "pm.test(\"error body has a detail message\", () => pm.expect(pm.response.json().detail).to.be.a(\"string\").and.not.empty);"
+                  "pm.test(\"detail explains why\", () => pm.expect(pm.response.json().detail).to.eql(\"Price must be greater than zero.\"));"
                 ]
               }
             }
@@ -881,56 +1589,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"sellerId\": \"{{memberId}}\",\n  \"title\": \"Calculus I textbook\",\n  \"description\": \"Stewart, 8th edition, lightly used\",\n  \"category\": \"Textbook\",\n  \"condition\": \"Good\",\n  \"price\": 0,\n  \"currency\": \"RON\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
-          "name": "400 unknown seller",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"400 Bad Request\", () => pm.response.to.have.status(400));",
-                  "pm.test(\"error body has a detail message\", () => pm.expect(pm.response.json().detail).to.be.a(\"string\").and.not.empty);"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v{{apiVersion}}",
-                "listings"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"sellerId\": \"00000000-0000-0000-0000-000000000001\",\n  \"title\": \"Calculus I textbook\",\n  \"description\": \"Stewart, 8th edition, lightly used\",\n  \"category\": \"Textbook\",\n  \"condition\": \"Good\",\n  \"price\": 80,\n  \"currency\": \"RON\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "raw": "{\n  \"title\": \"Calculus I textbook\",\n  \"description\": \"Stewart, 8th edition, lightly used\",\n  \"category\": \"Textbook\",\n  \"condition\": \"Good\",\n  \"price\": 0,\n  \"currency\": \"RON\"\n}"
             }
           }
         },
@@ -968,12 +1627,50 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"sellerId\": \"{{memberId}}\",\n  \"title\": \"Calculus I textbook\",\n  \"description\": \"Stewart, 8th edition, lightly used\",\n  \"category\": \"Spaceship\",\n  \"condition\": \"Good\",\n  \"price\": 80,\n  \"currency\": \"RON\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
+              "raw": "{\n  \"title\": \"Calculus I textbook\",\n  \"description\": \"Stewart, 8th edition, lightly used\",\n  \"category\": \"Spaceship\",\n  \"condition\": \"Good\",\n  \"price\": 80,\n  \"currency\": \"RON\"\n}"
+            }
+          }
+        },
+        {
+          "name": "401 without a token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"401 Unauthorized\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"challenges for a bearer token\", () => pm.expect(pm.response.headers.get(\"WWW-Authenticate\")).to.include(\"Bearer\"));",
+                  "pm.test(\"empty body (rejected by the auth middleware, before the endpoint runs)\", () => pm.expect(pm.response.text()).to.eql(\"\"));"
+                ]
               }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "listings"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Calculus I textbook\",\n  \"description\": \"Stewart, 8th edition, lightly used\",\n  \"category\": \"Textbook\",\n  \"condition\": \"Good\",\n  \"price\": 80,\n  \"currency\": \"RON\"\n}"
             }
           }
         },
@@ -1012,21 +1709,59 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"sellerId\": \"{{memberId}}\",\n  \"title\": \"Used oscilloscope\",\n  \"description\": \"Stewart, 8th edition, lightly used\",\n  \"category\": \"LabEquipment\",\n  \"condition\": \"Worn\",\n  \"price\": 150,\n  \"currency\": \"eur\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "raw": "{\n  \"title\": \"Used oscilloscope\",\n  \"description\": \"Stewart, 8th edition, lightly used\",\n  \"category\": \"LabEquipment\",\n  \"condition\": \"Worn\",\n  \"price\": 150,\n  \"currency\": \"eur\"\n}"
             }
           }
         }
       ]
     },
     {
-      "name": "06 Listings - PublishListing",
-      "description": "POST /api/v{version}/listings/{id}/publish",
+      "name": "08 Listings - PublishListing",
+      "description": "POST /api/v{version}/listings/{id}/publish - only the seller can publish (403 otherwise).",
       "item": [
+        {
+          "name": "403 someone else (the buyer) cannot publish",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"403 Forbidden\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"title is Forbidden\", () => pm.expect(pm.response.json().title).to.eql(\"Forbidden\"));",
+                  "pm.test(\"detail explains why\", () => pm.expect(pm.response.json().detail).to.eql(\"Only the seller can publish this listing.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings/{{listingId}}/publish",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "listings",
+                "{{listingId}}",
+                "publish"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{buyerToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
         {
           "name": "200 happy path: Draft becomes Active, version goes up",
           "event": [
@@ -1068,7 +1803,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));",
-                  "pm.test(\"error body has a detail message\", () => pm.expect(pm.response.json().detail).to.be.a(\"string\").and.not.empty);"
+                  "pm.test(\"detail explains why\", () => pm.expect(pm.response.json().detail).to.eql(\"Listing 00000000-0000-0000-0000-000000000001 was not found.\"));"
                 ]
               }
             }
@@ -1100,7 +1835,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"409 Conflict\", () => pm.response.to.have.status(409));",
-                  "pm.test(\"error body has a detail message\", () => pm.expect(pm.response.json().detail).to.be.a(\"string\").and.not.empty);"
+                  "pm.test(\"detail explains why\", () => pm.expect(pm.response.json().detail).to.eql(\"Only a draft listing can be published (current status: Active).\"));"
                 ]
               }
             }
@@ -1157,11 +1892,11 @@
       ]
     },
     {
-      "name": "07 Listings - GetListingById",
-      "description": "GET /api/v{version}/listings/{id}",
+      "name": "09 Listings - GetListingById",
+      "description": "GET /api/v{version}/listings/{id} - anonymous: listings are public, so these requests send no token.",
       "item": [
         {
-          "name": "200 happy path",
+          "name": "200 happy path (no token needed)",
           "event": [
             {
               "listen": "test",
@@ -1188,6 +1923,9 @@
                 "listings",
                 "{{listingId}}"
               ]
+            },
+            "auth": {
+              "type": "noauth"
             }
           }
         },
@@ -1200,7 +1938,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));",
-                  "pm.test(\"error body has a detail message\", () => pm.expect(pm.response.json().detail).to.be.a(\"string\").and.not.empty);"
+                  "pm.test(\"detail explains why\", () => pm.expect(pm.response.json().detail).to.eql(\"Listing 00000000-0000-0000-0000-000000000001 was not found.\"));"
                 ]
               }
             }
@@ -1219,6 +1957,9 @@
                 "listings",
                 "00000000-0000-0000-0000-000000000001"
               ]
+            },
+            "auth": {
+              "type": "noauth"
             }
           }
         },
@@ -1249,14 +1990,17 @@
                 "listings",
                 "not-a-guid"
               ]
+            },
+            "auth": {
+              "type": "noauth"
             }
           }
         }
       ]
     },
     {
-      "name": "08 Listings - GetListings",
-      "description": "GET /api/v{version}/listings?category=&minPrice=&maxPrice=&page=&pageSize=",
+      "name": "10 Listings - GetListings",
+      "description": "GET /api/v{version}/listings?category=&minPrice=&maxPrice=&page=&pageSize= - anonymous. Assertions hold even with listings left over from earlier runs.",
       "item": [
         {
           "name": "200 happy path: filter by category and price range",
@@ -1267,7 +2011,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"only the textbook is returned\", () => { const b = pm.response.json(); pm.expect(b.totalCount).to.eql(1); pm.expect(b.items[0].category).to.eql(\"Textbook\"); });"
+                  "pm.test(\"every result matches the filter\", () => { const b = pm.response.json(); pm.expect(b.totalCount).to.be.at.least(1); b.items.forEach(i => { pm.expect(i.category).to.eql(\"Textbook\"); pm.expect(i.price).to.be.within(10, 200); }); });"
                 ]
               }
             }
@@ -1276,7 +2020,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings?category=Textbook&minPrice=10&maxPrice=200&page=1&pageSize=5",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings?category=Textbook&minPrice=10&maxPrice=200&page=1&pageSize=100",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1304,9 +2048,12 @@
                 },
                 {
                   "key": "pageSize",
-                  "value": "5"
+                  "value": "100"
                 }
               ]
+            },
+            "auth": {
+              "type": "noauth"
             }
           }
         },
@@ -1328,7 +2075,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings?page=99",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings?page=100000",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1340,9 +2087,12 @@
               "query": [
                 {
                   "key": "page",
-                  "value": "99"
+                  "value": "100000"
                 }
               ]
+            },
+            "auth": {
+              "type": "noauth"
             }
           }
         },
@@ -1355,7 +2105,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"400 Bad Request\", () => pm.response.to.have.status(400));",
-                  "pm.test(\"error body has a detail message\", () => pm.expect(pm.response.json().detail).to.be.a(\"string\").and.not.empty);"
+                  "pm.test(\"detail explains why\", () => pm.expect(pm.response.json().detail).to.eql(\"minPrice cannot be greater than maxPrice.\"));"
                 ]
               }
             }
@@ -1383,6 +2133,9 @@
                   "value": "10"
                 }
               ]
+            },
+            "auth": {
+              "type": "noauth"
             }
           }
         },
@@ -1418,14 +2171,17 @@
                   "value": "Spaceship"
                 }
               ]
+            },
+            "auth": {
+              "type": "noauth"
             }
           }
         }
       ]
     },
     {
-      "name": "09 Listings - UpdateListing",
-      "description": "PUT /api/v{version}/listings/{id}",
+      "name": "11 Listings - UpdateListing",
+      "description": "PUT /api/v{version}/listings/{id} - only the seller can update (403 otherwise), and only while Draft or Active.",
       "item": [
         {
           "name": "200 happy path: new title and price, version goes up",
@@ -1436,7 +2192,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"changed and version incremented\", () => { const b = pm.response.json(); pm.expect(b.title).to.eql(\"Calculus I (updated)\"); pm.expect(b.price).to.eql(70); pm.expect(b.version).to.be.above(1); });"
+                  "pm.test(\"changed and version is now 3\", () => { const b = pm.response.json(); pm.expect(b.title).to.eql(\"Calculus I (updated)\"); pm.expect(b.price).to.eql(70); pm.expect(b.version).to.eql(3); });"
                 ]
               }
             }
@@ -1463,12 +2219,58 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Calculus I (updated)\",\n  \"description\": \"Price lowered\",\n  \"category\": \"Textbook\",\n  \"condition\": \"Good\",\n  \"price\": 70,\n  \"currency\": \"RON\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
+              "raw": "{\n  \"title\": \"Calculus I (updated)\",\n  \"description\": \"Price lowered\",\n  \"category\": \"Textbook\",\n  \"condition\": \"Good\",\n  \"price\": 70,\n  \"currency\": \"RON\"\n}"
+            }
+          }
+        },
+        {
+          "name": "403 someone else (the buyer) cannot update",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"403 Forbidden\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"title is Forbidden\", () => pm.expect(pm.response.json().title).to.eql(\"Forbidden\"));",
+                  "pm.test(\"detail explains why\", () => pm.expect(pm.response.json().detail).to.eql(\"Only the seller can update this listing.\"));"
+                ]
               }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings/{{listingId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "listings",
+                "{{listingId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{buyerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Hijacked\",\n  \"description\": \"Stewart, 8th edition, lightly used\",\n  \"category\": \"Textbook\",\n  \"condition\": \"Good\",\n  \"price\": 1,\n  \"currency\": \"RON\"\n}"
             }
           }
         },
@@ -1481,7 +2283,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));",
-                  "pm.test(\"error body has a detail message\", () => pm.expect(pm.response.json().detail).to.be.a(\"string\").and.not.empty);"
+                  "pm.test(\"detail explains why\", () => pm.expect(pm.response.json().detail).to.eql(\"Listing 00000000-0000-0000-0000-000000000001 was not found.\"));"
                 ]
               }
             }
@@ -1508,12 +2310,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Ghost\",\n  \"description\": \"\",\n  \"category\": \"Other\",\n  \"condition\": \"New\",\n  \"price\": 5\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "raw": "{\n  \"title\": \"Ghost\",\n  \"description\": \"\",\n  \"category\": \"Other\",\n  \"condition\": \"New\",\n  \"price\": 5\n}"
             }
           }
         },
@@ -1526,7 +2323,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"400 Bad Request\", () => pm.response.to.have.status(400));",
-                  "pm.test(\"error body has a detail message\", () => pm.expect(pm.response.json().detail).to.be.a(\"string\").and.not.empty);"
+                  "pm.test(\"detail explains why\", () => pm.expect(pm.response.json().detail).to.eql(\"Price must be greater than zero.\"));"
                 ]
               }
             }
@@ -1553,12 +2350,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Calculus I\",\n  \"description\": \"\",\n  \"category\": \"Textbook\",\n  \"condition\": \"Good\",\n  \"price\": 0\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "raw": "{\n  \"title\": \"Calculus I\",\n  \"description\": \"\",\n  \"category\": \"Textbook\",\n  \"condition\": \"Good\",\n  \"price\": 0\n}"
             }
           }
         },
@@ -1598,65 +2390,16 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\n  \"description\": \"\",\n  \"category\": \"Textbook\",\n  \"condition\": \"Good\",\n  \"price\": 70\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "raw": "{\n  \"title\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\n  \"description\": \"\",\n  \"category\": \"Textbook\",\n  \"condition\": \"Good\",\n  \"price\": 70\n}"
             }
           }
         }
       ]
     },
     {
-      "name": "10 Listings - ReserveListing",
-      "description": "POST /api/v{version}/listings/{id}/reservations with { buyerId }. A reservation lasts 48h; a buyer can hold at most 3 active reservations.",
+      "name": "12 Listings - ReserveListing",
+      "description": "POST /api/v{version}/listings/{id}/reservations - no body: the buyer is the member behind the token. A reservation lasts 48h; a buyer can hold at most 3 active reservations.",
       "item": [
-        {
-          "name": "201 setup: create buyer (saves buyerId)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
-                  "pm.collectionVariables.set(\"buyerId\", pm.response.json().id);"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v{{apiVersion}}/members",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v{{apiVersion}}",
-                "members"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"displayName\": \"Carla Rusu\",\n  \"email\": \"carla@campus.ro\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
         {
           "name": "409 seller cannot reserve their own listing",
           "event": [
@@ -1673,12 +2416,7 @@
           ],
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings/{{listingId}}/reservations",
               "host": [
@@ -1691,15 +2429,6 @@
                 "{{listingId}}",
                 "reservations"
               ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"buyerId\": \"{{memberId}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
             }
           }
         },
@@ -1719,12 +2448,7 @@
           ],
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings/{{deleteListingId}}/reservations",
               "host": [
@@ -1738,60 +2462,15 @@
                 "reservations"
               ]
             },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"buyerId\": \"{{buyerId}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{buyerToken}}",
+                  "type": "string"
                 }
-              }
-            }
-          }
-        },
-        {
-          "name": "400 unknown buyer",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"400 Bad Request\", () => pm.response.to.have.status(400));",
-                  "pm.test(\"detail explains why\", () => pm.expect(pm.response.json().detail).to.eql(\"Buyer 00000000-0000-0000-0000-000000000001 does not exist.\"));"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings/{{listingId}}/reservations",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v{{apiVersion}}",
-                "listings",
-                "{{listingId}}",
-                "reservations"
               ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"buyerId\": \"00000000-0000-0000-0000-000000000001\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
             }
           }
         },
@@ -1804,19 +2483,14 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));",
-                  "pm.test(\"error body has a detail message\", () => pm.expect(pm.response.json().detail).to.be.a(\"string\").and.not.empty);"
+                  "pm.test(\"detail explains why\", () => pm.expect(pm.response.json().detail).to.eql(\"Listing 00000000-0000-0000-0000-000000000001 was not found.\"));"
                 ]
               }
             }
           ],
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings/00000000-0000-0000-0000-000000000001/reservations",
               "host": [
@@ -1830,14 +2504,15 @@
                 "reservations"
               ]
             },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"buyerId\": \"{{buyerId}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{buyerToken}}",
+                  "type": "string"
                 }
-              }
+              ]
             }
           }
         },
@@ -1856,12 +2531,7 @@
           ],
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings/not-a-guid/reservations",
               "host": [
@@ -1875,14 +2545,51 @@
                 "reservations"
               ]
             },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"buyerId\": \"{{buyerId}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{buyerToken}}",
+                  "type": "string"
                 }
+              ]
+            }
+          }
+        },
+        {
+          "name": "401 without a token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"401 Unauthorized\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"challenges for a bearer token\", () => pm.expect(pm.response.headers.get(\"WWW-Authenticate\")).to.include(\"Bearer\"));",
+                  "pm.test(\"empty body (rejected by the auth middleware, before the endpoint runs)\", () => pm.expect(pm.response.text()).to.eql(\"\"));"
+                ]
               }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings/{{listingId}}/reservations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "listings",
+                "{{listingId}}",
+                "reservations"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
             }
           }
         },
@@ -1905,12 +2612,7 @@
           ],
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings/{{listingId}}/reservations",
               "host": [
@@ -1924,14 +2626,15 @@
                 "reservations"
               ]
             },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"buyerId\": \"{{buyerId}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{buyerToken}}",
+                  "type": "string"
                 }
-              }
+              ]
             }
           }
         },
@@ -1963,6 +2666,9 @@
                 "listings",
                 "{{listingId}}"
               ]
+            },
+            "auth": {
+              "type": "noauth"
             }
           }
         },
@@ -1982,12 +2688,7 @@
           ],
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings/{{listingId}}/reservations",
               "host": [
@@ -2001,22 +2702,63 @@
                 "reservations"
               ]
             },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{otherToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "400 edge case: editing a Reserved listing is rejected",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 Bad Request\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"detail explains why\", () => pm.expect(pm.response.json().detail).to.eql(\"A Reserved listing cannot be edited.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings/{{listingId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "listings",
+                "{{listingId}}"
+              ]
+            },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"buyerId\": \"{{buyerId}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "raw": "{\n  \"title\": \"Too late\",\n  \"description\": \"Stewart, 8th edition, lightly used\",\n  \"category\": \"Textbook\",\n  \"condition\": \"Good\",\n  \"price\": 10,\n  \"currency\": \"RON\"\n}"
             }
           }
         }
       ]
     },
     {
-      "name": "11 Listings - ConfirmSale",
-      "description": "POST /api/v{version}/listings/{id}/confirm-sale with { sellerId }. Only the seller may confirm (403 otherwise), and only while the listing is Reserved (409 otherwise, including after the 48h expiry, which cannot be reached here because the API uses the real clock; the integration tests cover it with a fake clock).",
+      "name": "13 Listings - ConfirmSale",
+      "description": "POST /api/v{version}/listings/{id}/confirm-sale - no body: only the seller (the member behind the token) may confirm (403 otherwise), and only while the listing is Reserved (409 otherwise, including after the 48h expiry, which cannot be reached here because the API uses the real clock; the integration tests cover it with a fake clock).",
       "item": [
         {
           "name": "403 non-seller (the buyer) cannot confirm the sale",
@@ -2027,20 +2769,15 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"403 Forbidden\", () => pm.response.to.have.status(403));",
-                  "pm.test(\"detail explains why\", () => pm.expect(pm.response.json().detail).to.eql(\"Only the seller can confirm the sale.\"));",
-                  "pm.test(\"title is Forbidden\", () => pm.expect(pm.response.json().title).to.eql(\"Forbidden\"));"
+                  "pm.test(\"title is Forbidden\", () => pm.expect(pm.response.json().title).to.eql(\"Forbidden\"));",
+                  "pm.test(\"detail explains why\", () => pm.expect(pm.response.json().detail).to.eql(\"Only the seller can confirm the sale.\"));"
                 ]
               }
             }
           ],
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings/{{listingId}}/confirm-sale",
               "host": [
@@ -2054,14 +2791,15 @@
                 "confirm-sale"
               ]
             },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"sellerId\": \"{{buyerId}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{buyerToken}}",
+                  "type": "string"
                 }
-              }
+              ]
             }
           }
         },
@@ -2074,19 +2812,14 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));",
-                  "pm.test(\"error body has a detail message\", () => pm.expect(pm.response.json().detail).to.be.a(\"string\").and.not.empty);"
+                  "pm.test(\"detail explains why\", () => pm.expect(pm.response.json().detail).to.eql(\"Listing 00000000-0000-0000-0000-000000000001 was not found.\"));"
                 ]
               }
             }
           ],
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings/00000000-0000-0000-0000-000000000001/confirm-sale",
               "host": [
@@ -2099,15 +2832,6 @@
                 "00000000-0000-0000-0000-000000000001",
                 "confirm-sale"
               ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"sellerId\": \"{{memberId}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
             }
           }
         },
@@ -2126,12 +2850,7 @@
           ],
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings/not-a-guid/confirm-sale",
               "host": [
@@ -2144,15 +2863,6 @@
                 "not-a-guid",
                 "confirm-sale"
               ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"sellerId\": \"{{memberId}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
             }
           }
         },
@@ -2172,12 +2882,7 @@
           ],
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings/{{listingId}}/confirm-sale",
               "host": [
@@ -2190,15 +2895,6 @@
                 "{{listingId}}",
                 "confirm-sale"
               ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"sellerId\": \"{{memberId}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
             }
           }
         },
@@ -2230,6 +2926,9 @@
                 "listings",
                 "{{listingId}}"
               ]
+            },
+            "auth": {
+              "type": "noauth"
             }
           }
         },
@@ -2249,12 +2948,7 @@
           ],
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings/{{listingId}}/confirm-sale",
               "host": [
@@ -2267,15 +2961,6 @@
                 "{{listingId}}",
                 "confirm-sale"
               ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"sellerId\": \"{{memberId}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
             }
           }
         },
@@ -2295,12 +2980,7 @@
           ],
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings/{{listingId}}/reservations",
               "host": [
@@ -2314,25 +2994,26 @@
                 "reservations"
               ]
             },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"buyerId\": \"{{buyerId}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{buyerToken}}",
+                  "type": "string"
                 }
-              }
+              ]
             }
           }
         }
       ]
     },
     {
-      "name": "12 Members - GetMyReservations",
-      "description": "GET /api/v{version}/members/{memberId}/reservations - the member's reservations with listing title, status and expiresAt (an Active reservation past its 48h shows as Expired)",
+      "name": "14 Members - GetMyReservations",
+      "description": "GET /api/v{version}/members/{memberId}/reservations - a member can only see their own reservations (403 otherwise). Each item has the listing title, status and expiresAt; an Active reservation past its 48h shows as Expired.",
       "item": [
         {
-          "name": "200 happy path: the buyer sees the reservation confirmed in folder 11",
+          "name": "200 happy path: the buyer sees the reservation confirmed in folder 13",
           "event": [
             {
               "listen": "test",
@@ -2340,7 +3021,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"the reservation is listed as Confirmed with its listing and expiry\", () => { const find = (id) => pm.response.json().items.find(i => i.reservationId === id); const i = find(pm.collectionVariables.get(\"reservationId\")); pm.expect(i).to.exist; pm.expect(i.listingId).to.eql(pm.collectionVariables.get(\"listingId\")); pm.expect(i.listingTitle).to.be.a(\"string\").and.not.empty; pm.expect(i.status).to.eql(\"Confirmed\"); pm.expect(i.expiresAt).to.be.a(\"string\").and.not.empty; });"
+                  "pm.test(\"the reservation is listed as Confirmed with its listing and expiry\", () => { const find = (id) => pm.response.json().items.find(i => i.reservationId === id); const i = find(pm.collectionVariables.get(\"reservationId\")); pm.expect(i).to.exist; pm.expect(i.listingId).to.eql(pm.collectionVariables.get(\"listingId\")); pm.expect(i.listingTitle).to.eql(\"Calculus I (updated)\"); pm.expect(i.status).to.eql(\"Confirmed\"); pm.expect(i.expiresAt).to.be.a(\"string\").and.not.empty; });"
                 ]
               }
             }
@@ -2359,6 +3040,16 @@
                 "members",
                 "{{buyerId}}",
                 "reservations"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{buyerToken}}",
+                  "type": "string"
+                }
               ]
             }
           }
@@ -2392,19 +3083,30 @@
                 "{{otherMemberId}}",
                 "reservations"
               ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{otherToken}}",
+                  "type": "string"
+                }
+              ]
             }
           }
         },
         {
-          "name": "404 unknown member",
+          "name": "403 someone else (the seller) cannot see the buyer's reservations",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));",
-                  "pm.test(\"error body has a detail message\", () => pm.expect(pm.response.json().detail).to.be.a(\"string\").and.not.empty);"
+                  "pm.test(\"403 Forbidden\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"title is Forbidden\", () => pm.expect(pm.response.json().title).to.eql(\"Forbidden\"));",
+                  "pm.test(\"detail explains why\", () => pm.expect(pm.response.json().detail).to.eql(\"You can only view your own reservations.\"));"
                 ]
               }
             }
@@ -2413,7 +3115,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v{{apiVersion}}/members/00000000-0000-0000-0000-000000000001/reservations",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/members/{{buyerId}}/reservations",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -2421,7 +3123,7 @@
                 "api",
                 "v{{apiVersion}}",
                 "members",
-                "00000000-0000-0000-0000-000000000001",
+                "{{buyerId}}",
                 "reservations"
               ]
             }
@@ -2455,14 +3157,24 @@
                 "not-a-guid",
                 "reservations"
               ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{buyerToken}}",
+                  "type": "string"
+                }
+              ]
             }
           }
         }
       ]
     },
     {
-      "name": "13 Reservations - CancelReservation",
-      "description": "DELETE /api/v{version}/reservations/{id}?buyerId= - only the buyer who made the reservation can cancel it (403 otherwise), and only while it is Active (409 otherwise). The folder first creates its own Active reservation, because the listing from folders 10-11 is already Sold.",
+      "name": "15 Reservations - CancelReservation",
+      "description": "DELETE /api/v{version}/reservations/{id} - only the buyer who made the reservation (the member behind the token) can cancel it (403 otherwise), and only while it is Active (409 otherwise). The folder first creates its own Active reservation, because the listing from folders 12-13 is already Sold.",
       "item": [
         {
           "name": "201 setup: create a second listing (saves cancelListingId)",
@@ -2499,12 +3211,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"sellerId\": \"{{memberId}}\",\n  \"title\": \"Linear Algebra textbook\",\n  \"description\": \"Strang, 5th edition\",\n  \"category\": \"Textbook\",\n  \"condition\": \"Good\",\n  \"price\": 60,\n  \"currency\": \"RON\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "raw": "{\n  \"title\": \"Linear Algebra textbook\",\n  \"description\": \"Strang, 5th edition\",\n  \"category\": \"Textbook\",\n  \"condition\": \"Good\",\n  \"price\": 60,\n  \"currency\": \"RON\"\n}"
             }
           }
         },
@@ -2555,12 +3262,7 @@
           ],
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings/{{cancelListingId}}/reservations",
               "host": [
@@ -2574,14 +3276,15 @@
                 "reservations"
               ]
             },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"buyerId\": \"{{buyerId}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{buyerToken}}",
+                  "type": "string"
                 }
-              }
+              ]
             }
           }
         },
@@ -2614,71 +3317,14 @@
                 "{{buyerId}}",
                 "reservations"
               ]
-            }
-          }
-        },
-        {
-          "name": "400 buyerId is missing",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"400 Bad Request\", () => pm.response.to.have.status(400));"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/v{{apiVersion}}/reservations/{{cancelReservationId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v{{apiVersion}}",
-                "reservations",
-                "{{cancelReservationId}}"
-              ]
-            }
-          }
-        },
-        {
-          "name": "400 buyerId is an empty GUID",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"400 Bad Request\", () => pm.response.to.have.status(400));",
-                  "pm.test(\"error body has a detail message\", () => pm.expect(pm.response.json().detail).to.be.a(\"string\").and.not.empty);"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/v{{apiVersion}}/reservations/{{cancelReservationId}}?buyerId=00000000-0000-0000-0000-000000000000",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v{{apiVersion}}",
-                "reservations",
-                "{{cancelReservationId}}"
-              ],
-              "query": [
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
                 {
-                  "key": "buyerId",
-                  "value": "00000000-0000-0000-0000-000000000000"
+                  "key": "token",
+                  "value": "{{buyerToken}}",
+                  "type": "string"
                 }
               ]
             }
@@ -2701,7 +3347,7 @@
             "method": "DELETE",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v{{apiVersion}}/reservations/not-a-guid?buyerId={{buyerId}}",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/reservations/not-a-guid",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -2710,11 +3356,15 @@
                 "v{{apiVersion}}",
                 "reservations",
                 "not-a-guid"
-              ],
-              "query": [
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
                 {
-                  "key": "buyerId",
-                  "value": "{{buyerId}}"
+                  "key": "token",
+                  "value": "{{buyerToken}}",
+                  "type": "string"
                 }
               ]
             }
@@ -2729,7 +3379,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));",
-                  "pm.test(\"error body has a detail message\", () => pm.expect(pm.response.json().detail).to.be.a(\"string\").and.not.empty);"
+                  "pm.test(\"detail explains why\", () => pm.expect(pm.response.json().detail).to.eql(\"Reservation 00000000-0000-0000-0000-000000000001 was not found.\"));"
                 ]
               }
             }
@@ -2738,7 +3388,7 @@
             "method": "DELETE",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v{{apiVersion}}/reservations/00000000-0000-0000-0000-000000000001?buyerId={{buyerId}}",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/reservations/00000000-0000-0000-0000-000000000001",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -2747,13 +3397,52 @@
                 "v{{apiVersion}}",
                 "reservations",
                 "00000000-0000-0000-0000-000000000001"
-              ],
-              "query": [
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
                 {
-                  "key": "buyerId",
-                  "value": "{{buyerId}}"
+                  "key": "token",
+                  "value": "{{buyerToken}}",
+                  "type": "string"
                 }
               ]
+            }
+          }
+        },
+        {
+          "name": "401 without a token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"401 Unauthorized\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"challenges for a bearer token\", () => pm.expect(pm.response.headers.get(\"WWW-Authenticate\")).to.include(\"Bearer\"));",
+                  "pm.test(\"empty body (rejected by the auth middleware, before the endpoint runs)\", () => pm.expect(pm.response.text()).to.eql(\"\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/reservations/{{cancelReservationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "reservations",
+                "{{cancelReservationId}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
             }
           }
         },
@@ -2766,8 +3455,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"403 Forbidden\", () => pm.response.to.have.status(403));",
-                  "pm.test(\"detail explains why\", () => pm.expect(pm.response.json().detail).to.eql(\"Only the buyer who made the reservation can cancel it.\"));",
-                  "pm.test(\"title is Forbidden\", () => pm.expect(pm.response.json().title).to.eql(\"Forbidden\"));"
+                  "pm.test(\"title is Forbidden\", () => pm.expect(pm.response.json().title).to.eql(\"Forbidden\"));",
+                  "pm.test(\"detail explains why\", () => pm.expect(pm.response.json().detail).to.eql(\"Only the buyer who made the reservation can cancel it.\"));"
                 ]
               }
             }
@@ -2776,7 +3465,7 @@
             "method": "DELETE",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v{{apiVersion}}/reservations/{{cancelReservationId}}?buyerId={{memberId}}",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/reservations/{{cancelReservationId}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -2785,12 +3474,6 @@
                 "v{{apiVersion}}",
                 "reservations",
                 "{{cancelReservationId}}"
-              ],
-              "query": [
-                {
-                  "key": "buyerId",
-                  "value": "{{memberId}}"
-                }
               ]
             }
           }
@@ -2803,7 +3486,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"204 No Content\", () => pm.response.to.have.status(204));"
+                  "pm.test(\"204 No Content\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"empty body\", () => pm.expect(pm.response.text()).to.eql(\"\"));"
                 ]
               }
             }
@@ -2812,7 +3496,7 @@
             "method": "DELETE",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v{{apiVersion}}/reservations/{{cancelReservationId}}?buyerId={{buyerId}}",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/reservations/{{cancelReservationId}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -2821,11 +3505,15 @@
                 "v{{apiVersion}}",
                 "reservations",
                 "{{cancelReservationId}}"
-              ],
-              "query": [
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
                 {
-                  "key": "buyerId",
-                  "value": "{{buyerId}}"
+                  "key": "token",
+                  "value": "{{buyerToken}}",
+                  "type": "string"
                 }
               ]
             }
@@ -2840,7 +3528,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"409 Conflict\", () => pm.response.to.have.status(409));",
-                  "pm.test(\"error body has a detail message\", () => pm.expect(pm.response.json().detail).to.be.a(\"string\").and.not.empty);"
+                  "pm.test(\"detail explains why\", () => pm.expect(pm.response.json().detail).to.eql(\"A Cancelled reservation cannot become Cancelled.\"));"
                 ]
               }
             }
@@ -2849,7 +3537,7 @@
             "method": "DELETE",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v{{apiVersion}}/reservations/{{cancelReservationId}}?buyerId={{buyerId}}",
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/reservations/{{cancelReservationId}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -2858,11 +3546,15 @@
                 "v{{apiVersion}}",
                 "reservations",
                 "{{cancelReservationId}}"
-              ],
-              "query": [
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
                 {
-                  "key": "buyerId",
-                  "value": "{{buyerId}}"
+                  "key": "token",
+                  "value": "{{buyerToken}}",
+                  "type": "string"
                 }
               ]
             }
@@ -2896,6 +3588,9 @@
                 "listings",
                 "{{cancelListingId}}"
               ]
+            },
+            "auth": {
+              "type": "noauth"
             }
           }
         },
@@ -2928,15 +3623,98 @@
                 "{{buyerId}}",
                 "reservations"
               ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{buyerToken}}",
+                  "type": "string"
+                }
+              ]
             }
           }
         }
       ]
     },
     {
-      "name": "14 Listings - DeleteListing",
-      "description": "DELETE /api/v{version}/listings/{id}",
+      "name": "16 Listings - DeleteListing",
+      "description": "DELETE /api/v{version}/listings/{id} - only the seller can delete (403 otherwise); Reserved and Sold listings cannot be deleted (409).",
       "item": [
+        {
+          "name": "403 someone else (the buyer) cannot delete",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"403 Forbidden\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"title is Forbidden\", () => pm.expect(pm.response.json().title).to.eql(\"Forbidden\"));",
+                  "pm.test(\"detail explains why\", () => pm.expect(pm.response.json().detail).to.eql(\"Only the seller can delete this listing.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings/{{deleteListingId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "listings",
+                "{{deleteListingId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{buyerToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "409 edge case: a Sold listing cannot be deleted",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409 Conflict\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"detail explains why\", () => pm.expect(pm.response.json().detail).to.eql(\"A Sold listing cannot be deleted.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings/{{listingId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "listings",
+                "{{listingId}}"
+              ]
+            }
+          }
+        },
         {
           "name": "204 happy path",
           "event": [
@@ -2976,7 +3754,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));",
-                  "pm.test(\"error body has a detail message\", () => pm.expect(pm.response.json().detail).to.be.a(\"string\").and.not.empty);"
+                  "pm.test(\"detail explains why\", () => pm.expect(pm.response.json().detail).to.eql(\"Listing \" + pm.collectionVariables.get(\"deleteListingId\") + \" was not found.\"));"
                 ]
               }
             }
@@ -3026,6 +3804,9 @@
                 "listings",
                 "{{deleteListingId}}"
               ]
+            },
+            "auth": {
+              "type": "noauth"
             }
           }
         },
@@ -3062,8 +3843,8 @@
       ]
     },
     {
-      "name": "15 Members - DeleteMember",
-      "description": "DELETE /api/v{version}/members/{id} (runs last: needs the listing created earlier)",
+      "name": "17 Members - DeleteMember",
+      "description": "DELETE /api/v{version}/members/{id} (runs last: needs the listings created earlier) - members can only delete their own account (403 otherwise). A token stays valid until it expires, even after its member is deleted; the last two requests show what that token gets.",
       "item": [
         {
           "name": "409 member still owns a listing",
@@ -3074,7 +3855,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"409 Conflict\", () => pm.response.to.have.status(409));",
-                  "pm.test(\"error body has a detail message\", () => pm.expect(pm.response.json().detail).to.be.a(\"string\").and.not.empty);"
+                  "pm.test(\"detail explains why\", () => pm.expect(pm.response.json().detail).to.eql(\"A member who still has listings cannot be deleted. Delete their listings first.\"));"
                 ]
               }
             }
@@ -3097,7 +3878,39 @@
           }
         },
         {
-          "name": "204 happy path: member without listings",
+          "name": "403 deleting someone else's account",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"403 Forbidden\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"title is Forbidden\", () => pm.expect(pm.response.json().title).to.eql(\"Forbidden\"));",
+                  "pm.test(\"detail explains why\", () => pm.expect(pm.response.json().detail).to.eql(\"You can only delete your own account.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/members/{{otherMemberId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "members",
+                "{{otherMemberId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "204 happy path: member without listings deletes their own account",
           "event": [
             {
               "listen": "test",
@@ -3123,11 +3936,21 @@
                 "members",
                 "{{otherMemberId}}"
               ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{otherToken}}",
+                  "type": "string"
+                }
+              ]
             }
           }
         },
         {
-          "name": "404 deleting the same member again",
+          "name": "404 edge case: the deleted member's token still works, but the member is gone",
           "event": [
             {
               "listen": "test",
@@ -3135,7 +3958,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));",
-                  "pm.test(\"error body has a detail message\", () => pm.expect(pm.response.json().detail).to.be.a(\"string\").and.not.empty);"
+                  "pm.test(\"detail explains why\", () => pm.expect(pm.response.json().detail).to.eql(\"Member \" + pm.collectionVariables.get(\"otherMemberId\") + \" was not found.\"));"
                 ]
               }
             }
@@ -3154,24 +3977,127 @@
                 "members",
                 "{{otherMemberId}}"
               ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{otherToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "404 edge case: /auth/me for the deleted member",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"detail explains why\", () => pm.expect(pm.response.json().detail).to.eql(\"Member \" + pm.collectionVariables.get(\"otherMemberId\") + \" was not found.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "auth",
+                "me"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{otherToken}}",
+                  "type": "string"
+                }
+              ]
             }
           }
         }
       ]
     }
   ],
-  "event": [
+  "variable": [
     {
-      "listen": "test",
-      "script": {
-        "type": "text/javascript",
-        "exec": [
-          "// Every request routed to a supported version must advertise it (ReportApiVersions = true).",
-          "if (pm.request.url.getPath().startsWith(\"/api/v\" + pm.collectionVariables.get(\"apiVersion\") + \"/\")) {",
-          "    pm.test(\"api-supported-versions header reports 1.0\", () => pm.expect(pm.response.headers.get(\"api-supported-versions\")).to.include(\"1.0\"));",
-          "}"
-        ]
-      }
+      "key": "baseUrl",
+      "value": "http://localhost:5080"
+    },
+    {
+      "key": "apiVersion",
+      "value": "1"
+    },
+    {
+      "key": "password",
+      "value": "campus-pass-123"
+    },
+    {
+      "key": "runId",
+      "value": ""
+    },
+    {
+      "key": "memberId",
+      "value": ""
+    },
+    {
+      "key": "otherMemberId",
+      "value": ""
+    },
+    {
+      "key": "buyerId",
+      "value": ""
+    },
+    {
+      "key": "sellerToken",
+      "value": ""
+    },
+    {
+      "key": "otherToken",
+      "value": ""
+    },
+    {
+      "key": "buyerToken",
+      "value": ""
+    },
+    {
+      "key": "forgedToken",
+      "value": ""
+    },
+    {
+      "key": "listingId",
+      "value": ""
+    },
+    {
+      "key": "deleteListingId",
+      "value": ""
+    },
+    {
+      "key": "reservationId",
+      "value": ""
+    },
+    {
+      "key": "cancelListingId",
+      "value": ""
+    },
+    {
+      "key": "cancelReservationId",
+      "value": ""
     }
   ]
 }

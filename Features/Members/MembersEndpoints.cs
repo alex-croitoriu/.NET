@@ -6,10 +6,6 @@ using CampusMarket.Features.Members.GetMemberById;
 using CampusMarket.Features.Members.GetMembers;
 using CampusMarket.Features.Members.UpdateMember;
 using CampusMarket.Features.Members.GetMyReservations;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Routing;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace CampusMarket.Features.Members;
 

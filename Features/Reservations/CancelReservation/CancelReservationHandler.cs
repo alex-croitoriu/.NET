@@ -1,7 +1,4 @@
-﻿using System;
-using System.Threading;
-using System.Threading.Tasks;
-using CampusMarket.Domain.Common;
+﻿using CampusMarket.Domain.Common;
 using CampusMarket.Domain.Listings;
 using CampusMarket.Features.Common;
 

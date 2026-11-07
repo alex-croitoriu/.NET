@@ -1,5 +1,4 @@
-﻿using System;
-using CampusMarket.Domain.Reservations;
+﻿using CampusMarket.Domain.Reservations;
 
 namespace CampusMarket.Features.Members.GetMyReservations;
 

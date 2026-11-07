@@ -15,7 +15,9 @@ public sealed class CreateListingTests : IntegrationTestBase
         var seller = Member.Create("Ana Pop", Email.Create("ana.pop@uaic.ro"), "password-hash", Factory.Clock.GetUtcNow(), TestIds.SellerId);
         await SeedAsync(seller);
         var request = new CreateListingRequest(
-            seller.Id, "Calculus I", "Barely used", ListingCategory.Textbook, ItemCondition.Good, 45m, null);
+            "Calculus I", "Barely used", ListingCategory.Textbook, ItemCondition.Good, 45m, null);
+
+        AuthenticateAs(seller.Id);
 
         var response = await Client.PostAsJsonAsync("/api/v1/listings", request, Json);
 
@@ -53,7 +55,9 @@ public sealed class CreateListingTests : IntegrationTestBase
     {
         var unknownSellerId = TestIds.UnknownId;
         var request = new CreateListingRequest(
-            unknownSellerId, "Calculus I", "Barely used", ListingCategory.Textbook, ItemCondition.Good, 45m, null);
+            "Calculus I", "Barely used", ListingCategory.Textbook, ItemCondition.Good, 45m, null);
+
+        AuthenticateAs(unknownSellerId);
 
         var response = await Client.PostAsJsonAsync("/api/v1/listings", request, Json);
 

@@ -1,7 +1,10 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using CampusMarket.Domain.Members;
+using CampusMarket.Features.Auth;
 using CampusMarket.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,6 +24,17 @@ public abstract class IntegrationTestBase : IDisposable
 
     protected CampusMarketApiFactory Factory { get; }
     protected HttpClient Client { get; }
+
+    protected void AuthenticateAs(Guid memberId)
+    {
+        var member = Member.Create(
+            "Test Member", Email.Create("test.member@uaic.ro"), "password-hash", Factory.Clock.GetUtcNow(), memberId);
+        var token = Factory.Services.GetRequiredService<IAccessTokenIssuer>().Issue(member);
+        AuthenticateWithToken(token.Value);
+    }
+
+    protected void AuthenticateWithToken(string token) =>
+        Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
     protected async Task SeedAsync(params object[] entities)
     {

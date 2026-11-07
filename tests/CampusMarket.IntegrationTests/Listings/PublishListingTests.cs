@@ -13,6 +13,8 @@ public sealed class PublishListingTests : IntegrationTestBase
         var listing = NewListing();
         await SeedAsync(listing);
 
+        AuthenticateAs(TestIds.SellerId);
+
         var response = await Client.PostAsync($"/api/v1/listings/{listing.Id}/publish", null);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -34,6 +36,8 @@ public sealed class PublishListingTests : IntegrationTestBase
         listing.Publish();
         await SeedAsync(listing);
 
+        AuthenticateAs(TestIds.SellerId);
+
         var response = await Client.PostAsync($"/api/v1/listings/{listing.Id}/publish", null);
 
         await AssertProblemAsync(response, HttpStatusCode.Conflict, "Conflict",
@@ -42,6 +46,39 @@ public sealed class PublishListingTests : IntegrationTestBase
         var saved = await QueryDbAsync(db => db.Listings.SingleAsync());
         Assert.Equal(ListingStatus.Active, saved.Status);
         Assert.Equal(2, saved.Version);
+    }
+
+    [Fact]
+    public async Task Given_DraftListing_When_NonSellerPublishes_Then_Returns403AndListingStaysDraft()
+    {
+        var listing = NewListing();
+        await SeedAsync(listing);
+        AuthenticateAs(TestIds.BuyerId);
+
+        var response = await Client.PostAsync($"/api/v1/listings/{listing.Id}/publish", null);
+
+        await AssertProblemAsync(response, HttpStatusCode.Forbidden, "Forbidden", "Only the seller can publish this listing.");
+
+        var saved = await QueryDbAsync(db => db.Listings.SingleAsync());
+        Assert.Equal(ListingStatus.Draft, saved.Status);
+        Assert.Equal(1, saved.Version);
+    }
+
+    [Fact]
+    public async Task Given_UnknownListing_When_Publishing_Then_Returns404AndDatabaseIsUnchanged()
+    {
+        var listing = NewListing();
+        await SeedAsync(listing);
+        var unknownId = TestIds.UnknownId;
+        AuthenticateAs(TestIds.SellerId);
+
+        var response = await Client.PostAsync($"/api/v1/listings/{unknownId}/publish", null);
+
+        await AssertProblemAsync(response, HttpStatusCode.NotFound, "Not found", $"Listing {unknownId} was not found.");
+
+        var saved = await QueryDbAsync(db => db.Listings.SingleAsync());
+        Assert.Equal(ListingStatus.Draft, saved.Status);
+        Assert.Equal(1, saved.Version);
     }
 
     private Listing NewListing() => Listing.Create(

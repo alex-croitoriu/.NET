@@ -17,6 +17,8 @@ public sealed class GetMembersTests : IntegrationTestBase
         var anaMaria = NewMember(TestIds.ThirdMemberId, "Ana Maria", "ana.maria@uaic.ro");
         await SeedAsync(anaPop, ion, anaMaria);
 
+        AuthenticateAs(TestIds.MemberId);
+
         var response = await Client.GetAsync("/api/v1/members?search=ana&page=1&pageSize=10");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -40,6 +42,8 @@ public sealed class GetMembersTests : IntegrationTestBase
     public async Task Given_PageZero_When_GettingMembers_Then_Returns400AndDatabaseIsUnchanged()
     {
         await SeedAsync(NewMember(TestIds.MemberId, "Ana Pop", "ana.pop@uaic.ro"));
+
+        AuthenticateAs(TestIds.MemberId);
 
         var response = await Client.GetAsync("/api/v1/members?page=0");
 

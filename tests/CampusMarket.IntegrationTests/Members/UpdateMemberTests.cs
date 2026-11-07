@@ -15,6 +15,8 @@ public sealed class UpdateMemberTests : IntegrationTestBase
         await SeedAsync(member);
         var request = new UpdateMemberRequest("Ana Ionescu", "Ana.Ionescu@UAIC.ro");
 
+        AuthenticateAs(member.Id);
+
         var response = await Client.PutAsJsonAsync($"/api/v1/members/{member.Id}", request, Json);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -38,6 +40,8 @@ public sealed class UpdateMemberTests : IntegrationTestBase
         await SeedAsync(member);
         var request = new UpdateMemberRequest("   ", "ana.ionescu@uaic.ro");
 
+        AuthenticateAs(member.Id);
+
         var response = await Client.PutAsJsonAsync($"/api/v1/members/{member.Id}", request, Json);
 
         await AssertProblemAsync(response, HttpStatusCode.BadRequest, "Bad request", "DisplayName is required.");
@@ -45,6 +49,44 @@ public sealed class UpdateMemberTests : IntegrationTestBase
         var saved = await QueryDbAsync(db => db.Members.SingleAsync());
         Assert.Equal("Ana Pop", saved.DisplayName);
         Assert.Equal("ana.pop@uaic.ro", saved.Email.Value);
+    }
+
+    [Fact]
+    public async Task Given_AnotherMember_When_Updating_Then_Returns403AndOldValuesAreKept()
+    {
+        var member = NewMember();
+        await SeedAsync(member);
+        var request = new UpdateMemberRequest("Ana Ionescu", "ana.ionescu@uaic.ro");
+        AuthenticateAs(TestIds.SecondMemberId);
+
+        var response = await Client.PutAsJsonAsync($"/api/v1/members/{member.Id}", request, Json);
+
+        await AssertProblemAsync(response, HttpStatusCode.Forbidden, "Forbidden", "You can only update your own account.");
+
+        var saved = await QueryDbAsync(db => db.Members.SingleAsync());
+        Assert.Equal("Ana Pop", saved.DisplayName);
+        Assert.Equal("ana.pop@uaic.ro", saved.Email.Value);
+    }
+
+    [Fact]
+    public async Task Given_EmailUsedByAnotherMember_When_Updating_Then_Returns409AndOldValuesAreKept()
+    {
+        var member = NewMember();
+        var other = Member.Create(
+            "Ion Rusu", Email.Create("ion.rusu@uaic.ro"), "password-hash", Factory.Clock.GetUtcNow(), TestIds.SecondMemberId);
+        await SeedAsync(member, other);
+        var request = new UpdateMemberRequest("Ana Ionescu", " Ion.Rusu@UAIC.ro ");
+        AuthenticateAs(member.Id);
+
+        var response = await Client.PutAsJsonAsync($"/api/v1/members/{member.Id}", request, Json);
+
+        await AssertProblemAsync(response, HttpStatusCode.Conflict, "Conflict",
+            "A member with email ion.rusu@uaic.ro already exists.");
+
+        var saved = await QueryDbAsync(db => db.Members.SingleAsync(m => m.Id == member.Id));
+        Assert.Equal("Ana Pop", saved.DisplayName);
+        Assert.Equal("ana.pop@uaic.ro", saved.Email.Value);
+        Assert.Equal(2, await QueryDbAsync(db => db.Members.CountAsync()));
     }
 
     private Member NewMember() =>

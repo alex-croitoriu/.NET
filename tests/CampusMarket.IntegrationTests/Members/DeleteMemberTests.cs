@@ -13,6 +13,8 @@ public sealed class DeleteMemberTests : IntegrationTestBase
         var member = NewMember();
         await SeedAsync(member);
 
+        AuthenticateAs(member.Id);
+
         var response = await Client.DeleteAsync($"/api/v1/members/{member.Id}");
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
@@ -31,6 +33,8 @@ public sealed class DeleteMemberTests : IntegrationTestBase
             Money.Create(45m), Factory.Clock.GetUtcNow(), TestIds.ListingId);
         await SeedAsync(member, listing);
 
+        AuthenticateAs(member.Id);
+
         var response = await Client.DeleteAsync($"/api/v1/members/{member.Id}");
 
         await AssertProblemAsync(response, HttpStatusCode.Conflict, "Conflict",
@@ -41,6 +45,21 @@ public sealed class DeleteMemberTests : IntegrationTestBase
         var savedListing = await QueryDbAsync(db => db.Listings.SingleAsync());
         Assert.Equal(listing.Id, savedListing.Id);
         Assert.Equal(member.Id, savedListing.SellerId);
+    }
+
+    [Fact]
+    public async Task Given_AnotherMember_When_Deleting_Then_Returns403AndMemberIsKept()
+    {
+        var member = NewMember();
+        await SeedAsync(member);
+        AuthenticateAs(TestIds.SecondMemberId);
+
+        var response = await Client.DeleteAsync($"/api/v1/members/{member.Id}");
+
+        await AssertProblemAsync(response, HttpStatusCode.Forbidden, "Forbidden", "You can only delete your own account.");
+
+        var saved = await QueryDbAsync(db => db.Members.SingleAsync());
+        Assert.Equal(member.Id, saved.Id);
     }
 
     private Member NewMember() =>

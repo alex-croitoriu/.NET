@@ -13,6 +13,8 @@ public sealed class GetMemberByIdTests : IntegrationTestBase
         var member = Member.Create("Ana Pop", Email.Create("ana.pop@uaic.ro"), "password-hash", Factory.Clock.GetUtcNow(), TestIds.MemberId);
         await SeedAsync(member);
 
+        AuthenticateAs(member.Id);
+
         var response = await Client.GetAsync($"/api/v1/members/{member.Id}");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -34,6 +36,8 @@ public sealed class GetMemberByIdTests : IntegrationTestBase
         var member = Member.Create("Ana Pop", Email.Create("ana.pop@uaic.ro"), "password-hash", Factory.Clock.GetUtcNow(), TestIds.MemberId);
         await SeedAsync(member);
         var unknownId = TestIds.UnknownId;
+
+        AuthenticateAs(member.Id);
 
         var response = await Client.GetAsync($"/api/v1/members/{unknownId}");
 

@@ -30,7 +30,8 @@ public static class MembersEndpoints
     {
         var group = app.MapGroup("/api/v{version:apiVersion}/members")
             .WithTags("Members")
-            .WithApiVersionSet(versionSet);
+            .WithApiVersionSet(versionSet)
+            .RequireAuthorization();        
 
         CreateMemberEndpoint.Map(group);
         GetMemberByIdEndpoint.Map(group);

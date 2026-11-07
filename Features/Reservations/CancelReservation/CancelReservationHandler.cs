@@ -1,4 +1,7 @@
-﻿using CampusMarket.Domain.Common;
+﻿using System;
+using System.Threading;
+using System.Threading.Tasks;
+using CampusMarket.Domain.Common;
 using CampusMarket.Domain.Listings;
 using CampusMarket.Features.Common;
 
@@ -9,9 +12,6 @@ public sealed class CancelReservationHandler(IListingRepository listings, TimePr
 {
     public async Task<Result> HandleAsync(CancelReservationCommand command, CancellationToken cancellationToken)
     {
-        if (command.BuyerId == Guid.Empty)
-            return Error.Validation("BuyerId is required.");
-
         var listing = await listings.GetByReservationIdAsync(command.ReservationId, cancellationToken);
         if (listing is null)
             return Error.NotFound($"Reservation {command.ReservationId} was not found.");

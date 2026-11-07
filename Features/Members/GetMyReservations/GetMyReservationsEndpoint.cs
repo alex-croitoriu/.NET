@@ -15,12 +15,17 @@ public static class GetMyReservationsEndpoint
 {
     public static void Map(RouteGroupBuilder group) => group.MapGet("/{memberId}/reservations", Handle);
 
-    private static async Task<Results<Ok<GetMyReservationsResponse>, NotFound<ProblemDetails>>> Handle(
+    private static async Task<Results<Ok<GetMyReservationsResponse>, ProblemHttpResult, NotFound<ProblemDetails>>> Handle(
         Guid memberId,
+        ICurrentUser currentUser,
         IQueryHandler<GetMyReservationsQuery, GetMyReservationsResponse> handler,
         CancellationToken cancellationToken)
     {
-        var result = await handler.HandleAsync(new GetMyReservationsQuery(memberId), cancellationToken);
+        if (memberId != currentUser.MemberId)
+            return ApiProblems.Forbidden("You can only view your own reservations.");
+
+        var result = await handler.HandleAsync(
+            new GetMyReservationsQuery(memberId), cancellationToken);
 
         if (result.IsSuccess)
             return TypedResults.Ok(result.Value);

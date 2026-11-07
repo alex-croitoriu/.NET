@@ -7,7 +7,7 @@ namespace CampusMarket.Features.Members.CreateMember;
 
 public static class CreateMemberEndpoint
 {
-    public static void Map(RouteGroupBuilder group) => group.MapPost("/", Handle);
+    public static void Map(RouteGroupBuilder group) => group.MapPost("/", Handle).AllowAnonymous();
 
     private static async Task<Results<Created<CreateMemberResponse>, BadRequest<ProblemDetails>, Conflict<ProblemDetails>>> Handle(
         CreateMemberRequest request,

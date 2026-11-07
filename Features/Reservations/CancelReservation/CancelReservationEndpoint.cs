@@ -1,7 +1,13 @@
-﻿using System.Diagnostics;
+﻿using System;
+using System.Diagnostics;
+using System.Threading;
+using System.Threading.Tasks;
 using CampusMarket.Features.Common;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Routing;
 
 namespace CampusMarket.Features.Reservations.CancelReservation;
 
@@ -11,11 +17,12 @@ public static class CancelReservationEndpoint
 
     private static async Task<Results<NoContent, BadRequest<ProblemDetails>, ProblemHttpResult, NotFound<ProblemDetails>, Conflict<ProblemDetails>>> Handle(
         Guid id,
-        Guid buyerId,
+        ICurrentUser currentUser,
         ICommandHandler<CancelReservationCommand> handler,
         CancellationToken cancellationToken)
     {
-        var result = await handler.HandleAsync(new CancelReservationCommand(id, buyerId), cancellationToken);
+        var result = await handler.HandleAsync(
+            new CancelReservationCommand(id, currentUser.MemberId), cancellationToken);
 
         if (result.IsSuccess)
             return TypedResults.NoContent();

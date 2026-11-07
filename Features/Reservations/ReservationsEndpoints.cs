@@ -16,7 +16,8 @@ public static class ReservationsEndpoints
     {
         var group = app.MapGroup("/api/v{version:apiVersion}/reservations")
             .WithTags("Reservations")
-            .WithApiVersionSet(versionSet);
+            .WithApiVersionSet(versionSet)
+            .RequireAuthorization();        
 
         CancelReservationEndpoint.Map(group);
 

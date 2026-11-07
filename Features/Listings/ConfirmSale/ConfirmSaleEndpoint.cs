@@ -11,11 +11,11 @@ public static class ConfirmSaleEndpoint
 
     private static async Task<Results<Ok<ConfirmSaleResponse>, ProblemHttpResult, NotFound<ProblemDetails>, Conflict<ProblemDetails>>> Handle(
         Guid id,
-        ConfirmSaleRequest request,
+        ICurrentUser currentUser,
         ICommandHandler<ConfirmSaleCommand, ConfirmSaleResponse> handler,
         CancellationToken cancellationToken)
     {
-        var result = await handler.HandleAsync(new ConfirmSaleCommand(id, request.SellerId), cancellationToken);
+        var result = await handler.HandleAsync(new ConfirmSaleCommand(id, currentUser.MemberId), cancellationToken);
 
         if (result.IsSuccess)
             return TypedResults.Ok(result.Value);

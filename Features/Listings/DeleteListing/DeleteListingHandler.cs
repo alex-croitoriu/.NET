@@ -12,6 +12,9 @@ public sealed class DeleteListingHandler(IListingRepository listings) : ICommand
         if (listing is null)
             return Error.NotFound($"Listing {command.Id} was not found.");
 
+        if (command.CallerId != listing.SellerId)
+            return Error.Forbidden("Only the seller can delete this listing.");
+
         try
         {
             listing.EnsureCanBeDeleted();

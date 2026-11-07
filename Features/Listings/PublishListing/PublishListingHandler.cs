@@ -15,6 +15,9 @@ public sealed class PublishListingHandler(IListingRepository listings)
         if (listing is null)
             return Error.NotFound($"Listing {command.Id} was not found.");
 
+        if (command.CallerId != listing.SellerId)
+            return Error.Forbidden("Only the seller can publish this listing.");
+
         try
         {
             listing.Publish();

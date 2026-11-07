@@ -9,18 +9,20 @@ public static class DeleteListingEndpoint
 {
     public static void Map(RouteGroupBuilder group) => group.MapDelete("/{id}", Handle);
 
-    private static async Task<Results<NoContent, NotFound<ProblemDetails>, Conflict<ProblemDetails>>> Handle(
+    private static async Task<Results<NoContent, ProblemHttpResult, NotFound<ProblemDetails>, Conflict<ProblemDetails>>> Handle(
         Guid id,
+        ICurrentUser currentUser,
         ICommandHandler<DeleteListingCommand> handler,
         CancellationToken cancellationToken)
     {
-        var result = await handler.HandleAsync(new DeleteListingCommand(id), cancellationToken);
+        var result = await handler.HandleAsync(new DeleteListingCommand(id, currentUser.MemberId), cancellationToken);
 
         if (result.IsSuccess)
             return TypedResults.NoContent();
 
         return result.Error.Type switch
         {
+            ErrorType.Forbidden => ApiProblems.Forbidden(result.Error.Message),
             ErrorType.NotFound => ApiProblems.NotFound(result.Error.Message),
             ErrorType.Conflict => ApiProblems.Conflict(result.Error.Message),
             _ => throw new UnreachableException($"DeleteListing cannot return {result.Error.Type}.")

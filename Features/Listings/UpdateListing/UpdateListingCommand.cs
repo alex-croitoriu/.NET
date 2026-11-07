@@ -4,6 +4,7 @@ namespace CampusMarket.Features.Listings.UpdateListing;
 
 public sealed record UpdateListingCommand(
     Guid Id,
+    Guid CallerId,
     string? Title,
     string? Description,
     ListingCategory Category,

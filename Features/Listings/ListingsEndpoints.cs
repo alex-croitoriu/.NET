@@ -30,7 +30,8 @@ public static class ListingsEndpoints
     {
         var group = app.MapGroup("/api/v{version:apiVersion}/listings")
             .WithTags("Listings")
-            .WithApiVersionSet(versionSet);
+            .WithApiVersionSet(versionSet)
+            .RequireAuthorization();
 
         CreateListingEndpoint.Map(group);
         PublishListingEndpoint.Map(group);

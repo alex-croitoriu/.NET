@@ -9,18 +9,20 @@ public static class PublishListingEndpoint
 {
     public static void Map(RouteGroupBuilder group) => group.MapPost("/{id}/publish", Handle);
 
-    private static async Task<Results<Ok<PublishListingResponse>, NotFound<ProblemDetails>, Conflict<ProblemDetails>>> Handle(
+    private static async Task<Results<Ok<PublishListingResponse>, ProblemHttpResult, NotFound<ProblemDetails>, Conflict<ProblemDetails>>> Handle(
         Guid id,
+        ICurrentUser currentUser,
         ICommandHandler<PublishListingCommand, PublishListingResponse> handler,
         CancellationToken cancellationToken)
     {
-        var result = await handler.HandleAsync(new PublishListingCommand(id), cancellationToken);
+        var result = await handler.HandleAsync(new PublishListingCommand(id, currentUser.MemberId), cancellationToken);
 
         if (result.IsSuccess)
             return TypedResults.Ok(result.Value);
 
         return result.Error.Type switch
         {
+            ErrorType.Forbidden => ApiProblems.Forbidden(result.Error.Message),
             ErrorType.NotFound => ApiProblems.NotFound(result.Error.Message),
             ErrorType.Conflict => ApiProblems.Conflict(result.Error.Message),
             _ => throw new UnreachableException($"PublishListing cannot return {result.Error.Type}.")

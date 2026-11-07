@@ -11,11 +11,11 @@ public static class ReserveListingEndpoint
 
     private static async Task<Results<Created<ReserveListingResponse>, BadRequest<ProblemDetails>, NotFound<ProblemDetails>, Conflict<ProblemDetails>>> Handle(
         Guid id,
-        ReserveListingRequest request,
+        ICurrentUser currentUser,
         ICommandHandler<ReserveListingCommand, ReserveListingResponse> handler,
         CancellationToken cancellationToken)
     {
-        var result = await handler.HandleAsync(new ReserveListingCommand(id, request.BuyerId), cancellationToken);
+        var result = await handler.HandleAsync(new ReserveListingCommand(id, currentUser.MemberId), cancellationToken);
 
         if (result.IsSuccess)
             return TypedResults.Created($"/api/v1/listings/{id}", result.Value);

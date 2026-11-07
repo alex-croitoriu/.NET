@@ -8,7 +8,7 @@ namespace CampusMarket.Features.Listings.GetListings;
 
 public static class GetListingsEndpoint
 {
-    public static void Map(RouteGroupBuilder group) => group.MapGet("/", Handle);
+    public static void Map(RouteGroupBuilder group) => group.MapGet("/", Handle).AllowAnonymous();
 
     private static async Task<Results<Ok<GetListingsResponse>, BadRequest<ProblemDetails>>> Handle(
         IQueryHandler<GetListingsQuery, GetListingsResponse> handler,

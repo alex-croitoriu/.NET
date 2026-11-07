@@ -11,11 +11,12 @@ public static class CreateListingEndpoint
 
     private static async Task<Results<Created<CreateListingResponse>, BadRequest<ProblemDetails>, Conflict<ProblemDetails>>> Handle(
         CreateListingRequest request,
+        ICurrentUser currentUser,
         ICommandHandler<CreateListingCommand, CreateListingResponse> handler,
         CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(new CreateListingCommand(
-            request.SellerId, request.Title, request.Description,
+            currentUser.MemberId, request.Title, request.Description,
             request.Category, request.Condition, request.Price, request.Currency), cancellationToken);
 
         if (result.IsSuccess)

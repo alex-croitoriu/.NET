@@ -15,17 +15,15 @@ public static class GetMyReservationsEndpoint
         IQueryHandler<GetMyReservationsQuery, GetMyReservationsResponse> handler,
         CancellationToken cancellationToken)
     {
-        if (memberId != currentUser.MemberId)
-            return ApiProblems.Forbidden("You can only view your own reservations.");
-
         var result = await handler.HandleAsync(
-            new GetMyReservationsQuery(memberId), cancellationToken);
+            new GetMyReservationsQuery(memberId, currentUser.MemberId), cancellationToken);
 
         if (result.IsSuccess)
             return TypedResults.Ok(result.Value);
 
         return result.Error.Type switch
         {
+            ErrorType.Forbidden => ApiProblems.Forbidden(result.Error.Message),
             ErrorType.NotFound => ApiProblems.NotFound(result.Error.Message),
             _ => throw new UnreachableException($"GetMyReservations cannot return {result.Error.Type}.")
         };

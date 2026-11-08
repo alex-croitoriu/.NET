@@ -10,6 +10,7 @@ public static class AuthEndpoints
     public static IServiceCollection AddAuthHandlers(this IServiceCollection services)
     {
         services.AddScoped<ICommandHandler<LoginCommand, LoginResponse>, LoginHandler>();
+        services.AddScoped<IQueryHandler<GetCurrentMemberQuery, GetCurrentMemberResponse>, GetCurrentMemberHandler>();
         return services;
     }
 

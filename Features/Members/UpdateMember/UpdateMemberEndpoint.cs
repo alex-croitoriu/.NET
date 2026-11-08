@@ -16,10 +16,8 @@ public static class UpdateMemberEndpoint
         ICommandHandler<UpdateMemberCommand, UpdateMemberResponse> handler,
         CancellationToken cancellationToken)
     {
-        if (id != currentUser.MemberId)
-            return ApiProblems.Forbidden("You can only update your own account.");
         var result = await handler.HandleAsync(
-            new UpdateMemberCommand(id, request.DisplayName, request.Email), cancellationToken);
+            new UpdateMemberCommand(id, currentUser.MemberId, request.DisplayName, request.Email), cancellationToken);
 
         if (result.IsSuccess)
             return TypedResults.Ok(result.Value);
@@ -27,6 +25,7 @@ public static class UpdateMemberEndpoint
         return result.Error.Type switch
         {
             ErrorType.Validation => ApiProblems.Invalid(result.Error.Message),
+            ErrorType.Forbidden => ApiProblems.Forbidden(result.Error.Message),
             ErrorType.NotFound => ApiProblems.NotFound(result.Error.Message),
             ErrorType.Conflict => ApiProblems.Conflict(result.Error.Message),
             _ => throw new UnreachableException($"UpdateMember cannot return {result.Error.Type}.")

@@ -9,7 +9,7 @@ public static class CancelReservationEndpoint
 {
     public static void Map(RouteGroupBuilder group) => group.MapDelete("/{id}", Handle);
 
-    private static async Task<Results<NoContent, BadRequest<ProblemDetails>, ProblemHttpResult, NotFound<ProblemDetails>, Conflict<ProblemDetails>>> Handle(
+    private static async Task<Results<NoContent, ProblemHttpResult, NotFound<ProblemDetails>, Conflict<ProblemDetails>>> Handle(
         Guid id,
         ICurrentUser currentUser,
         ICommandHandler<CancelReservationCommand> handler,
@@ -23,7 +23,6 @@ public static class CancelReservationEndpoint
 
         return result.Error.Type switch
         {
-            ErrorType.Validation => ApiProblems.Invalid(result.Error.Message),
             ErrorType.Forbidden => ApiProblems.Forbidden(result.Error.Message),
             ErrorType.NotFound => ApiProblems.NotFound(result.Error.Message),
             ErrorType.Conflict => ApiProblems.Conflict(result.Error.Message),

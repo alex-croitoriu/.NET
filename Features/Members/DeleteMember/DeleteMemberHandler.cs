@@ -10,6 +10,9 @@ public sealed class DeleteMemberHandler(IMemberRepository members, IListingRepos
 {
     public async Task<Result> HandleAsync(DeleteMemberCommand command, CancellationToken cancellationToken)
     {
+        if (command.CallerId != command.Id)
+            return Error.Forbidden("You can only delete your own account.");
+
         var member = await members.GetByIdAsync(command.Id, cancellationToken);
         if (member is null)
             return Error.NotFound($"Member {command.Id} was not found.");

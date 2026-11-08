@@ -11,13 +11,22 @@ public sealed class CreateMemberHandler(IMemberRepository members, IPasswordHash
         CreateMemberCommand command,
         CancellationToken cancellationToken)
     {
+        Email email;
+        try
+        {
+            email = Email.Create(command.Email);
+        }
+        catch (DomainException ex)
+        {
+            return Error.Validation(ex.Message);
+        }
+
+        if (await members.GetByEmailAsync(email, cancellationToken) is not null)
+            return Error.Conflict($"A member with email {email} already exists.");
+
         Member member;
         try
         {
-            var email = Email.Create(command.Email);
-            if (await members.GetByEmailAsync(email, cancellationToken) is not null)
-                return Error.Conflict($"A member with email {email} already exists.");
-
             member = Member.Create(
                 command.DisplayName, email, passwords.Hash(Password.Create(command.Password)), clock.GetUtcNow());
         }

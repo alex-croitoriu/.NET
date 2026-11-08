@@ -15,17 +15,15 @@ public static class DeleteMemberEndpoint
         ICommandHandler<DeleteMemberCommand> handler,
         CancellationToken cancellationToken)
     {
-        if (id != currentUser.MemberId)
-            return ApiProblems.Forbidden("You can only delete your own account.");
-
         var result = await handler.HandleAsync(
-            new DeleteMemberCommand(id), cancellationToken);
+            new DeleteMemberCommand(id, currentUser.MemberId), cancellationToken);
 
         if (result.IsSuccess)
             return TypedResults.NoContent();
 
         return result.Error.Type switch
         {
+            ErrorType.Forbidden => ApiProblems.Forbidden(result.Error.Message),
             ErrorType.NotFound => ApiProblems.NotFound(result.Error.Message),
             ErrorType.Conflict => ApiProblems.Conflict(result.Error.Message),
             _ => throw new UnreachableException($"DeleteMember cannot return {result.Error.Type}.")

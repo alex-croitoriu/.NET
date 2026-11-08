@@ -11,17 +11,29 @@ public sealed class UpdateMemberHandler(IMemberRepository members)
         UpdateMemberCommand command,
         CancellationToken cancellationToken)
     {
+        if (command.CallerId != command.Id)
+            return Error.Forbidden("You can only update your own account.");
+
         var member = await members.GetByIdAsync(command.Id, cancellationToken);
         if (member is null)
             return Error.NotFound($"Member {command.Id} was not found.");
 
+        Email email;
         try
         {
-            var email = Email.Create(command.Email);
-            var owner = await members.GetByEmailAsync(email, cancellationToken);
-            if (owner is not null && owner.Id != member.Id)
-                return Error.Conflict($"A member with email {email} already exists.");
+            email = Email.Create(command.Email);
+        }
+        catch (DomainException ex)
+        {
+            return Error.Validation(ex.Message);
+        }
 
+        var owner = await members.GetByEmailAsync(email, cancellationToken);
+        if (owner is not null && owner.Id != member.Id)
+            return Error.Conflict($"A member with email {email} already exists.");
+
+        try
+        {
             member.Update(command.DisplayName, email);
         }
         catch (DomainException ex)

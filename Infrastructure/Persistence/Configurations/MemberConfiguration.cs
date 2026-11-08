@@ -20,8 +20,6 @@ public sealed class MemberConfiguration : IEntityTypeConfiguration<Member>
             .HasMaxLength(Email.MaxLength)
             .HasConversion(e => e.Value, v => Email.Create(v));
 
-        builder.HasIndex(m => m.Email).IsUnique();
-
         builder.Property(m => m.PasswordHash)
             .IsRequired()
             .HasMaxLength(Member.MaxPasswordHashLength);

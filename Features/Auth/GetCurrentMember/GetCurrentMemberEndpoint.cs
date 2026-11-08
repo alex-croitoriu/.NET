@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using CampusMarket.Features.Common;
-using CampusMarket.Features.Members.GetMemberById;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 
@@ -10,12 +9,12 @@ public static class GetCurrentMemberEndpoint
 {
     public static void Map(RouteGroupBuilder group) => group.MapGet("/me", Handle).RequireAuthorization();
 
-    private static async Task<Results<Ok<GetMemberByIdResponse>, NotFound<ProblemDetails>>> Handle(
+    private static async Task<Results<Ok<GetCurrentMemberResponse>, NotFound<ProblemDetails>>> Handle(
         ICurrentUser currentUser,
-        IQueryHandler<GetMemberByIdQuery, GetMemberByIdResponse> handler,
+        IQueryHandler<GetCurrentMemberQuery, GetCurrentMemberResponse> handler,
         CancellationToken cancellationToken)
     {
-        var result = await handler.HandleAsync(new GetMemberByIdQuery(currentUser.MemberId), cancellationToken);
+        var result = await handler.HandleAsync(new GetCurrentMemberQuery(currentUser.MemberId), cancellationToken);
 
         if (result.IsSuccess)
             return TypedResults.Ok(result.Value);

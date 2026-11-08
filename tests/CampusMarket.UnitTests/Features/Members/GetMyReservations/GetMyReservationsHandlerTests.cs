@@ -27,10 +27,25 @@ public sealed class GetMyReservationsHandlerTests
     {
         var id = TestIds.UnknownId;
 
-        var result = await _handler.HandleAsync(new GetMyReservationsQuery(id), CancellationToken.None);
+        var result = await _handler.HandleAsync(new GetMyReservationsQuery(id, id), CancellationToken.None);
 
         result.Error!.Type.Should().Be(ErrorType.NotFound);
         result.Error.Message.Should().Be($"Member {id} was not found.");
+    }
+
+    [Fact]
+    public async Task Given_AnotherMembersId_When_GettingReservations_Then_ReturnsForbiddenAndNothingIsWritten()
+    {
+        _listings.Seed(Build.ReservedListing(TestIds.BuyerId));
+
+        var result = await _handler.HandleAsync(
+            new GetMyReservationsQuery(TestIds.BuyerId, TestIds.OtherBuyerId), CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.Error!.Type.Should().Be(ErrorType.Forbidden);
+        result.Error.Message.Should().Be("You can only view your own reservations.");
+        _listings.WriteCount.Should().Be(0);
+        _members.WriteCount.Should().Be(0);
     }
 
     [Fact]
@@ -38,7 +53,7 @@ public sealed class GetMyReservationsHandlerTests
     {
         _listings.Seed(Build.ActiveListing());
 
-        var result = await _handler.HandleAsync(new GetMyReservationsQuery(TestIds.BuyerId), CancellationToken.None);
+        var result = await _handler.HandleAsync(new GetMyReservationsQuery(TestIds.BuyerId, TestIds.BuyerId), CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Items.Should().BeEmpty();
@@ -50,7 +65,7 @@ public sealed class GetMyReservationsHandlerTests
         var listing = Build.ReservedListing(TestIds.BuyerId);
         _listings.Seed(listing);
 
-        var result = await _handler.HandleAsync(new GetMyReservationsQuery(TestIds.BuyerId), CancellationToken.None);
+        var result = await _handler.HandleAsync(new GetMyReservationsQuery(TestIds.BuyerId, TestIds.BuyerId), CancellationToken.None);
 
         result.Value.Items.Should().BeEquivalentTo([new MyReservationItem(listing.Reservations.Single().Id, listing.Id, "Calculus I",
             ReservationStatus.Active, new DateTimeOffset(2026, 1, 17, 10, 0, 0, TimeSpan.Zero))]);
@@ -62,7 +77,7 @@ public sealed class GetMyReservationsHandlerTests
         _listings.Seed(Build.ReservedListing(TestIds.BuyerId));
         _clock.Advance(Reservation.Lifetime);
 
-        var result = await _handler.HandleAsync(new GetMyReservationsQuery(TestIds.BuyerId), CancellationToken.None);
+        var result = await _handler.HandleAsync(new GetMyReservationsQuery(TestIds.BuyerId, TestIds.BuyerId), CancellationToken.None);
 
         result.Value.Items.Single().Status.Should().Be(ReservationStatus.Expired);
     }
@@ -74,7 +89,7 @@ public sealed class GetMyReservationsHandlerTests
         listing.CancelReservation(listing.Reservations.Single().Id, Build.Now);
         _listings.Seed(listing);
 
-        var result = await _handler.HandleAsync(new GetMyReservationsQuery(TestIds.BuyerId), CancellationToken.None);
+        var result = await _handler.HandleAsync(new GetMyReservationsQuery(TestIds.BuyerId, TestIds.BuyerId), CancellationToken.None);
 
         result.Value.Items.Single().Status.Should().Be(ReservationStatus.Cancelled);
     }
@@ -86,7 +101,7 @@ public sealed class GetMyReservationsHandlerTests
             Build.ReservedListing(TestIds.BuyerId, Build.Now, id: TestIds.ListingId),
             Build.ReservedListing(TestIds.BuyerId, OneHourLater, id: TestIds.OtherListingId));
 
-        var result = await _handler.HandleAsync(new GetMyReservationsQuery(TestIds.BuyerId), CancellationToken.None);
+        var result = await _handler.HandleAsync(new GetMyReservationsQuery(TestIds.BuyerId, TestIds.BuyerId), CancellationToken.None);
 
         result.Value.Items.Select(i => i.ListingId).Should().Equal(TestIds.OtherListingId, TestIds.ListingId);
     }
@@ -98,7 +113,7 @@ public sealed class GetMyReservationsHandlerTests
         listing.Reserve(TestIds.BuyerId, 0, Build.Now);
         _listings.Seed(listing);
 
-        var result = await _handler.HandleAsync(new GetMyReservationsQuery(TestIds.BuyerId), CancellationToken.None);
+        var result = await _handler.HandleAsync(new GetMyReservationsQuery(TestIds.BuyerId, TestIds.BuyerId), CancellationToken.None);
 
         result.Value.Items.Should().ContainSingle().Which.ReservationId.Should().Be(listing.Reservations[1].Id);
     }
@@ -108,7 +123,7 @@ public sealed class GetMyReservationsHandlerTests
     {
         _listings.Seed(Build.ReservedListing(TestIds.BuyerId));
 
-        await _handler.HandleAsync(new GetMyReservationsQuery(TestIds.BuyerId), CancellationToken.None);
+        await _handler.HandleAsync(new GetMyReservationsQuery(TestIds.BuyerId, TestIds.BuyerId), CancellationToken.None);
 
         _listings.WriteCount.Should().Be(0);
         _members.WriteCount.Should().Be(0);

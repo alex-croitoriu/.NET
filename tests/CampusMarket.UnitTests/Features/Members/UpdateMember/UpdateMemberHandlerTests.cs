@@ -17,7 +17,7 @@ public sealed class UpdateMemberHandlerTests
     {
         var member = Build.NewMember();
         _members.Seed(member);
-        var command = new UpdateMemberCommand(member.Id, " Ana Ionescu ", "Ana.Ionescu@campus.ro");
+        var command = new UpdateMemberCommand(member.Id, member.Id," Ana Ionescu ", "Ana.Ionescu@campus.ro");
 
         var result = await _handler.HandleAsync(command, CancellationToken.None);
 
@@ -30,7 +30,7 @@ public sealed class UpdateMemberHandlerTests
     {
         var member = Build.NewMember();
         _members.Seed(member);
-        var command = new UpdateMemberCommand(member.Id, "Ana Ionescu", "ana.ionescu@campus.ro");
+        var command = new UpdateMemberCommand(member.Id, member.Id,"Ana Ionescu", "ana.ionescu@campus.ro");
 
         await _handler.HandleAsync(command, CancellationToken.None);
 
@@ -44,7 +44,7 @@ public sealed class UpdateMemberHandlerTests
     {
         var member = Build.NewMember();
         _members.Seed(member);
-        var command = new UpdateMemberCommand(member.Id, "Ana Ionescu", "ana@localhost");
+        var command = new UpdateMemberCommand(member.Id, member.Id,"Ana Ionescu", "ana@localhost");
 
         var result = await _handler.HandleAsync(command, CancellationToken.None);
 
@@ -60,7 +60,7 @@ public sealed class UpdateMemberHandlerTests
     {
         var member = Build.NewMember();
         _members.Seed(member);
-        var command = new UpdateMemberCommand(member.Id, "  ", "ana.ionescu@campus.ro");
+        var command = new UpdateMemberCommand(member.Id, member.Id,"  ", "ana.ionescu@campus.ro");
 
         var result = await _handler.HandleAsync(command, CancellationToken.None);
 
@@ -71,11 +71,28 @@ public sealed class UpdateMemberHandlerTests
     }
 
     [Fact]
+    public async Task Given_AnotherMembersId_When_Updating_Then_ReturnsForbiddenAndNothingIsWritten()
+    {
+        var member = Build.NewMember();
+        _members.Seed(member);
+        var command = new UpdateMemberCommand(member.Id, TestIds.OtherMemberId, "Ana Ionescu", "ana.ionescu@campus.ro");
+
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.Error!.Type.Should().Be(ErrorType.Forbidden);
+        result.Error.Message.Should().Be("You can only update your own account.");
+        member.DisplayName.Should().Be("Ana Pop");
+        member.Email.Value.Should().Be("ana@campus.ro");
+        _members.WriteCount.Should().Be(0);
+    }
+
+    [Fact]
     public async Task Given_MissingMember_When_Updating_Then_ReturnsNotFound()
     {
         var id = TestIds.UnknownId;
 
-        var result = await _handler.HandleAsync(new UpdateMemberCommand(id, "Ana Pop", "ana@campus.ro"),
+        var result = await _handler.HandleAsync(new UpdateMemberCommand(id, id, "Ana Pop", "ana@campus.ro"),
             CancellationToken.None);
 
         result.Error!.Type.Should().Be(ErrorType.NotFound);
@@ -89,7 +106,7 @@ public sealed class UpdateMemberHandlerTests
         _members.Seed(member);
         _members.UpdateSucceeds = false;
 
-        var result = await _handler.HandleAsync(new UpdateMemberCommand(member.Id, "Ana Ionescu", "ana@campus.ro"),
+        var result = await _handler.HandleAsync(new UpdateMemberCommand(member.Id, member.Id,"Ana Ionescu", "ana@campus.ro"),
             CancellationToken.None);
 
         result.Error!.Type.Should().Be(ErrorType.NotFound);
@@ -102,7 +119,7 @@ public sealed class UpdateMemberHandlerTests
         var member = Build.NewMember();
         var other = Build.NewMember("Ion Pop", "ion@campus.ro", id: TestIds.OtherMemberId);
         _members.Seed(member, other);
-        var command = new UpdateMemberCommand(member.Id, "Ana Ionescu", "ion@campus.ro");
+        var command = new UpdateMemberCommand(member.Id, member.Id,"Ana Ionescu", "ion@campus.ro");
 
         var result = await _handler.HandleAsync(command, CancellationToken.None);
 
@@ -117,7 +134,7 @@ public sealed class UpdateMemberHandlerTests
     {
         var member = Build.NewMember();
         _members.Seed(member);
-        var command = new UpdateMemberCommand(member.Id, "Ana Ionescu", "ana@campus.ro");
+        var command = new UpdateMemberCommand(member.Id, member.Id,"Ana Ionescu", "ana@campus.ro");
 
         var result = await _handler.HandleAsync(command, CancellationToken.None);
 

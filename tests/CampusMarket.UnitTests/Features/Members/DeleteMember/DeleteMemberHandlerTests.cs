@@ -20,7 +20,7 @@ public sealed class DeleteMemberHandlerTests
         _members.Seed(member);
         _listings.Seed(Build.DraftListing());
 
-        var result = await _handler.HandleAsync(new DeleteMemberCommand(member.Id), CancellationToken.None);
+        var result = await _handler.HandleAsync(new DeleteMemberCommand(member.Id, member.Id), CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
         _members.Stored.Should().BeEmpty();
@@ -33,7 +33,7 @@ public sealed class DeleteMemberHandlerTests
         _members.Seed(member);
         _listings.Seed(Build.DraftListing(member.Id));
 
-        var result = await _handler.HandleAsync(new DeleteMemberCommand(member.Id), CancellationToken.None);
+        var result = await _handler.HandleAsync(new DeleteMemberCommand(member.Id, member.Id), CancellationToken.None);
 
         result.IsSuccess.Should().BeFalse();
         result.Error!.Type.Should().Be(ErrorType.Conflict);
@@ -43,11 +43,27 @@ public sealed class DeleteMemberHandlerTests
     }
 
     [Fact]
+    public async Task Given_AnotherMembersId_When_Deleting_Then_ReturnsForbiddenAndNothingIsWritten()
+    {
+        var member = Build.NewMember();
+        _members.Seed(member);
+
+        var result = await _handler.HandleAsync(
+            new DeleteMemberCommand(member.Id, TestIds.OtherMemberId), CancellationToken.None);
+
+        result.IsSuccess.Should().BeFalse();
+        result.Error!.Type.Should().Be(ErrorType.Forbidden);
+        result.Error.Message.Should().Be("You can only delete your own account.");
+        _members.Stored.Should().ContainSingle().Which.Should().BeSameAs(member);
+        _members.WriteCount.Should().Be(0);
+    }
+
+    [Fact]
     public async Task Given_MissingMember_When_Deleting_Then_ReturnsNotFound()
     {
         var id = TestIds.UnknownId;
 
-        var result = await _handler.HandleAsync(new DeleteMemberCommand(id), CancellationToken.None);
+        var result = await _handler.HandleAsync(new DeleteMemberCommand(id, id), CancellationToken.None);
 
         result.Error!.Type.Should().Be(ErrorType.NotFound);
         result.Error.Message.Should().Be($"Member {id} was not found.");
@@ -60,7 +76,7 @@ public sealed class DeleteMemberHandlerTests
         _members.Seed(member);
         _members.DeleteSucceeds = false;
 
-        var result = await _handler.HandleAsync(new DeleteMemberCommand(member.Id), CancellationToken.None);
+        var result = await _handler.HandleAsync(new DeleteMemberCommand(member.Id, member.Id), CancellationToken.None);
 
         result.Error!.Type.Should().Be(ErrorType.NotFound);
         result.Error.Message.Should().Be($"Member {member.Id} was not found.");

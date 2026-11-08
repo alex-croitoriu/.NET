@@ -104,15 +104,12 @@ public sealed class ReserveListingTests : IntegrationTestBase
     public async Task Given_BuyerHoldingThreeActiveReservations_When_ReservingAFourth_Then_Returns409AndListingIsUnchanged()
     {
         var buyer = NewMember(TestIds.BuyerId, "Ion Rusu", "ion.rusu@uaic.ro");
-        var held = new[] { NewListing(Guid.NewGuid()), NewListing(Guid.NewGuid()), NewListing(Guid.NewGuid()) };
-        foreach (var heldListing in held)
-        {
-            heldListing.Publish();
-            heldListing.Reserve(buyer.Id, 0, Factory.Clock.GetUtcNow());
-        }
+        var firstHeld = NewReservedListing(TestIds.SecondListingId, buyer.Id);
+        var secondHeld = NewReservedListing(TestIds.ThirdListingId, buyer.Id);
+        var thirdHeld = NewReservedListing(TestIds.FourthListingId, buyer.Id);
         var target = NewListing(TestIds.ListingId);
         target.Publish();
-        await SeedAsync([buyer, target, .. held]);
+        await SeedAsync(buyer, target, firstHeld, secondHeld, thirdHeld);
         AuthenticateAs(buyer.Id);
 
         var response = await Client.PostAsync($"/api/v1/listings/{target.Id}/reservations", null);
@@ -197,4 +194,12 @@ public sealed class ReserveListingTests : IntegrationTestBase
     private Listing NewListing(Guid id) => Listing.Create(
         TestIds.SellerId, "Calculus I", "Barely used", ListingCategory.Textbook, ItemCondition.Good,
         Money.Create(45m), Factory.Clock.GetUtcNow(), id);
+
+    private Listing NewReservedListing(Guid id, Guid buyerId)
+    {
+        var listing = NewListing(id);
+        listing.Publish();
+        listing.Reserve(buyerId, 0, Factory.Clock.GetUtcNow());
+        return listing;
+    }
 }

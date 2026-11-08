@@ -1,6 +1,6 @@
 using System.Net;
 using CampusMarket.Domain.Members;
-using CampusMarket.Features.Members.GetMemberById;
+using CampusMarket.Features.Auth.GetCurrentMember;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusMarket.IntegrationTests.Auth;
@@ -19,8 +19,8 @@ public sealed class GetCurrentMemberTests : IntegrationTestBase
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
-        var body = await ReadBodyAsync<GetMemberByIdResponse>(response);
-        Assert.Equal(new GetMemberByIdResponse(member.Id, "Ana Pop", "ana.pop@uaic.ro", Factory.Clock.GetUtcNow()), body);
+        var body = await ReadBodyAsync<GetCurrentMemberResponse>(response);
+        Assert.Equal(new GetCurrentMemberResponse(member.Id, "Ana Pop", "ana.pop@uaic.ro", Factory.Clock.GetUtcNow()), body);
 
         Assert.Equal(2, await QueryDbAsync(db => db.Members.CountAsync()));
     }

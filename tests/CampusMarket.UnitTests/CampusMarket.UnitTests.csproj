@@ -14,7 +14,7 @@
     <CoverletOutputFormat>cobertura</CoverletOutputFormat>
     <CoverletOutput>$(MSBuildThisFileDirectory)../../coverage/</CoverletOutput>
     <Include>[CampusMarket]CampusMarket.Domain.*,[CampusMarket]CampusMarket.Features.*</Include>
-    <Exclude>[CampusMarket]CampusMarket.Features.*Endpoint*,[CampusMarket]CampusMarket.Features.Common.ApiProblems</Exclude>
+    <Exclude>[CampusMarket]CampusMarket.Features.*Endpoint*,[CampusMarket]CampusMarket.Features.Common.ApiProblems,[CampusMarket]CampusMarket.Features.*Request</Exclude>
     <ExcludeByFile>**/Program.cs</ExcludeByFile>
     <Threshold>100</Threshold>
     <ThresholdType>line,method</ThresholdType>

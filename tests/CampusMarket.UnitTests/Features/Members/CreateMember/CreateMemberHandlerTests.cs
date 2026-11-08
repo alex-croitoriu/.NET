@@ -95,4 +95,40 @@ public sealed class CreateMemberHandlerTests
             "^A member with Id [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} already exists\\.$");
         _members.Stored.Should().BeEmpty();
     }
+
+    [Fact]
+    public async Task Given_ValidPassword_When_CreatingMember_Then_StoredMemberHasHashedPassword()
+    {
+        var command = new CreateMemberCommand("Ana Pop", "ana@campus.ro", "campus-pass-123");
+
+        await _handler.HandleAsync(command, CancellationToken.None);
+
+        _members.Stored.Should().ContainSingle().Which.PasswordHash.Should().Be("hashed:campus-pass-123");
+    }
+
+    [Fact]
+    public async Task Given_ShortPassword_When_CreatingMember_Then_ReturnsValidationAndStoresNothing()
+    {
+        var command = new CreateMemberCommand("Ana Pop", "ana@campus.ro", "short");
+
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
+
+        result.Error!.Type.Should().Be(ErrorType.Validation);
+        result.Error.Message.Should().Be("Password must be at least 8 characters.");
+        _members.Stored.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_EmailAlreadyUsed_When_CreatingMember_Then_ReturnsConflictAndStoresNothingNew()
+    {
+        var existing = Build.NewMember();
+        _members.Seed(existing);
+        var command = new CreateMemberCommand("Other Person", " ANA@campus.ro ", "campus-pass-123");
+
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
+
+        result.Error!.Type.Should().Be(ErrorType.Conflict);
+        result.Error.Message.Should().Be("A member with email ana@campus.ro already exists.");
+        _members.Stored.Should().ContainSingle().Which.Should().BeSameAs(existing);
+    }
 }

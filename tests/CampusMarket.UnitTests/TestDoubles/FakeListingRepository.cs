@@ -1,3 +1,4 @@
+using CampusMarket.Domain.Common;
 using CampusMarket.Domain.Listings;
 
 namespace CampusMarket.UnitTests.TestDoubles;
@@ -9,6 +10,8 @@ public sealed class FakeListingRepository : IListingRepository
     public bool AddSucceeds { get; set; } = true;
     public bool UpdateSucceeds { get; set; } = true;
     public bool DeleteSucceeds { get; set; } = true;
+    
+    public bool UpdateThrowsConcurrencyConflict { get; set; }
 
     public int WriteCount { get; private set; }
 
@@ -39,6 +42,10 @@ public sealed class FakeListingRepository : IListingRepository
     public Task<bool> UpdateAsync(Listing listing, CancellationToken cancellationToken = default)
     {
         WriteCount++;
+        if (UpdateThrowsConcurrencyConflict)
+            throw new ConcurrencyConflictException(
+                $"Listing {listing.Id} was changed by another request. Reload it and try again.");
+
         return Task.FromResult(UpdateSucceeds && _items.ContainsKey(listing.Id));
     }
 
@@ -47,6 +54,7 @@ public sealed class FakeListingRepository : IListingRepository
         WriteCount++;
         return Task.FromResult(DeleteSucceeds && _items.Remove(id));
     }
+
     public Task<Listing?> GetByReservationIdAsync(Guid reservationId, CancellationToken cancellationToken = default) =>
         Task.FromResult(_items.Values.FirstOrDefault(l => l.Reservations.Any(r => r.Id == reservationId)));
 }

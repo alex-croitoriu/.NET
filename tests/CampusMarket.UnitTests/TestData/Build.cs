@@ -8,8 +8,8 @@ public static class Build
     public static readonly DateTimeOffset Now = new(2026, 1, 15, 10, 0, 0, TimeSpan.Zero);
 
     public static Member NewMember(string displayName = "Ana Pop", string email = "ana@campus.ro",
-        DateTimeOffset? createdAt = null, Guid? id = null) =>
-        Member.Create(displayName, Email.Create(email), "password-hash", createdAt ?? Now, id ?? TestIds.MemberId);
+        DateTimeOffset? createdAt = null, Guid? id = null, string passwordHash = "password-hash") =>
+        Member.Create(displayName, Email.Create(email), passwordHash, createdAt ?? Now, id ?? TestIds.MemberId);
 
     public static Listing DraftListing(
         Guid? sellerId = null,
@@ -20,16 +20,16 @@ public static class Build
         Listing.Create(sellerId ?? TestIds.SellerId, "Calculus I", "Barely used", category,
             ItemCondition.Good, Money.Create(price), createdAt ?? Now, id ?? TestIds.ListingId);
 
-    public static Listing ActiveListing(Guid? sellerId = null)
+    public static Listing ActiveListing(Guid? sellerId = null, Guid? id = null)
     {
-        var listing = DraftListing(sellerId);
+        var listing = DraftListing(sellerId, id: id);
         listing.Publish();
         return listing;
     }
 
-    public static Listing ReservedListing(Guid buyerId, DateTimeOffset? reservedAt = null, Guid? sellerId = null)
+    public static Listing ReservedListing(Guid buyerId, DateTimeOffset? reservedAt = null, Guid? sellerId = null, Guid? id = null)
     {
-        var listing = ActiveListing(sellerId);
+        var listing = ActiveListing(sellerId, id);
         listing.Reserve(buyerId, 0, reservedAt ?? Now);
         return listing;
     }

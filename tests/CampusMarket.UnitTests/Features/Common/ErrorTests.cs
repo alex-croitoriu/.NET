@@ -30,4 +30,22 @@ public sealed class ErrorTests
         error.Type.Should().Be(ErrorType.Conflict);
         error.Message.Should().Be("Already exists.");
     }
+
+    [Fact]
+    public void Given_Message_When_CreatingUnauthorizedError_Then_TypeIsUnauthorized()
+    {
+        var error = Error.Unauthorized("Invalid email or password.");
+
+        error.Type.Should().Be(ErrorType.Unauthorized);
+        error.Message.Should().Be("Invalid email or password.");
+    }
+
+    [Fact]
+    public void Given_Message_When_CreatingForbiddenError_Then_TypeIsForbidden()
+    {
+        var error = Error.Forbidden("Only the seller can delete this listing.");
+
+        error.Type.Should().Be(ErrorType.Forbidden);
+        error.Message.Should().Be("Only the seller can delete this listing.");
+    }
 }

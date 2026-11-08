@@ -18,7 +18,7 @@ public sealed class DeleteListingHandlerTests
         var listing = Build.DraftListing();
         _listings.Seed(listing);
 
-        var result = await _handler.HandleAsync(new DeleteListingCommand(listing.Id), CancellationToken.None);
+        var result = await _handler.HandleAsync(new DeleteListingCommand(listing.Id, TestIds.SellerId), CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
         _listings.Stored.Should().BeEmpty();
@@ -30,7 +30,7 @@ public sealed class DeleteListingHandlerTests
         var listing = Build.ActiveListing();
         _listings.Seed(listing);
 
-        var result = await _handler.HandleAsync(new DeleteListingCommand(listing.Id), CancellationToken.None);
+        var result = await _handler.HandleAsync(new DeleteListingCommand(listing.Id, TestIds.SellerId), CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
         _listings.Stored.Should().BeEmpty();
@@ -42,7 +42,7 @@ public sealed class DeleteListingHandlerTests
         var listing = Build.ReservedListing(TestIds.BuyerId);
         _listings.Seed(listing);
 
-        var result = await _handler.HandleAsync(new DeleteListingCommand(listing.Id), CancellationToken.None);
+        var result = await _handler.HandleAsync(new DeleteListingCommand(listing.Id, TestIds.SellerId), CancellationToken.None);
 
         result.IsSuccess.Should().BeFalse();
         result.Error!.Type.Should().Be(ErrorType.Conflict);
@@ -56,7 +56,7 @@ public sealed class DeleteListingHandlerTests
         var listing = Build.SoldListing();
         _listings.Seed(listing);
 
-        var result = await _handler.HandleAsync(new DeleteListingCommand(listing.Id), CancellationToken.None);
+        var result = await _handler.HandleAsync(new DeleteListingCommand(listing.Id, TestIds.SellerId), CancellationToken.None);
 
         result.Error!.Type.Should().Be(ErrorType.Conflict);
         result.Error.Message.Should().Be("A Sold listing cannot be deleted.");
@@ -68,7 +68,7 @@ public sealed class DeleteListingHandlerTests
     {
         var id = TestIds.UnknownId;
 
-        var result = await _handler.HandleAsync(new DeleteListingCommand(id), CancellationToken.None);
+        var result = await _handler.HandleAsync(new DeleteListingCommand(id, TestIds.SellerId), CancellationToken.None);
 
         result.Error!.Type.Should().Be(ErrorType.NotFound);
         result.Error.Message.Should().Be($"Listing {id} was not found.");
@@ -81,9 +81,22 @@ public sealed class DeleteListingHandlerTests
         _listings.Seed(listing);
         _listings.DeleteSucceeds = false;
 
-        var result = await _handler.HandleAsync(new DeleteListingCommand(listing.Id), CancellationToken.None);
+        var result = await _handler.HandleAsync(new DeleteListingCommand(listing.Id, TestIds.SellerId), CancellationToken.None);
 
         result.Error!.Type.Should().Be(ErrorType.NotFound);
         result.Error.Message.Should().Be($"Listing {listing.Id} was not found.");
+    }
+
+    [Fact]
+    public async Task Given_CallerIsNotSeller_When_Deleting_Then_ReturnsForbiddenAndListingIsKept()
+    {
+        var listing = Build.DraftListing();
+        _listings.Seed(listing);
+
+        var result = await _handler.HandleAsync(new DeleteListingCommand(listing.Id, TestIds.OtherMemberId), CancellationToken.None);
+
+        result.Error!.Type.Should().Be(ErrorType.Forbidden);
+        result.Error.Message.Should().Be("Only the seller can delete this listing.");
+        _listings.Stored.Should().ContainSingle().Which.Should().BeSameAs(listing);
     }
 }

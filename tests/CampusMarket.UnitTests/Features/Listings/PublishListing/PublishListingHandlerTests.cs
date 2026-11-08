@@ -19,7 +19,7 @@ public sealed class PublishListingHandlerTests
         var listing = Build.DraftListing();
         _listings.Seed(listing);
 
-        var result = await _handler.HandleAsync(new PublishListingCommand(listing.Id), CancellationToken.None);
+        var result = await _handler.HandleAsync(new PublishListingCommand(listing.Id, TestIds.SellerId), CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Should().Be(new PublishListingResponse(listing.Id, ListingStatus.Active, 2));
@@ -32,7 +32,7 @@ public sealed class PublishListingHandlerTests
         var listing = Build.ActiveListing();
         _listings.Seed(listing);
 
-        var result = await _handler.HandleAsync(new PublishListingCommand(listing.Id), CancellationToken.None);
+        var result = await _handler.HandleAsync(new PublishListingCommand(listing.Id, TestIds.SellerId), CancellationToken.None);
 
         result.IsSuccess.Should().BeFalse();
         result.Error!.Type.Should().Be(ErrorType.Conflict);
@@ -45,7 +45,7 @@ public sealed class PublishListingHandlerTests
     {
         var id = TestIds.UnknownId;
 
-        var result = await _handler.HandleAsync(new PublishListingCommand(id), CancellationToken.None);
+        var result = await _handler.HandleAsync(new PublishListingCommand(id, TestIds.SellerId), CancellationToken.None);
 
         result.Error!.Type.Should().Be(ErrorType.NotFound);
         result.Error.Message.Should().Be($"Listing {id} was not found.");
@@ -58,9 +58,35 @@ public sealed class PublishListingHandlerTests
         _listings.Seed(listing);
         _listings.UpdateSucceeds = false;
 
-        var result = await _handler.HandleAsync(new PublishListingCommand(listing.Id), CancellationToken.None);
+        var result = await _handler.HandleAsync(new PublishListingCommand(listing.Id, TestIds.SellerId), CancellationToken.None);
 
         result.Error!.Type.Should().Be(ErrorType.NotFound);
         result.Error.Message.Should().Be($"Listing {listing.Id} was not found.");
+    }
+
+    [Fact]
+    public async Task Given_CallerIsNotSeller_When_Publishing_Then_ReturnsForbiddenAndListingIsUnchanged()
+    {
+        var listing = Build.DraftListing();
+        _listings.Seed(listing);
+
+        var result = await _handler.HandleAsync(new PublishListingCommand(listing.Id, TestIds.OtherMemberId), CancellationToken.None);
+
+        result.Error!.Type.Should().Be(ErrorType.Forbidden);
+        result.Error.Message.Should().Be("Only the seller can publish this listing.");
+        _listings.Stored.Single().Status.Should().Be(ListingStatus.Draft);
+    }
+
+    [Fact]
+    public async Task Given_ConcurrentModification_When_Publishing_Then_ReturnsConflict()
+    {
+        var listing = Build.DraftListing();
+        _listings.Seed(listing);
+        _listings.UpdateThrowsConcurrencyConflict = true;
+
+        var result = await _handler.HandleAsync(new PublishListingCommand(listing.Id, TestIds.SellerId), CancellationToken.None);
+
+        result.Error!.Type.Should().Be(ErrorType.Conflict);
+        result.Error.Message.Should().Be($"Listing {listing.Id} was changed by another request. Reload it and try again.");
     }
 }

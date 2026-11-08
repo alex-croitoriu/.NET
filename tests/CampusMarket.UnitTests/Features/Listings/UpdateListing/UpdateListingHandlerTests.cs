@@ -13,8 +13,8 @@ public sealed class UpdateListingHandlerTests
 
     public UpdateListingHandlerTests() => _handler = new UpdateListingHandler(_listings);
 
-    private static UpdateListingCommand Command(Guid id, string? title = " Linear Algebra ", string? currency = "eur") =>
-        new(id, title, "Some notes", ListingCategory.ProblemSet, ItemCondition.Worn, 45.5m, currency);
+    private static UpdateListingCommand Command(Guid id, string? title = " Linear Algebra ", string? currency = "eur", Guid? callerId = null) =>
+        new(id, callerId ?? TestIds.SellerId, title, "Some notes", ListingCategory.ProblemSet, ItemCondition.Worn, 45.5m, currency);
 
     [Fact]
     public async Task Given_DraftListing_When_Updating_Then_ReturnsUpdatedListing()
@@ -120,5 +120,32 @@ public sealed class UpdateListingHandlerTests
 
         result.Error!.Type.Should().Be(ErrorType.NotFound);
         result.Error.Message.Should().Be($"Listing {listing.Id} was not found.");
+    }
+
+    [Fact]
+    public async Task Given_CallerIsNotSeller_When_Updating_Then_ReturnsForbiddenAndListingIsUnchanged()
+    {
+        var listing = Build.DraftListing();
+        _listings.Seed(listing);
+
+        var result = await _handler.HandleAsync(Command(listing.Id, callerId: TestIds.OtherMemberId), CancellationToken.None);
+
+        result.Error!.Type.Should().Be(ErrorType.Forbidden);
+        result.Error.Message.Should().Be("Only the seller can update this listing.");
+        _listings.Stored.Single().Title.Should().Be("Calculus I");
+        _listings.Stored.Single().Version.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Given_ConcurrentModification_When_Updating_Then_ReturnsConflict()
+    {
+        var listing = Build.DraftListing();
+        _listings.Seed(listing);
+        _listings.UpdateThrowsConcurrencyConflict = true;
+
+        var result = await _handler.HandleAsync(Command(listing.Id), CancellationToken.None);
+
+        result.Error!.Type.Should().Be(ErrorType.Conflict);
+        result.Error.Message.Should().Be($"Listing {listing.Id} was changed by another request. Reload it and try again.");
     }
 }

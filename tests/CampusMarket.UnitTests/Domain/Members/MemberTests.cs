@@ -132,4 +132,33 @@ public sealed class MemberTests
 
         act.Should().NotThrow();
     }
+
+    [Fact]
+    public void Given_PasswordHash_When_Creating_Then_PasswordHashIsKept()
+    {
+        var member = Member.Create("Ana Pop", Email.Create("ana@campus.ro"), "password-hash", Build.Now);
+
+        member.PasswordHash.Should().Be("password-hash");
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Given_BlankPasswordHash_When_Creating_Then_ThrowsDomainException(string? passwordHash)
+    {
+        var act = () => Member.Create("Ana Pop", Email.Create("ana@campus.ro"), passwordHash, Build.Now);
+
+        act.Should().Throw<DomainException>().WithMessage("PasswordHash is required.");
+    }
+
+    [Fact]
+    public void Given_PasswordHashLongerThan256Characters_When_Creating_Then_ThrowsDomainException()
+    {
+        var passwordHash = new string('h', 257);
+
+        var act = () => Member.Create("Ana Pop", Email.Create("ana@campus.ro"), passwordHash, Build.Now);
+
+        act.Should().Throw<DomainException>().WithMessage("PasswordHash must be at most 256 characters.");
+    }
 }

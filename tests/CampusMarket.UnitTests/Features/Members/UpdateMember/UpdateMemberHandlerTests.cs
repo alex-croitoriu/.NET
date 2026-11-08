@@ -95,4 +95,33 @@ public sealed class UpdateMemberHandlerTests
         result.Error!.Type.Should().Be(ErrorType.NotFound);
         result.Error.Message.Should().Be($"Member {member.Id} was not found.");
     }
+
+    [Fact]
+    public async Task Given_EmailUsedByAnotherMember_When_Updating_Then_ReturnsConflictAndMemberIsUnchanged()
+    {
+        var member = Build.NewMember();
+        var other = Build.NewMember("Ion Pop", "ion@campus.ro", id: TestIds.OtherMemberId);
+        _members.Seed(member, other);
+        var command = new UpdateMemberCommand(member.Id, "Ana Ionescu", "ion@campus.ro");
+
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
+
+        result.Error!.Type.Should().Be(ErrorType.Conflict);
+        result.Error.Message.Should().Be("A member with email ion@campus.ro already exists.");
+        member.DisplayName.Should().Be("Ana Pop");
+        member.Email.Value.Should().Be("ana@campus.ro");
+    }
+
+    [Fact]
+    public async Task Given_MemberKeepsOwnEmail_When_Updating_Then_ReturnsUpdatedMember()
+    {
+        var member = Build.NewMember();
+        _members.Seed(member);
+        var command = new UpdateMemberCommand(member.Id, "Ana Ionescu", "ana@campus.ro");
+
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().Be(new UpdateMemberResponse(member.Id, "Ana Ionescu", "ana@campus.ro", Build.Now));
+    }
 }

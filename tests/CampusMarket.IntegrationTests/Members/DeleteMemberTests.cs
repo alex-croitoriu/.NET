@@ -1,6 +1,4 @@
 using System.Net;
-using CampusMarket.Domain.Listings;
-using CampusMarket.Domain.Members;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusMarket.IntegrationTests.Members;
@@ -28,9 +26,7 @@ public sealed class DeleteMemberTests : IntegrationTestBase
     public async Task Given_MemberWithListing_When_Deleting_Then_Returns409AndMemberAndListingAreKept()
     {
         var member = NewMember();
-        var listing = Listing.Create(
-            member.Id, "Calculus I", "Barely used", ListingCategory.Textbook, ItemCondition.Good,
-            Money.Create(45m), Factory.Clock.GetUtcNow(), TestIds.ListingId);
+        var listing = NewListing(sellerId: member.Id);
         await SeedAsync(member, listing);
 
         AuthenticateAs(member.Id);
@@ -61,7 +57,4 @@ public sealed class DeleteMemberTests : IntegrationTestBase
         var saved = await QueryDbAsync(db => db.Members.SingleAsync());
         Assert.Equal(member.Id, saved.Id);
     }
-
-    private Member NewMember() =>
-        Member.Create("Ana Pop", Email.Create("ana.pop@uaic.ro"), "password-hash", Factory.Clock.GetUtcNow(), TestIds.MemberId);
 }

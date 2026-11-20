@@ -10,17 +10,17 @@ public sealed record Email
     public string Value { get; }
 
     private Email(string value) => Value = value;
-    public static Email Create(string? value)
+    public static Result<Email> Create(string? value)
     {
         var text = value?.Trim() ?? string.Empty;
 
         if (text.Length == 0)
-            throw new DomainException("Email is required.");
+            return Error.Validation("Email is required.");
         if (text.Length > MaxLength)
-            throw new DomainException($"Email must be at most {MaxLength} characters.");
-        
+            return Error.Validation($"Email must be at most {MaxLength} characters.");
+
         if (!MailAddress.TryCreate(text, out var parsed) || parsed.Address != text || !parsed.Host.Contains('.'))
-            throw new DomainException("Email is not a valid address.");
+            return Error.Validation("Email is not a valid address.");
 
         return new Email(text.ToLowerInvariant());
     }

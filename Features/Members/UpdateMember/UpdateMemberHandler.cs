@@ -18,28 +18,17 @@ public sealed class UpdateMemberHandler(IMemberRepository members)
         if (member is null)
             return Error.NotFound($"Member {command.Id} was not found.");
 
-        Email email;
-        try
-        {
-            email = Email.Create(command.Email);
-        }
-        catch (DomainException ex)
-        {
-            return Error.Validation(ex.Message);
-        }
+        var email = Email.Create(command.Email);
+        if (email.IsFailure)
+            return email.Error;
 
-        var owner = await members.GetByEmailAsync(email, cancellationToken);
+        var owner = await members.GetByEmailAsync(email.Value, cancellationToken);
         if (owner is not null && owner.Id != member.Id)
-            return Error.Conflict($"A member with email {email} already exists.");
+            return Error.Conflict($"A member with email {email.Value} already exists.");
 
-        try
-        {
-            member.Update(command.DisplayName, email);
-        }
-        catch (DomainException ex)
-        {
-            return Error.Validation(ex.Message);
-        }
+        var update = member.Update(command.DisplayName, email.Value);
+        if (update.IsFailure)
+            return update.Error;
 
         if (!await members.UpdateAsync(member, cancellationToken))
             return Error.NotFound($"Member {command.Id} was not found.");

@@ -1,6 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 
-namespace CampusMarket.Features.Common;
+namespace CampusMarket.Domain.Common;
 
 public class Result
 {
@@ -10,6 +10,9 @@ public class Result
 
     [MemberNotNullWhen(false, nameof(Error))]
     public bool IsSuccess => Error is null;
+
+    [MemberNotNullWhen(true, nameof(Error))]
+    public bool IsFailure => !IsSuccess;
 
     public static Result Success() => new(null);
     public static Result Failure(Error error) => new(error);

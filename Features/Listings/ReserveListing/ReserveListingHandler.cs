@@ -1,7 +1,6 @@
 using CampusMarket.Domain.Common;
 using CampusMarket.Domain.Listings;
 using CampusMarket.Domain.Members;
-using CampusMarket.Domain.Reservations;
 using CampusMarket.Features.Common;
 
 namespace CampusMarket.Features.Listings.ReserveListing;
@@ -28,15 +27,9 @@ public sealed class ReserveListingHandler(
             .SelectMany(l => l.Reservations)
             .Count(r => r.BuyerId == command.BuyerId && r.IsActiveAt(now));
 
-        Reservation reservation;
-        try
-        {
-            reservation = listing.Reserve(command.BuyerId, activeReservations, now);
-        }
-        catch (DomainException ex)
-        {
-            return Error.Conflict(ex.Message);
-        }
+        var reservation = listing.Reserve(command.BuyerId, activeReservations, now);
+        if (reservation.IsFailure)
+            return reservation.Error;
 
         try
         {
@@ -48,6 +41,6 @@ public sealed class ReserveListingHandler(
             return Error.Conflict(ex.Message);
         }
 
-        return ReserveListingResponse.From(reservation);
+        return ReserveListingResponse.From(reservation.Value);
     }
 }

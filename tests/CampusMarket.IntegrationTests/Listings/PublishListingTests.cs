@@ -80,8 +80,4 @@ public sealed class PublishListingTests : IntegrationTestBase
         Assert.Equal(ListingStatus.Draft, saved.Status);
         Assert.Equal(1, saved.Version);
     }
-
-    private Listing NewListing() => Listing.Create(
-        TestIds.SellerId, "Calculus I", "Barely used", ListingCategory.Textbook, ItemCondition.Good,
-        Money.Create(45m), Factory.Clock.GetUtcNow(), TestIds.ListingId);
 }

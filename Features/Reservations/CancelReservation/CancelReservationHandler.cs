@@ -17,14 +17,9 @@ public sealed class CancelReservationHandler(IListingRepository listings, TimePr
         if (reservation.BuyerId != command.BuyerId)
             return Error.Forbidden("Only the buyer who made the reservation can cancel it.");
 
-        try
-        {
-            listing.CancelReservation(command.ReservationId, clock.GetUtcNow());
-        }
-        catch (DomainException ex)
-        {
-            return Error.Conflict(ex.Message);
-        }
+        var cancel = listing.CancelReservation(command.ReservationId, clock.GetUtcNow());
+        if (cancel.IsFailure)
+            return cancel.Error;
 
         try
         {

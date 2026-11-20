@@ -18,19 +18,18 @@ public sealed class UpdateListingHandler(IListingRepository listings)
         if (command.CallerId != listing.SellerId)
             return Error.Forbidden("Only the seller can update this listing.");
 
-        try
-        {
-            listing.Update(
-                command.Title,
-                command.Description,
-                command.Category,
-                command.Condition,
-                Money.Create(command.Price, command.Currency ?? Money.DefaultCurrency));
-        }
-        catch (DomainException ex)
-        {
-            return Error.Validation(ex.Message);
-        }
+        var price = Money.Create(command.Price, command.Currency ?? Money.DefaultCurrency);
+        if (price.IsFailure)
+            return price.Error;
+
+        var update = listing.Update(
+            command.Title,
+            command.Description,
+            command.Category,
+            command.Condition,
+            price.Value);
+        if (update.IsFailure)
+            return update.Error;
 
         try
         {

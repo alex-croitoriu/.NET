@@ -8,7 +8,7 @@ public sealed class MoneyTests
     [Fact]
     public void Given_AmountWithThreeDecimalsAndPaddedLowercaseCurrency_When_Creating_Then_AmountIsRoundedAndCurrencyNormalized()
     {
-        var money = Money.Create(12.345m, " eur ");
+        var money = Money.Create(12.345m, " eur ").Value;
 
         money.Amount.Should().Be(12.35m);
         money.Currency.Should().Be("EUR");
@@ -17,7 +17,7 @@ public sealed class MoneyTests
     [Fact]
     public void Given_NoCurrency_When_Creating_Then_CurrencyIsRon()
     {
-        var money = Money.Create(10m);
+        var money = Money.Create(10m).Value;
 
         money.Currency.Should().Be("RON");
     }
@@ -25,17 +25,19 @@ public sealed class MoneyTests
     [Fact]
     public void Given_ZeroAmount_When_Creating_Then_AmountIsZero()
     {
-        var money = Money.Create(0m);
+        var money = Money.Create(0m).Value;
 
         money.Amount.Should().Be(0m);
     }
 
     [Fact]
-    public void Given_NegativeAmount_When_Creating_Then_ThrowsDomainException()
+    public void Given_NegativeAmount_When_Creating_Then_ReturnsValidation()
     {
-        var act = () => Money.Create(-0.01m);
+        var result = Money.Create(-0.01m);
 
-        act.Should().Throw<DomainException>().WithMessage("Amount cannot be negative.");
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Type.Should().Be(ErrorType.Validation);
+        result.Error.Message.Should().Be("Amount cannot be negative.");
     }
 
     [Theory]
@@ -44,10 +46,12 @@ public sealed class MoneyTests
     [InlineData("EU")]
     [InlineData("EURO")]
     [InlineData("R0N")]
-    public void Given_InvalidCurrency_When_Creating_Then_ThrowsDomainException(string? currency)
+    public void Given_InvalidCurrency_When_Creating_Then_ReturnsValidation(string? currency)
     {
-        var act = () => Money.Create(10m, currency!);
+        var result = Money.Create(10m, currency!);
 
-        act.Should().Throw<DomainException>().WithMessage("Currency must be a 3-letter code such as RON or EUR.");
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Type.Should().Be(ErrorType.Validation);
+        result.Error.Message.Should().Be("Currency must be a 3-letter code such as RON or EUR.");
     }
 }

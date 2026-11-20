@@ -1,5 +1,5 @@
+using CampusMarket.Domain.Common;
 using CampusMarket.Domain.Listings;
-using CampusMarket.Features.Common;
 using CampusMarket.Features.Listings.UpdateListing;
 using CampusMarket.UnitTests.TestData;
 using CampusMarket.UnitTests.TestDoubles;
@@ -40,7 +40,7 @@ public sealed class UpdateListingHandlerTests
 
         var stored = _listings.Stored.Should().ContainSingle().Subject;
         stored.Title.Should().Be("Linear Algebra");
-        stored.AskingPrice.Should().Be(Money.Create(45.5m, "EUR"));
+        stored.AskingPrice.Should().Be(Money.Create(45.5m, "EUR").Value);
         stored.Version.Should().Be(2);
     }
 

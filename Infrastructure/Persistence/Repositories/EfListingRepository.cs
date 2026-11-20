@@ -29,7 +29,7 @@ public sealed class EfListingRepository(CampusMarketDbContext db) : IListingRepo
             .AsNoTracking()
             .Where(l => l.Reservations.Any(r => r.BuyerId == buyerId))
             .ToListAsync(cancellationToken);
-    
+
     public Task<Listing?> GetByReservationIdAsync(Guid reservationId, CancellationToken cancellationToken = default) =>
         db.Listings.FirstOrDefaultAsync(
             l => l.Reservations.Any(r => r.Id == reservationId), cancellationToken);

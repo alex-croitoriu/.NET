@@ -1,5 +1,4 @@
 using System.Net;
-using CampusMarket.Domain.Members;
 using CampusMarket.Features.Auth.GetCurrentMember;
 using Microsoft.EntityFrameworkCore;
 
@@ -38,7 +37,4 @@ public sealed class GetCurrentMemberTests : IntegrationTestBase
 
         Assert.Equal(TestIds.MemberId, (await QueryDbAsync(db => db.Members.SingleAsync())).Id);
     }
-
-    private Member NewMember(Guid id, string displayName, string email) =>
-        Member.Create(displayName, Email.Create(email), "password-hash", Factory.Clock.GetUtcNow(), id);
 }

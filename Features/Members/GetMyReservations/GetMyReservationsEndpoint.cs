@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using CampusMarket.Domain.Common;
 using CampusMarket.Features.Common;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;

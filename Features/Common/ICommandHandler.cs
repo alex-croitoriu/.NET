@@ -1,3 +1,5 @@
+using CampusMarket.Domain.Common;
+
 namespace CampusMarket.Features.Common;
 
 public interface ICommandHandler<in TCommand>

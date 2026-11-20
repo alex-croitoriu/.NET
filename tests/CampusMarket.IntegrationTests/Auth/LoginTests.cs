@@ -74,9 +74,8 @@ public sealed class LoginTests : IntegrationTestBase
 
     private async Task<Member> SeedMemberAsync()
     {
-        var passwordHash = Factory.Services.GetRequiredService<IPasswordHasher>().Hash(Password.Create(CorrectPassword));
-        var member = Member.Create(
-            "Ana Pop", Email.Create("ana.pop@uaic.ro"), passwordHash, Factory.Clock.GetUtcNow(), TestIds.MemberId);
+        var passwordHash = Factory.Services.GetRequiredService<IPasswordHasher>().Hash(Password.Create(CorrectPassword).Value);
+        var member = NewMember(passwordHash: passwordHash);
         await SeedAsync(member);
         return member;
     }

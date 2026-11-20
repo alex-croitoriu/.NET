@@ -18,7 +18,7 @@ public sealed class MemberConfiguration : IEntityTypeConfiguration<Member>
         builder.Property(m => m.Email)
             .IsRequired()
             .HasMaxLength(Email.MaxLength)
-            .HasConversion(e => e.Value, v => Email.Create(v));
+            .HasConversion(e => e.Value, v => Email.Create(v).Value);
 
         builder.Property(m => m.PasswordHash)
             .IsRequired()

@@ -11,44 +11,25 @@ public sealed class Listing
 
     private readonly List<Reservation> _reservations = [];
 
-    public Guid Id { get; }
-    public Guid SellerId { get; }
-    public string Title { get; private set; }
-    public string Description { get; private set; }
+    public Guid Id { get; private init; }
+    public Guid SellerId { get; private init; }
+    public string Title { get; private set; } = null!;
+    public string Description { get; private set; } = null!;
     public ListingCategory Category { get; private set; }
     public ItemCondition Condition { get; private set; }
-    public Money AskingPrice { get; private set; }
+    public Money AskingPrice { get; private set; } = null!;
     public ListingStatus Status { get; private set; }
 
     public int Version { get; private set; }
 
-    public DateTimeOffset CreatedAt { get; }
+    public DateTimeOffset CreatedAt { get; private init; }
 
     public IReadOnlyList<Reservation> Reservations => _reservations.AsReadOnly();
 
-    private Listing(
-        Guid id,
-        Guid sellerId,
-        string title,
-        string description,
-        ListingCategory category,
-        ItemCondition condition,
-        Money askingPrice,
-        DateTimeOffset createdAt)
-    {
-        Id = id;
-        SellerId = sellerId;
-        Title = title;
-        Description = description;
-        Category = category;
-        Condition = condition;
-        AskingPrice = askingPrice;
-        CreatedAt = createdAt;
-        Status = ListingStatus.Draft;
-        Version = 1;
-    }
+    // Used by EF Core when loading a listing. Code creates listings only through Create.
+    private Listing() { }
 
-    public static Listing Create(
+    public static Result<Listing> Create(
         Guid sellerId,
         string? title,
         string? description,
@@ -56,18 +37,33 @@ public sealed class Listing
         ItemCondition condition,
         Money? askingPrice,
         DateTimeOffset createdAt,
-        Guid? id = null) =>
-        new(
-            id is null ? Guid.NewGuid() : Guard.NotEmpty(id.Value, nameof(id)),
-            Guard.NotEmpty(sellerId, nameof(sellerId)),
-            Guard.NotBlank(title, nameof(Title), MaxTitleLength),
-            Guard.OptionalText(description, nameof(Description), MaxDescriptionLength),
-            Guard.DefinedEnum(category, nameof(Category)),
-            Guard.DefinedEnum(condition, nameof(Condition)),
-            ValidatePrice(askingPrice),
-            createdAt);
+        Guid? id = null)
+    {
+        var validId = Guard.NotEmpty(id ?? Guid.NewGuid(), nameof(id));
+        if (validId.IsFailure)
+            return validId.Error;
 
-    public void Update(
+        var validSellerId = Guard.NotEmpty(sellerId, nameof(sellerId));
+        if (validSellerId.IsFailure)
+            return validSellerId.Error;
+
+        var listing = new Listing
+        {
+            Id = validId.Value,
+            SellerId = validSellerId.Value,
+            CreatedAt = createdAt,
+            Status = ListingStatus.Draft,
+            Version = 1
+        };
+
+        var setDetails = listing.SetDetails(title, description, category, condition, askingPrice);
+        if (setDetails.IsFailure)
+            return setDetails.Error;
+
+        return listing;
+    }
+
+    public Result Update(
         string? title,
         string? description,
         ListingCategory category,
@@ -75,89 +71,88 @@ public sealed class Listing
         Money? askingPrice)
     {
         if (Status is ListingStatus.Reserved or ListingStatus.Sold)
-            throw new DomainException($"A {Status} listing cannot be edited.");
+            return ListingErrors.CannotEdit(Status);
 
-        var newTitle = Guard.NotBlank(title, nameof(Title), MaxTitleLength);
-        var newDescription = Guard.OptionalText(description, nameof(Description), MaxDescriptionLength);
-        var newCategory = Guard.DefinedEnum(category, nameof(Category));
-        var newCondition = Guard.DefinedEnum(condition, nameof(Condition));
-        var newPrice = ValidatePrice(askingPrice);
+        var setDetails = SetDetails(title, description, category, condition, askingPrice);
+        if (setDetails.IsFailure)
+            return setDetails.Error;
 
-        Title = newTitle;
-        Description = newDescription;
-        Category = newCategory;
-        Condition = newCondition;
-        AskingPrice = newPrice;
         Touch();
+        return Result.Success();
     }
 
-    public void Publish()
+    public Result Publish()
     {
         if (Status != ListingStatus.Draft)
-            throw new DomainException($"Only a draft listing can be published (current status: {Status}).");
+            return ListingErrors.NotDraft(Status);
 
         Status = ListingStatus.Active;
         Touch();
+        return Result.Success();
     }
 
-    public Reservation Reserve(Guid buyerId, int buyerActiveReservations, DateTimeOffset now)
+    public Result<Reservation> Reserve(Guid buyerId, int buyerActiveReservations, DateTimeOffset now)
     {
         ReleaseExpiredReservation(now);
 
-        Guard.NotEmpty(buyerId, nameof(buyerId));
-        if (buyerId == SellerId)
-            throw new DomainException("Sellers cannot reserve their own listing.");
+        var validBuyerId = Guard.NotEmpty(buyerId, nameof(buyerId));
+        if (validBuyerId.IsFailure)
+            return validBuyerId.Error;
+
+        if (validBuyerId.Value == SellerId)
+            return ListingErrors.SellerReservesOwn;
 
         if (Status != ListingStatus.Active)
-            throw new DomainException(Status switch
-            {
-                ListingStatus.Sold => "A sold listing cannot be reserved.",
-                ListingStatus.Reserved => "This listing is already reserved.",
-                _ => "Only published listings can be reserved."
-            });
+            return ListingErrors.NotReservable(Status);
 
         if (buyerActiveReservations >= MaxActiveReservationsPerBuyer)
-            throw new DomainException($"A buyer can hold at most {MaxActiveReservationsPerBuyer} active reservations.");
+            return ListingErrors.TooManyReservations;
 
-        var reservation = Reservation.Create(Id, buyerId, now);
+        var reservation = Reservation.Create(Id, validBuyerId.Value, now);
         _reservations.Add(reservation);
         Status = ListingStatus.Reserved;
         Touch();
         return reservation;
     }
 
-    public void CancelReservation(Guid reservationId, DateTimeOffset now)
+    public Result CancelReservation(Guid reservationId, DateTimeOffset now)
     {
         ReleaseExpiredReservation(now);
 
-        var reservation = _reservations.FirstOrDefault(r => r.Id == reservationId)
-            ?? throw new DomainException("Reservation not found on this listing.");
+        var reservation = _reservations.FirstOrDefault(r => r.Id == reservationId);
+        if (reservation is null)
+            return ListingErrors.ReservationNotFound;
 
-        reservation.Cancel();
+        var cancel = reservation.Cancel();
+        if (cancel.IsFailure)
+            return cancel.Error;
+
         Status = ListingStatus.Active;
         Touch();
+        return Result.Success();
     }
 
-    public void ConfirmSale(Guid sellerId, DateTimeOffset now)
+    public Result ConfirmSale(Guid sellerId, DateTimeOffset now)
     {
         ReleaseExpiredReservation(now);
 
         if (sellerId != SellerId)
-            throw new DomainException("Only the seller can confirm the sale.");
+            return ListingErrors.NotSeller;
 
         if (Status != ListingStatus.Reserved)
-            throw new DomainException($"Only a reserved listing can be sold (current status: {Status}).");
+            return ListingErrors.NotSellable(Status);
 
-        _reservations.First(r => r.Status == ReservationStatus.Active).Confirm();
+        // Cannot fail: a Reserved listing always holds exactly one Active reservation.
+        _ = _reservations.First(r => r.Status == ReservationStatus.Active).Confirm();
         Status = ListingStatus.Sold;
         Touch();
+        return Result.Success();
     }
 
-    public void EnsureCanBeDeleted()
-    {
-        if (Status is ListingStatus.Reserved or ListingStatus.Sold)
-            throw new DomainException($"A {Status} listing cannot be deleted.");
-    }
+    public Result CheckCanBeDeleted() =>
+        Status is ListingStatus.Reserved or ListingStatus.Sold
+            ? ListingErrors.CannotDelete(Status)
+            : Result.Success();
 
     private void ReleaseExpiredReservation(DateTimeOffset now)
     {
@@ -167,20 +162,49 @@ public sealed class Listing
         var active = _reservations.FirstOrDefault(r => r.Status == ReservationStatus.Active);
         if (active is not null && !active.IsActiveAt(now))
         {
-            active.Expire();
+            // Cannot fail: the reservation was just found in the Active state.
+            _ = active.Expire();
             Status = ListingStatus.Active;
             Touch();
         }
     }
 
-    private static Money ValidatePrice(Money? price)
+    // Shared by Create and Update. Validates every field before assigning any of them,
+    // so a failed Update leaves the listing exactly as it was.
+    private Result SetDetails(
+        string? title,
+        string? description,
+        ListingCategory category,
+        ItemCondition condition,
+        Money? price)
     {
-        if (price is null)
-            throw new DomainException("Price is required.");
-        if (price.Amount <= 0)
-            throw new DomainException("Price must be greater than zero.");
+        var validTitle = Guard.NotBlank(title, nameof(Title), MaxTitleLength);
+        if (validTitle.IsFailure)
+            return validTitle.Error;
 
-        return price;
+        var validDescription = Guard.OptionalText(description, nameof(Description), MaxDescriptionLength);
+        if (validDescription.IsFailure)
+            return validDescription.Error;
+
+        var validCategory = Guard.DefinedEnum(category, nameof(Category));
+        if (validCategory.IsFailure)
+            return validCategory.Error;
+
+        var validCondition = Guard.DefinedEnum(condition, nameof(Condition));
+        if (validCondition.IsFailure)
+            return validCondition.Error;
+
+        if (price is null)
+            return ListingErrors.PriceRequired;
+        if (price.Amount <= 0)
+            return ListingErrors.PriceNotPositive;
+
+        Title = validTitle.Value;
+        Description = validDescription.Value;
+        Category = validCategory.Value;
+        Condition = validCondition.Value;
+        AskingPrice = price;
+        return Result.Success();
     }
 
     private void Touch() => Version++;

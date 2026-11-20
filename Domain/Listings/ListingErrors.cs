@@ -1,0 +1,37 @@
+using CampusMarket.Domain.Common;
+
+namespace CampusMarket.Domain.Listings;
+
+public static class ListingErrors
+{
+    public static readonly Error PriceRequired = Error.Validation("Price is required.");
+
+    public static readonly Error PriceNotPositive = Error.Validation("Price must be greater than zero.");
+
+    public static readonly Error SellerReservesOwn = Error.Conflict("Sellers cannot reserve their own listing.");
+
+    public static readonly Error TooManyReservations = Error.Conflict(
+        $"A buyer can hold at most {Listing.MaxActiveReservationsPerBuyer} active reservations.");
+
+    public static readonly Error ReservationNotFound = Error.NotFound("Reservation not found on this listing.");
+
+    public static readonly Error NotSeller = Error.Forbidden("Only the seller can confirm the sale.");
+
+    // Validation (400), not Conflict: editing a Reserved/Sold listing is reported as bad input by the API contract.
+    public static Error CannotEdit(ListingStatus status) => Error.Validation($"A {status} listing cannot be edited.");
+
+    public static Error NotDraft(ListingStatus status) =>
+        Error.Conflict($"Only a draft listing can be published (current status: {status}).");
+
+    public static Error NotReservable(ListingStatus status) => Error.Conflict(status switch
+    {
+        ListingStatus.Sold => "A sold listing cannot be reserved.",
+        ListingStatus.Reserved => "This listing is already reserved.",
+        _ => "Only published listings can be reserved."
+    });
+
+    public static Error NotSellable(ListingStatus status) =>
+        Error.Conflict($"Only a reserved listing can be sold (current status: {status}).");
+
+    public static Error CannotDelete(ListingStatus status) => Error.Conflict($"A {status} listing cannot be deleted.");
+}

@@ -9,7 +9,7 @@ public static class Build
 
     public static Member NewMember(string displayName = "Ana Pop", string email = "ana@campus.ro",
         DateTimeOffset? createdAt = null, Guid? id = null, string passwordHash = "password-hash") =>
-        Member.Create(displayName, Email.Create(email), passwordHash, createdAt ?? Now, id ?? TestIds.MemberId);
+        Member.Create(displayName, Email.Create(email).Value, passwordHash, createdAt ?? Now, id ?? TestIds.MemberId).Value;
 
     public static Listing DraftListing(
         Guid? sellerId = null,
@@ -18,7 +18,7 @@ public static class Build
         DateTimeOffset? createdAt = null,
         Guid? id = null) =>
         Listing.Create(sellerId ?? TestIds.SellerId, "Calculus I", "Barely used", category,
-            ItemCondition.Good, Money.Create(price), createdAt ?? Now, id ?? TestIds.ListingId);
+            ItemCondition.Good, Money.Create(price).Value, createdAt ?? Now, id ?? TestIds.ListingId).Value;
 
     public static Listing ActiveListing(Guid? sellerId = null, Guid? id = null)
     {

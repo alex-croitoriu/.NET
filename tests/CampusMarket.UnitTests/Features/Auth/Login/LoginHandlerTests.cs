@@ -1,5 +1,5 @@
+using CampusMarket.Domain.Common;
 using CampusMarket.Features.Auth.Login;
-using CampusMarket.Features.Common;
 using CampusMarket.UnitTests.TestData;
 using CampusMarket.UnitTests.TestDoubles;
 

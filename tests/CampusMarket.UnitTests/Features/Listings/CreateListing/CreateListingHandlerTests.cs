@@ -1,6 +1,6 @@
+using CampusMarket.Domain.Common;
 using CampusMarket.Domain.Listings;
 using CampusMarket.Domain.Members;
-using CampusMarket.Features.Common;
 using CampusMarket.Features.Listings.CreateListing;
 using CampusMarket.UnitTests.TestData;
 using CampusMarket.UnitTests.TestDoubles;

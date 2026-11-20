@@ -15,14 +15,9 @@ public sealed class DeleteListingHandler(IListingRepository listings) : ICommand
         if (command.CallerId != listing.SellerId)
             return Error.Forbidden("Only the seller can delete this listing.");
 
-        try
-        {
-            listing.EnsureCanBeDeleted();
-        }
-        catch (DomainException ex)
-        {
-            return Error.Conflict(ex.Message);
-        }
+        var delete = listing.CheckCanBeDeleted();
+        if (delete.IsFailure)
+            return delete.Error;
 
         if (!await listings.DeleteAsync(command.Id, cancellationToken))
             return Error.NotFound($"Listing {command.Id} was not found.");

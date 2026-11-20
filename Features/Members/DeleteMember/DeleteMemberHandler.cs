@@ -19,14 +19,9 @@ public sealed class DeleteMemberHandler(IMemberRepository members, IListingRepos
 
         var allListings = await listings.GetAllAsync(cancellationToken);
 
-        try
-        {
-            member.EnsureCanBeRemoved(allListings);
-        }
-        catch (DomainException ex)
-        {
-            return Error.Conflict(ex.Message);
-        }
+        var delete = member.CheckCanBeDeleted(allListings);
+        if (delete.IsFailure)
+            return delete.Error;
 
         if (!await members.DeleteAsync(command.Id, cancellationToken))
             return Error.NotFound($"Member {command.Id} was not found.");

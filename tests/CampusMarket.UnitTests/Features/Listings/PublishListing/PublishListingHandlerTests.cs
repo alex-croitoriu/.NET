@@ -1,5 +1,5 @@
+using CampusMarket.Domain.Common;
 using CampusMarket.Domain.Listings;
-using CampusMarket.Features.Common;
 using CampusMarket.Features.Listings.PublishListing;
 using CampusMarket.UnitTests.TestData;
 using CampusMarket.UnitTests.TestDoubles;

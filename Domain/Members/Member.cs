@@ -8,42 +8,56 @@ public sealed class Member
     public const int MaxDisplayNameLength = 80;
     public const int MaxPasswordHashLength = 256;
 
-    public Guid Id { get; }
-    public string DisplayName { get; private set; }
-    public Email Email { get; private set; }
-    public string PasswordHash { get; private set; }
-    public DateTimeOffset CreatedAt { get; }
+    public Guid Id { get; private init; }
+    public string DisplayName { get; private set; } = null!;
+    public Email Email { get; private set; } = null!;
+    public string PasswordHash { get; private set; } = null!;
+    public DateTimeOffset CreatedAt { get; private init; }
 
-    private Member(Guid id, string displayName, Email email, string passwordHash, DateTimeOffset createdAt)
+    // Used by EF Core when loading a member. Code creates members only through Create.
+    private Member() { }
+
+    public static Result<Member> Create(string? displayName, Email? email, string? passwordHash, DateTimeOffset createdAt, Guid? id = null)
     {
-        Id = id;
-        DisplayName = displayName;
+        var validId = Guard.NotEmpty(id ?? Guid.NewGuid(), nameof(id));
+        if (validId.IsFailure)
+            return validId.Error;
+
+        var validDisplayName = Guard.NotBlank(displayName, nameof(DisplayName), MaxDisplayNameLength);
+        if (validDisplayName.IsFailure)
+            return validDisplayName.Error;
+
+        if (email is null)
+            return MemberErrors.EmailRequired;
+
+        var validPasswordHash = Guard.NotBlank(passwordHash, nameof(PasswordHash), MaxPasswordHashLength);
+        if (validPasswordHash.IsFailure)
+            return validPasswordHash.Error;
+
+        return new Member
+        {
+            Id = validId.Value,
+            DisplayName = validDisplayName.Value,
+            Email = email,
+            PasswordHash = validPasswordHash.Value,
+            CreatedAt = createdAt
+        };
+    }
+
+    public Result Update(string? displayName, Email? email)
+    {
+        var validDisplayName = Guard.NotBlank(displayName, nameof(DisplayName), MaxDisplayNameLength);
+        if (validDisplayName.IsFailure)
+            return validDisplayName.Error;
+
+        if (email is null)
+            return MemberErrors.EmailRequired;
+
+        DisplayName = validDisplayName.Value;
         Email = email;
-        PasswordHash = passwordHash;
-        CreatedAt = createdAt;
+        return Result.Success();
     }
 
-    public static Member Create(string? displayName, Email? email, string? passwordHash, DateTimeOffset createdAt, Guid? id = null) =>
-        new(
-            id is null ? Guid.NewGuid() : Guard.NotEmpty(id.Value, nameof(id)),
-            Guard.NotBlank(displayName, nameof(DisplayName), MaxDisplayNameLength),
-            email ?? throw new DomainException("Email is required."),
-            Guard.NotBlank(passwordHash, nameof(PasswordHash), MaxPasswordHashLength),
-            createdAt);
-
-    public void Update(string? displayName, Email? email)
-    {
-        var newName = Guard.NotBlank(displayName, nameof(DisplayName), MaxDisplayNameLength);
-        var newEmail = email ?? throw new DomainException("Email is required.");
-
-        DisplayName = newName;
-        Email = newEmail;
-    }
-
-    public void EnsureCanBeRemoved(IEnumerable<Listing> allListings)
-    {
-        if (allListings.Any(l => l.SellerId == Id))
-            throw new DomainException(
-                "A member who still has listings cannot be deleted. Delete their listings first.");
-    }
+    public Result CheckCanBeDeleted(IEnumerable<Listing> allListings) =>
+        allListings.Any(l => l.SellerId == Id) ? MemberErrors.HasListings : Result.Success();
 }

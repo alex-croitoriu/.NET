@@ -1,6 +1,5 @@
 using System.Net;
 using CampusMarket.Domain.Listings;
-using CampusMarket.Domain.Members;
 using CampusMarket.Domain.Reservations;
 using CampusMarket.Features.Listings.ReserveListing;
 using Microsoft.EntityFrameworkCore;
@@ -66,7 +65,7 @@ public sealed class ReserveListingTests : IntegrationTestBase
         var buyer = NewMember(TestIds.BuyerId, "Ion Rusu", "ion.rusu@uaic.ro");
         var listing = NewListing(TestIds.ListingId);
         listing.Publish();
-        var firstReservation = listing.Reserve(TestIds.MemberId, 0, Factory.Clock.GetUtcNow());
+        var firstReservation = Reserve(listing, TestIds.MemberId);
         await SeedAsync(buyer, listing);
         AuthenticateAs(buyer.Id);
 
@@ -129,7 +128,7 @@ public sealed class ReserveListingTests : IntegrationTestBase
         var buyer = NewMember(TestIds.BuyerId, "Ion Rusu", "ion.rusu@uaic.ro");
         var listing = NewListing(TestIds.ListingId);
         listing.Publish();
-        var oldReservation = listing.Reserve(TestIds.MemberId, 0, Factory.Clock.GetUtcNow());
+        var oldReservation = Reserve(listing, TestIds.MemberId);
         await SeedAsync(buyer, listing);
         Factory.Clock.Advance(Reservation.Lifetime);
         AuthenticateAs(buyer.Id);
@@ -188,18 +187,11 @@ public sealed class ReserveListingTests : IntegrationTestBase
         Assert.Empty(saved.Reservations);
     }
 
-    private Member NewMember(Guid id, string displayName, string email) =>
-        Member.Create(displayName, Email.Create(email), "password-hash", Factory.Clock.GetUtcNow(), id);
-
-    private Listing NewListing(Guid id) => Listing.Create(
-        TestIds.SellerId, "Calculus I", "Barely used", ListingCategory.Textbook, ItemCondition.Good,
-        Money.Create(45m), Factory.Clock.GetUtcNow(), id);
-
     private Listing NewReservedListing(Guid id, Guid buyerId)
     {
         var listing = NewListing(id);
         listing.Publish();
-        listing.Reserve(buyerId, 0, Factory.Clock.GetUtcNow());
+        Reserve(listing, buyerId);
         return listing;
     }
 }

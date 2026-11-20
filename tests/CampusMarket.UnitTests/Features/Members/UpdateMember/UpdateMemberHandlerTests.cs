@@ -1,4 +1,4 @@
-using CampusMarket.Features.Common;
+using CampusMarket.Domain.Common;
 using CampusMarket.Features.Members.UpdateMember;
 using CampusMarket.UnitTests.TestData;
 using CampusMarket.UnitTests.TestDoubles;

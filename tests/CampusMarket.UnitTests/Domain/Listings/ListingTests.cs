@@ -17,7 +17,7 @@ public sealed class ListingTests
         var sellerId = TestIds.SellerId;
 
         var listing = Listing.Create(sellerId, "  Calculus I  ", "Barely used", ListingCategory.Textbook,
-            ItemCondition.Good, Money.Create(100m), Build.Now, id);
+            ItemCondition.Good, Money.Create(100m).Value, Build.Now, id).Value;
 
         listing.Id.Should().Be(id);
         listing.SellerId.Should().Be(sellerId);
@@ -25,7 +25,7 @@ public sealed class ListingTests
         listing.Description.Should().Be("Barely used");
         listing.Category.Should().Be(ListingCategory.Textbook);
         listing.Condition.Should().Be(ItemCondition.Good);
-        listing.AskingPrice.Should().Be(Money.Create(100m));
+        listing.AskingPrice.Should().Be(Money.Create(100m).Value);
         listing.CreatedAt.Should().Be(Build.Now);
         listing.Status.Should().Be(ListingStatus.Draft);
         listing.Version.Should().Be(1);
@@ -36,7 +36,7 @@ public sealed class ListingTests
     public void Given_NoId_When_Creating_Then_IdIsGenerated()
     {
         var listing = Listing.Create(TestIds.SellerId, "Calculus I", "Barely used", ListingCategory.Textbook,
-            ItemCondition.Good, Money.Create(100m), Build.Now);
+            ItemCondition.Good, Money.Create(100m).Value, Build.Now).Value;
 
         listing.Id.Should().NotBeEmpty();
     }
@@ -45,97 +45,115 @@ public sealed class ListingTests
     public void Given_NullDescription_When_Creating_Then_DescriptionIsEmpty()
     {
         var listing = Listing.Create(TestIds.SellerId, "Calculus I", null, ListingCategory.Textbook,
-            ItemCondition.Good, Money.Create(100m), Build.Now);
+            ItemCondition.Good, Money.Create(100m).Value, Build.Now).Value;
 
         listing.Description.Should().BeEmpty();
     }
 
     [Fact]
-    public void Given_EmptyId_When_Creating_Then_ThrowsDomainException()
+    public void Given_EmptyId_When_Creating_Then_ReturnsValidation()
     {
-        var act = () => Listing.Create(TestIds.SellerId, "Calculus I", "desc", ListingCategory.Textbook,
-            ItemCondition.Good, Money.Create(100m), Build.Now, Guid.Empty);
+        var result = Listing.Create(TestIds.SellerId, "Calculus I", "desc", ListingCategory.Textbook,
+            ItemCondition.Good, Money.Create(100m).Value, Build.Now, Guid.Empty);
 
-        act.Should().Throw<DomainException>().WithMessage("id cannot be an empty GUID.");
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Type.Should().Be(ErrorType.Validation);
+        result.Error.Message.Should().Be("id cannot be an empty GUID.");
     }
 
     [Fact]
-    public void Given_EmptySellerId_When_Creating_Then_ThrowsDomainException()
+    public void Given_EmptySellerId_When_Creating_Then_ReturnsValidation()
     {
-        var act = () => Listing.Create(Guid.Empty, "Calculus I", "desc", ListingCategory.Textbook,
-            ItemCondition.Good, Money.Create(100m), Build.Now);
+        var result = Listing.Create(Guid.Empty, "Calculus I", "desc", ListingCategory.Textbook,
+            ItemCondition.Good, Money.Create(100m).Value, Build.Now);
 
-        act.Should().Throw<DomainException>().WithMessage("sellerId cannot be an empty GUID.");
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Type.Should().Be(ErrorType.Validation);
+        result.Error.Message.Should().Be("sellerId cannot be an empty GUID.");
     }
 
     [Theory]
     [InlineData(null)]
     [InlineData("")]
     [InlineData("   ")]
-    public void Given_BlankTitle_When_Creating_Then_ThrowsDomainException(string? title)
+    public void Given_BlankTitle_When_Creating_Then_ReturnsValidation(string? title)
     {
-        var act = () => Listing.Create(TestIds.SellerId, title, "desc", ListingCategory.Laptop,
-            ItemCondition.New, Money.Create(10m), Build.Now);
+        var result = Listing.Create(TestIds.SellerId, title, "desc", ListingCategory.Laptop,
+            ItemCondition.New, Money.Create(10m).Value, Build.Now);
 
-        act.Should().Throw<DomainException>().WithMessage("Title is required.");
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Type.Should().Be(ErrorType.Validation);
+        result.Error.Message.Should().Be("Title is required.");
     }
 
     [Fact]
-    public void Given_TitleLongerThan120Characters_When_Creating_Then_ThrowsDomainException()
+    public void Given_TitleLongerThan120Characters_When_Creating_Then_ReturnsValidation()
     {
         var title = new string('t', 121);
 
-        var act = () => Listing.Create(TestIds.SellerId, title, "desc", ListingCategory.Laptop,
-            ItemCondition.New, Money.Create(10m), Build.Now);
+        var result = Listing.Create(TestIds.SellerId, title, "desc", ListingCategory.Laptop,
+            ItemCondition.New, Money.Create(10m).Value, Build.Now);
 
-        act.Should().Throw<DomainException>().WithMessage("Title must be at most 120 characters.");
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Type.Should().Be(ErrorType.Validation);
+        result.Error.Message.Should().Be("Title must be at most 120 characters.");
     }
 
     [Fact]
-    public void Given_DescriptionLongerThan2000Characters_When_Creating_Then_ThrowsDomainException()
+    public void Given_DescriptionLongerThan2000Characters_When_Creating_Then_ReturnsValidation()
     {
         var description = new string('d', 2001);
 
-        var act = () => Listing.Create(TestIds.SellerId, "Calculus I", description, ListingCategory.Laptop,
-            ItemCondition.New, Money.Create(10m), Build.Now);
+        var result = Listing.Create(TestIds.SellerId, "Calculus I", description, ListingCategory.Laptop,
+            ItemCondition.New, Money.Create(10m).Value, Build.Now);
 
-        act.Should().Throw<DomainException>().WithMessage("Description must be at most 2000 characters.");
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Type.Should().Be(ErrorType.Validation);
+        result.Error.Message.Should().Be("Description must be at most 2000 characters.");
     }
 
     [Fact]
-    public void Given_UndefinedCategory_When_Creating_Then_ThrowsDomainException()
+    public void Given_UndefinedCategory_When_Creating_Then_ReturnsValidation()
     {
-        var act = () => Listing.Create(TestIds.SellerId, "Calculus I", "desc", (ListingCategory)99,
-            ItemCondition.New, Money.Create(10m), Build.Now);
+        var result = Listing.Create(TestIds.SellerId, "Calculus I", "desc", (ListingCategory)99,
+            ItemCondition.New, Money.Create(10m).Value, Build.Now);
 
-        act.Should().Throw<DomainException>().WithMessage("Category has an invalid value.");
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Type.Should().Be(ErrorType.Validation);
+        result.Error.Message.Should().Be("Category has an invalid value.");
     }
 
     [Fact]
-    public void Given_UndefinedCondition_When_Creating_Then_ThrowsDomainException()
+    public void Given_UndefinedCondition_When_Creating_Then_ReturnsValidation()
     {
-        var act = () => Listing.Create(TestIds.SellerId, "Calculus I", "desc", ListingCategory.Laptop,
-            (ItemCondition)99, Money.Create(10m), Build.Now);
+        var result = Listing.Create(TestIds.SellerId, "Calculus I", "desc", ListingCategory.Laptop,
+            (ItemCondition)99, Money.Create(10m).Value, Build.Now);
 
-        act.Should().Throw<DomainException>().WithMessage("Condition has an invalid value.");
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Type.Should().Be(ErrorType.Validation);
+        result.Error.Message.Should().Be("Condition has an invalid value.");
     }
 
     [Fact]
-    public void Given_NullPrice_When_Creating_Then_ThrowsDomainException()
+    public void Given_NullPrice_When_Creating_Then_ReturnsValidation()
     {
-        var act = () => Listing.Create(TestIds.SellerId, "Calculus I", "desc", ListingCategory.Laptop,
+        var result = Listing.Create(TestIds.SellerId, "Calculus I", "desc", ListingCategory.Laptop,
             ItemCondition.New, null, Build.Now);
 
-        act.Should().Throw<DomainException>().WithMessage("Price is required.");
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Type.Should().Be(ErrorType.Validation);
+        result.Error.Message.Should().Be("Price is required.");
     }
 
     [Fact]
-    public void Given_ZeroPrice_When_Creating_Then_ThrowsDomainException()
+    public void Given_ZeroPrice_When_Creating_Then_ReturnsValidation()
     {
-        var act = () => Listing.Create(TestIds.SellerId, "Calculus I", "desc", ListingCategory.Laptop,
-            ItemCondition.New, Money.Create(0m), Build.Now);
+        var result = Listing.Create(TestIds.SellerId, "Calculus I", "desc", ListingCategory.Laptop,
+            ItemCondition.New, Money.Create(0m).Value, Build.Now);
 
-        act.Should().Throw<DomainException>().WithMessage("Price must be greater than zero.");
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Type.Should().Be(ErrorType.Validation);
+        result.Error.Message.Should().Be("Price must be greater than zero.");
     }
 
     [Fact]
@@ -144,13 +162,13 @@ public sealed class ListingTests
         var listing = Build.DraftListing();
 
         listing.Update(" Linear Algebra ", "Some notes", ListingCategory.ProblemSet, ItemCondition.Worn,
-            Money.Create(45.5m, "EUR"));
+            Money.Create(45.5m, "EUR").Value);
 
         listing.Title.Should().Be("Linear Algebra");
         listing.Description.Should().Be("Some notes");
         listing.Category.Should().Be(ListingCategory.ProblemSet);
         listing.Condition.Should().Be(ItemCondition.Worn);
-        listing.AskingPrice.Should().Be(Money.Create(45.5m, "EUR"));
+        listing.AskingPrice.Should().Be(Money.Create(45.5m, "EUR").Value);
         listing.Status.Should().Be(ListingStatus.Draft);
         listing.Version.Should().Be(2);
     }
@@ -160,7 +178,7 @@ public sealed class ListingTests
     {
         var listing = Build.ActiveListing();
 
-        listing.Update("Linear Algebra", null, ListingCategory.Textbook, ItemCondition.Good, Money.Create(80m));
+        listing.Update("Linear Algebra", null, ListingCategory.Textbook, ItemCondition.Good, Money.Create(80m).Value);
 
         listing.Title.Should().Be("Linear Algebra");
         listing.Status.Should().Be(ListingStatus.Active);
@@ -168,53 +186,61 @@ public sealed class ListingTests
     }
 
     [Fact]
-    public void Given_ReservedListing_When_Updating_Then_ThrowsDomainException()
+    public void Given_ReservedListing_When_Updating_Then_ReturnsValidation()
     {
         var listing = Build.ReservedListing(TestIds.BuyerId);
 
-        var act = () => listing.Update("Linear Algebra", null, ListingCategory.Textbook, ItemCondition.Good,
-            Money.Create(80m));
+        var result = listing.Update("Linear Algebra", null, ListingCategory.Textbook, ItemCondition.Good,
+            Money.Create(80m).Value);
 
-        act.Should().Throw<DomainException>().WithMessage("A Reserved listing cannot be edited.");
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Type.Should().Be(ErrorType.Validation);
+        result.Error.Message.Should().Be("A Reserved listing cannot be edited.");
     }
 
     [Fact]
-    public void Given_SoldListing_When_Updating_Then_ThrowsDomainException()
+    public void Given_SoldListing_When_Updating_Then_ReturnsValidation()
     {
         var listing = Build.SoldListing();
 
-        var act = () => listing.Update("Linear Algebra", null, ListingCategory.Textbook, ItemCondition.Good,
-            Money.Create(80m));
+        var result = listing.Update("Linear Algebra", null, ListingCategory.Textbook, ItemCondition.Good,
+            Money.Create(80m).Value);
 
-        act.Should().Throw<DomainException>().WithMessage("A Sold listing cannot be edited.");
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Type.Should().Be(ErrorType.Validation);
+        result.Error.Message.Should().Be("A Sold listing cannot be edited.");
     }
 
     [Fact]
-    public void Given_DraftListing_When_UpdatingWithZeroPrice_Then_ThrowsAndListingIsUnchanged()
+    public void Given_DraftListing_When_UpdatingWithZeroPrice_Then_ReturnsValidationAndListingIsUnchanged()
     {
         var listing = Build.DraftListing();
 
-        var act = () => listing.Update("Linear Algebra", "Some notes", ListingCategory.Laptop, ItemCondition.New,
-            Money.Create(0m));
+        var result = listing.Update("Linear Algebra", "Some notes", ListingCategory.Laptop, ItemCondition.New,
+            Money.Create(0m).Value);
 
-        act.Should().Throw<DomainException>().WithMessage("Price must be greater than zero.");
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Type.Should().Be(ErrorType.Validation);
+        result.Error.Message.Should().Be("Price must be greater than zero.");
         listing.Title.Should().Be("Calculus I");
         listing.Description.Should().Be("Barely used");
         listing.Category.Should().Be(ListingCategory.Textbook);
         listing.Condition.Should().Be(ItemCondition.Good);
-        listing.AskingPrice.Should().Be(Money.Create(100m));
+        listing.AskingPrice.Should().Be(Money.Create(100m).Value);
         listing.Version.Should().Be(1);
     }
 
     [Fact]
-    public void Given_DraftListing_When_UpdatingWithBlankTitle_Then_ThrowsAndListingIsUnchanged()
+    public void Given_DraftListing_When_UpdatingWithBlankTitle_Then_ReturnsValidationAndListingIsUnchanged()
     {
         var listing = Build.DraftListing();
 
-        var act = () => listing.Update("  ", "Some notes", ListingCategory.Laptop, ItemCondition.New,
-            Money.Create(50m));
+        var result = listing.Update("  ", "Some notes", ListingCategory.Laptop, ItemCondition.New,
+            Money.Create(50m).Value);
 
-        act.Should().Throw<DomainException>().WithMessage("Title is required.");
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Type.Should().Be(ErrorType.Validation);
+        result.Error.Message.Should().Be("Title is required.");
         listing.Title.Should().Be("Calculus I");
         listing.Version.Should().Be(1);
     }
@@ -231,14 +257,15 @@ public sealed class ListingTests
     }
 
     [Fact]
-    public void Given_ActiveListing_When_Publishing_Then_ThrowsDomainException()
+    public void Given_ActiveListing_When_Publishing_Then_ReturnsConflict()
     {
         var listing = Build.ActiveListing();
 
-        var act = () => listing.Publish();
+        var result = listing.Publish();
 
-        act.Should().Throw<DomainException>()
-            .WithMessage("Only a draft listing can be published (current status: Active).");
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Type.Should().Be(ErrorType.Conflict);
+        result.Error.Message.Should().Be("Only a draft listing can be published (current status: Active).");
     }
 
     [Fact]
@@ -246,7 +273,7 @@ public sealed class ListingTests
     {
         var listing = Build.ActiveListing();
 
-        var reservation = listing.Reserve(TestIds.BuyerId, 0, Build.Now);
+        var reservation = listing.Reserve(TestIds.BuyerId, 0, Build.Now).Value;
 
         listing.Status.Should().Be(ListingStatus.Reserved);
         listing.Version.Should().Be(3);
@@ -255,54 +282,64 @@ public sealed class ListingTests
     }
 
     [Fact]
-    public void Given_EmptyBuyerId_When_Reserving_Then_ThrowsDomainException()
+    public void Given_EmptyBuyerId_When_Reserving_Then_ReturnsValidation()
     {
         var listing = Build.ActiveListing();
 
-        var act = () => listing.Reserve(Guid.Empty, 0, Build.Now);
+        var result = listing.Reserve(Guid.Empty, 0, Build.Now);
 
-        act.Should().Throw<DomainException>().WithMessage("buyerId cannot be an empty GUID.");
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Type.Should().Be(ErrorType.Validation);
+        result.Error.Message.Should().Be("buyerId cannot be an empty GUID.");
     }
 
     [Fact]
-    public void Given_SellerAsBuyer_When_Reserving_Then_ThrowsDomainException()
+    public void Given_SellerAsBuyer_When_Reserving_Then_ReturnsConflict()
     {
         var sellerId = TestIds.SellerId;
         var listing = Build.ActiveListing(sellerId);
 
-        var act = () => listing.Reserve(sellerId, 0, Build.Now);
+        var result = listing.Reserve(sellerId, 0, Build.Now);
 
-        act.Should().Throw<DomainException>().WithMessage("Sellers cannot reserve their own listing.");
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Type.Should().Be(ErrorType.Conflict);
+        result.Error.Message.Should().Be("Sellers cannot reserve their own listing.");
     }
 
     [Fact]
-    public void Given_DraftListing_When_Reserving_Then_ThrowsDomainException()
+    public void Given_DraftListing_When_Reserving_Then_ReturnsConflict()
     {
         var listing = Build.DraftListing();
 
-        var act = () => listing.Reserve(TestIds.BuyerId, 0, Build.Now);
+        var result = listing.Reserve(TestIds.BuyerId, 0, Build.Now);
 
-        act.Should().Throw<DomainException>().WithMessage("Only published listings can be reserved.");
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Type.Should().Be(ErrorType.Conflict);
+        result.Error.Message.Should().Be("Only published listings can be reserved.");
     }
 
     [Fact]
-    public void Given_ReservedListing_When_Reserving_Then_ThrowsDomainException()
+    public void Given_ReservedListing_When_Reserving_Then_ReturnsConflict()
     {
         var listing = Build.ReservedListing(TestIds.BuyerId);
 
-        var act = () => listing.Reserve(TestIds.OtherBuyerId, 0, Build.Now);
+        var result = listing.Reserve(TestIds.OtherBuyerId, 0, Build.Now);
 
-        act.Should().Throw<DomainException>().WithMessage("This listing is already reserved.");
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Type.Should().Be(ErrorType.Conflict);
+        result.Error.Message.Should().Be("This listing is already reserved.");
     }
 
     [Fact]
-    public void Given_SoldListing_When_Reserving_Then_ThrowsDomainException()
+    public void Given_SoldListing_When_Reserving_Then_ReturnsConflict()
     {
         var listing = Build.SoldListing();
 
-        var act = () => listing.Reserve(TestIds.BuyerId, 0, Build.Now);
+        var result = listing.Reserve(TestIds.BuyerId, 0, Build.Now);
 
-        act.Should().Throw<DomainException>().WithMessage("A sold listing cannot be reserved.");
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Type.Should().Be(ErrorType.Conflict);
+        result.Error.Message.Should().Be("A sold listing cannot be reserved.");
     }
 
     [Fact]
@@ -316,23 +353,27 @@ public sealed class ListingTests
     }
 
     [Fact]
-    public void Given_BuyerWithThreeActiveReservations_When_Reserving_Then_ThrowsDomainException()
+    public void Given_BuyerWithThreeActiveReservations_When_Reserving_Then_ReturnsConflict()
     {
         var listing = Build.ActiveListing();
 
-        var act = () => listing.Reserve(TestIds.BuyerId, 3, Build.Now);
+        var result = listing.Reserve(TestIds.BuyerId, 3, Build.Now);
 
-        act.Should().Throw<DomainException>().WithMessage("A buyer can hold at most 3 active reservations.");
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Type.Should().Be(ErrorType.Conflict);
+        result.Error.Message.Should().Be("A buyer can hold at most 3 active reservations.");
     }
 
     [Fact]
-    public void Given_ReservationYoungerThan48Hours_When_AnotherBuyerReserves_Then_ThrowsDomainException()
+    public void Given_ReservationYoungerThan48Hours_When_AnotherBuyerReserves_Then_ReturnsConflict()
     {
         var listing = Build.ReservedListing(TestIds.BuyerId, Build.Now);
 
-        var act = () => listing.Reserve(TestIds.OtherBuyerId, 0, Build.Now + JustUnder48Hours);
+        var result = listing.Reserve(TestIds.OtherBuyerId, 0, Build.Now + JustUnder48Hours);
 
-        act.Should().Throw<DomainException>().WithMessage("This listing is already reserved.");
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Type.Should().Be(ErrorType.Conflict);
+        result.Error.Message.Should().Be("This listing is already reserved.");
     }
 
     [Fact]
@@ -352,7 +393,7 @@ public sealed class ListingTests
         var newBuyerId = TestIds.OtherBuyerId;
         var listing = Build.ReservedListing(TestIds.BuyerId, Build.Now);
 
-        var reservation = listing.Reserve(newBuyerId, 0, ReservationExpiresAt);
+        var reservation = listing.Reserve(newBuyerId, 0, ReservationExpiresAt).Value;
 
         listing.Status.Should().Be(ListingStatus.Reserved);
         listing.Version.Should().Be(5);
@@ -374,36 +415,42 @@ public sealed class ListingTests
     }
 
     [Fact]
-    public void Given_UnknownReservationId_When_CancellingReservation_Then_ThrowsDomainException()
+    public void Given_UnknownReservationId_When_CancellingReservation_Then_ReturnsNotFound()
     {
         var listing = Build.ReservedListing(TestIds.BuyerId);
 
-        var act = () => listing.CancelReservation(TestIds.UnknownId, Build.Now);
+        var result = listing.CancelReservation(TestIds.UnknownId, Build.Now);
 
-        act.Should().Throw<DomainException>().WithMessage("Reservation not found on this listing.");
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Type.Should().Be(ErrorType.NotFound);
+        result.Error.Message.Should().Be("Reservation not found on this listing.");
     }
 
     [Fact]
-    public void Given_AlreadyCancelledReservation_When_CancellingReservation_Then_ThrowsDomainException()
+    public void Given_AlreadyCancelledReservation_When_CancellingReservation_Then_ReturnsConflict()
     {
         var listing = Build.ReservedListing(TestIds.BuyerId);
         var reservationId = listing.Reservations.Single().Id;
         listing.CancelReservation(reservationId, Build.Now);
 
-        var act = () => listing.CancelReservation(reservationId, Build.Now);
+        var result = listing.CancelReservation(reservationId, Build.Now);
 
-        act.Should().Throw<DomainException>().WithMessage("A Cancelled reservation cannot become Cancelled.");
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Type.Should().Be(ErrorType.Conflict);
+        result.Error.Message.Should().Be("A Cancelled reservation cannot become Cancelled.");
     }
 
     [Fact]
-    public void Given_ExpiredReservation_When_CancellingReservation_Then_ThrowsDomainException()
+    public void Given_ExpiredReservation_When_CancellingReservation_Then_ReturnsConflict()
     {
         var listing = Build.ReservedListing(TestIds.BuyerId, Build.Now);
         var reservationId = listing.Reservations.Single().Id;
 
-        var act = () => listing.CancelReservation(reservationId, ReservationExpiresAt);
+        var result = listing.CancelReservation(reservationId, ReservationExpiresAt);
 
-        act.Should().Throw<DomainException>().WithMessage("A Expired reservation cannot become Cancelled.");
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Type.Should().Be(ErrorType.Conflict);
+        result.Error.Message.Should().Be("A Expired reservation cannot become Cancelled.");
     }
 
     [Fact]
@@ -421,76 +468,84 @@ public sealed class ListingTests
     }
 
     [Fact]
-    public void Given_OtherMemberThanSeller_When_ConfirmingSale_Then_ThrowsDomainException()
+    public void Given_OtherMemberThanSeller_When_ConfirmingSale_Then_ReturnsForbidden()
     {
         var listing = Build.ReservedListing(TestIds.BuyerId);
 
-        var act = () => listing.ConfirmSale(TestIds.OtherMemberId, Build.Now);
+        var result = listing.ConfirmSale(TestIds.OtherMemberId, Build.Now);
 
-        act.Should().Throw<DomainException>().WithMessage("Only the seller can confirm the sale.");
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Type.Should().Be(ErrorType.Forbidden);
+        result.Error.Message.Should().Be("Only the seller can confirm the sale.");
     }
 
     [Fact]
-    public void Given_ActiveListing_When_ConfirmingSale_Then_ThrowsDomainException()
+    public void Given_ActiveListing_When_ConfirmingSale_Then_ReturnsConflict()
     {
         var sellerId = TestIds.SellerId;
         var listing = Build.ActiveListing(sellerId);
 
-        var act = () => listing.ConfirmSale(sellerId, Build.Now);
+        var result = listing.ConfirmSale(sellerId, Build.Now);
 
-        act.Should().Throw<DomainException>()
-            .WithMessage("Only a reserved listing can be sold (current status: Active).");
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Type.Should().Be(ErrorType.Conflict);
+        result.Error.Message.Should().Be("Only a reserved listing can be sold (current status: Active).");
     }
 
     [Fact]
-    public void Given_ExpiredReservation_When_ConfirmingSale_Then_ThrowsDomainException()
+    public void Given_ExpiredReservation_When_ConfirmingSale_Then_ReturnsConflict()
     {
         var sellerId = TestIds.SellerId;
         var listing = Build.ReservedListing(TestIds.BuyerId, Build.Now, sellerId);
 
-        var act = () => listing.ConfirmSale(sellerId, Build.Now + Reservation.Lifetime);
+        var result = listing.ConfirmSale(sellerId, Build.Now + Reservation.Lifetime);
 
-        act.Should().Throw<DomainException>()
-            .WithMessage("Only a reserved listing can be sold (current status: Active).");
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Type.Should().Be(ErrorType.Conflict);
+        result.Error.Message.Should().Be("Only a reserved listing can be sold (current status: Active).");
     }
 
     [Fact]
-    public void Given_DraftListing_When_EnsuringCanBeDeleted_Then_DoesNotThrow()
+    public void Given_DraftListing_When_CheckingCanBeDeleted_Then_Succeeds()
     {
         var listing = Build.DraftListing();
 
-        var act = () => listing.EnsureCanBeDeleted();
+        var result = listing.CheckCanBeDeleted();
 
-        act.Should().NotThrow();
+        result.IsSuccess.Should().BeTrue();
     }
 
     [Fact]
-    public void Given_ActiveListing_When_EnsuringCanBeDeleted_Then_DoesNotThrow()
+    public void Given_ActiveListing_When_CheckingCanBeDeleted_Then_Succeeds()
     {
         var listing = Build.ActiveListing();
 
-        var act = () => listing.EnsureCanBeDeleted();
+        var result = listing.CheckCanBeDeleted();
 
-        act.Should().NotThrow();
+        result.IsSuccess.Should().BeTrue();
     }
 
     [Fact]
-    public void Given_ReservedListing_When_EnsuringCanBeDeleted_Then_ThrowsDomainException()
+    public void Given_ReservedListing_When_CheckingCanBeDeleted_Then_ReturnsConflict()
     {
         var listing = Build.ReservedListing(TestIds.BuyerId);
 
-        var act = () => listing.EnsureCanBeDeleted();
+        var result = listing.CheckCanBeDeleted();
 
-        act.Should().Throw<DomainException>().WithMessage("A Reserved listing cannot be deleted.");
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Type.Should().Be(ErrorType.Conflict);
+        result.Error.Message.Should().Be("A Reserved listing cannot be deleted.");
     }
 
     [Fact]
-    public void Given_SoldListing_When_EnsuringCanBeDeleted_Then_ThrowsDomainException()
+    public void Given_SoldListing_When_CheckingCanBeDeleted_Then_ReturnsConflict()
     {
         var listing = Build.SoldListing();
 
-        var act = () => listing.EnsureCanBeDeleted();
+        var result = listing.CheckCanBeDeleted();
 
-        act.Should().Throw<DomainException>().WithMessage("A Sold listing cannot be deleted.");
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Type.Should().Be(ErrorType.Conflict);
+        result.Error.Message.Should().Be("A Sold listing cannot be deleted.");
     }
 }

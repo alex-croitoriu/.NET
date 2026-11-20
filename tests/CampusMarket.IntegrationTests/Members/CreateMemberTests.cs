@@ -37,8 +37,7 @@ public sealed class CreateMemberTests : IntegrationTestBase
     [Fact]
     public async Task Given_EmailAlreadyUsed_When_CreatingMember_Then_Returns409AndNoSecondMemberIsStored()
     {
-        var existing = Member.Create(
-            "Ana Pop", Email.Create("ana.pop@uaic.ro"), "password-hash", Factory.Clock.GetUtcNow(), TestIds.MemberId);
+        var existing = NewMember();
         await SeedAsync(existing);
         var request = new CreateMemberRequest("Ana Popescu", " Ana.Pop@UAIC.ro ", "campus-pass-123");
 

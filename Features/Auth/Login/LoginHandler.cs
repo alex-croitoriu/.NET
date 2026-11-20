@@ -14,17 +14,11 @@ public sealed class LoginHandler(
         LoginCommand command,
         CancellationToken cancellationToken)
     {
-        Email email;
-        try
-        {
-            email = Email.Create(command.Email);
-        }
-        catch (DomainException ex)
-        {
-            return Error.Validation(ex.Message);
-        }
+        var email = Email.Create(command.Email);
+        if (email.IsFailure)
+            return email.Error;
 
-        var member = await members.GetByEmailAsync(email, cancellationToken);
+        var member = await members.GetByEmailAsync(email.Value, cancellationToken);
 
         if (member is null || command.Password is null || !passwords.Verify(member.PasswordHash, command.Password))
             return Error.Unauthorized("Invalid email or password.");

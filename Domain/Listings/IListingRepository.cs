@@ -13,6 +13,6 @@ public interface IListingRepository
     Task<bool> UpdateAsync(Listing listing, CancellationToken cancellationToken = default);
 
     Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken = default);
-    
+
     Task<Listing?> GetByReservationIdAsync(Guid reservationId, CancellationToken cancellationToken = default);
 }

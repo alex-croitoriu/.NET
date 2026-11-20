@@ -22,6 +22,9 @@ public sealed class CampusMarketApiFactory : WebApplicationFactory<Program>
     {
         _connection.Open();
 
+        // Tests never edit appsettings.json, so don't watch it. Each watcher costs an inotify instance on Linux
+        // (default limit 128 per user), and parallel test hosts would otherwise exhaust it and fail with IOException.
+        builder.UseSetting("hostBuilder:reloadConfigOnChange", "false");
         builder.UseSetting("Jwt:SigningKey", "integration-tests-signing-key-not-a-secret");
 
         builder.ConfigureTestServices(services =>

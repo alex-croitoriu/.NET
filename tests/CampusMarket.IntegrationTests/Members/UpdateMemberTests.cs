@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using CampusMarket.Domain.Members;
 using CampusMarket.Features.Members.UpdateMember;
 using Microsoft.EntityFrameworkCore;
 
@@ -72,8 +71,7 @@ public sealed class UpdateMemberTests : IntegrationTestBase
     public async Task Given_EmailUsedByAnotherMember_When_Updating_Then_Returns409AndOldValuesAreKept()
     {
         var member = NewMember();
-        var other = Member.Create(
-            "Ion Rusu", Email.Create("ion.rusu@uaic.ro"), "password-hash", Factory.Clock.GetUtcNow(), TestIds.SecondMemberId);
+        var other = NewMember(TestIds.SecondMemberId, "Ion Rusu", "ion.rusu@uaic.ro");
         await SeedAsync(member, other);
         var request = new UpdateMemberRequest("Ana Ionescu", " Ion.Rusu@UAIC.ro ");
         AuthenticateAs(member.Id);
@@ -88,7 +86,4 @@ public sealed class UpdateMemberTests : IntegrationTestBase
         Assert.Equal("ana.pop@uaic.ro", saved.Email.Value);
         Assert.Equal(2, await QueryDbAsync(db => db.Members.CountAsync()));
     }
-
-    private Member NewMember() =>
-        Member.Create("Ana Pop", Email.Create("ana.pop@uaic.ro"), "password-hash", Factory.Clock.GetUtcNow(), TestIds.MemberId);
 }

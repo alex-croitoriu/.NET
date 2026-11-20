@@ -3,7 +3,9 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using CampusMarket.Domain.Listings;
 using CampusMarket.Domain.Members;
+using CampusMarket.Domain.Reservations;
 using CampusMarket.Features.Auth;
 using CampusMarket.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Mvc;
@@ -27,14 +29,30 @@ public abstract class IntegrationTestBase : IDisposable
 
     protected void AuthenticateAs(Guid memberId)
     {
-        var member = Member.Create(
-            "Test Member", Email.Create("test.member@uaic.ro"), "password-hash", Factory.Clock.GetUtcNow(), memberId);
+        var member = NewMember(memberId, "Test Member", "test.member@uaic.ro");
         var token = Factory.Services.GetRequiredService<IAccessTokenIssuer>().Issue(member);
         AuthenticateWithToken(token.Value);
     }
 
     protected void AuthenticateWithToken(string token) =>
         Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+    // Test-data builders: the domain factories return Result<T>; test data is always valid, so unwrap here once.
+    protected Member NewMember(
+        Guid? id = null, string displayName = "Ana Pop", string email = "ana.pop@uaic.ro", string passwordHash = "password-hash") =>
+        Member.Create(displayName, Email.Create(email).Value, passwordHash, Factory.Clock.GetUtcNow(), id ?? TestIds.MemberId).Value;
+
+    protected Listing NewListing(
+        Guid? id = null, string title = "Calculus I", ListingCategory category = ListingCategory.Textbook, decimal price = 45m,
+        Guid? sellerId = null) =>
+        Listing.Create(sellerId ?? TestIds.SellerId, title, "Barely used", category, ItemCondition.Good,
+            Price(price), Factory.Clock.GetUtcNow(), id ?? TestIds.ListingId).Value;
+
+    protected Reservation Reserve(Listing listing, Guid buyerId, int buyerActiveReservations = 0) =>
+        listing.Reserve(buyerId, buyerActiveReservations, Factory.Clock.GetUtcNow()).Value;
+
+    protected static Money Price(decimal amount, string currency = Money.DefaultCurrency) =>
+        Money.Create(amount, currency).Value;
 
     protected async Task SeedAsync(params object[] entities)
     {

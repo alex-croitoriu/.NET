@@ -1,3 +1,4 @@
+using CampusMarket.Domain.Common;
 using CampusMarket.Domain.Members;
 using CampusMarket.Features.Common;
 

@@ -14,7 +14,7 @@ public sealed class GetListingByIdTests : IntegrationTestBase
         var listing = NewListing();
         listing.Publish();
         var buyerId = TestIds.BuyerId;
-        var reservation = listing.Reserve(buyerId, 0, Factory.Clock.GetUtcNow());
+        var reservation = Reserve(listing, buyerId);
         await SeedAsync(listing);
 
         var response = await Client.GetAsync($"/api/v1/listings/{listing.Id}");
@@ -61,8 +61,4 @@ public sealed class GetListingByIdTests : IntegrationTestBase
         Assert.Equal(listing.Id, saved.Id);
         Assert.Equal(1, saved.Version);
     }
-
-    private Listing NewListing() => Listing.Create(
-        TestIds.SellerId, "Calculus I", "Barely used", ListingCategory.Textbook, ItemCondition.Good,
-        Money.Create(45m), Factory.Clock.GetUtcNow(), TestIds.ListingId);
 }

@@ -40,7 +40,7 @@ public sealed class UpdateListingTests : IntegrationTestBase
         Assert.Equal("Some notes inside", saved.Description);
         Assert.Equal(ListingCategory.ProblemSet, saved.Category);
         Assert.Equal(ItemCondition.Worn, saved.Condition);
-        Assert.Equal(Money.Create(30.5m, "EUR"), saved.AskingPrice);
+        Assert.Equal(Price(30.5m, "EUR"), saved.AskingPrice);
         Assert.Equal(ListingStatus.Draft, saved.Status);
         Assert.Equal(2, saved.Version);
     }
@@ -64,7 +64,7 @@ public sealed class UpdateListingTests : IntegrationTestBase
         Assert.Equal("Barely used", saved.Description);
         Assert.Equal(ListingCategory.Textbook, saved.Category);
         Assert.Equal(ItemCondition.Good, saved.Condition);
-        Assert.Equal(Money.Create(45m), saved.AskingPrice);
+        Assert.Equal(Price(45m), saved.AskingPrice);
         Assert.Equal(1, saved.Version);
     }
 
@@ -126,12 +126,8 @@ public sealed class UpdateListingTests : IntegrationTestBase
         Assert.Equal("Barely used", saved.Description);
         Assert.Equal(ListingCategory.Textbook, saved.Category);
         Assert.Equal(ItemCondition.Good, saved.Condition);
-        Assert.Equal(Money.Create(45m), saved.AskingPrice);
+        Assert.Equal(Price(45m), saved.AskingPrice);
         Assert.Equal(status, saved.Status);
         Assert.Equal(version, saved.Version);
     }
-
-    private Listing NewListing() => Listing.Create(
-        TestIds.SellerId, "Calculus I", "Barely used", ListingCategory.Textbook, ItemCondition.Good,
-        Money.Create(45m), Factory.Clock.GetUtcNow(), TestIds.ListingId);
 }

@@ -15,14 +15,14 @@ public sealed record Money
         Currency = currency;
     }
 
-    public static Money Create (decimal amount, string currency = DefaultCurrency)
+    public static Result<Money> Create(decimal amount, string currency = DefaultCurrency)
     {
         if (amount < 0)
-            throw new DomainException("Amount cannot be negative.");
+            return Error.Validation("Amount cannot be negative.");
 
         var code = currency?.Trim() ?? string.Empty;
         if (code.Length != 3 || !code.All(char.IsLetter))
-            throw new DomainException("Currency must be a 3-letter code such as RON or EUR.");
+            return Error.Validation("Currency must be a 3-letter code such as RON or EUR.");
 
         return new Money(
             decimal.Round(amount, 2, MidpointRounding.AwayFromZero),

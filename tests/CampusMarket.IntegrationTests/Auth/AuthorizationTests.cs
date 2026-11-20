@@ -3,7 +3,6 @@ using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text;
 using CampusMarket.Domain.Listings;
-using CampusMarket.Domain.Members;
 using CampusMarket.Domain.Reservations;
 using CampusMarket.Infrastructure.Authentication;
 using Microsoft.EntityFrameworkCore;
@@ -74,13 +73,10 @@ public sealed class AuthorizationTests : IntegrationTestBase
 
     private async Task<Guid> SeedMemberAndReservedListingAsync()
     {
-        var member = Member.Create(
-            "Ana Pop", Email.Create("ana.pop@uaic.ro"), "password-hash", Factory.Clock.GetUtcNow(), TestIds.MemberId);
-        var listing = Listing.Create(
-            TestIds.SellerId, "Calculus I", "Barely used", ListingCategory.Textbook, ItemCondition.Good,
-            Money.Create(45m), Factory.Clock.GetUtcNow(), TestIds.ListingId);
+        var member = NewMember();
+        var listing = NewListing();
         listing.Publish();
-        var reservation = listing.Reserve(member.Id, 0, Factory.Clock.GetUtcNow());
+        var reservation = Reserve(listing, member.Id);
         await SeedAsync(member, listing);
         return reservation.Id;
     }

@@ -1,4 +1,4 @@
-namespace CampusMarket.Features.Common;
+namespace CampusMarket.Domain.Common;
 
 public enum ErrorType
 {

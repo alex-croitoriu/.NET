@@ -11,14 +11,14 @@ public sealed record Password
 
     private Password(string value) => Value = value;
 
-    public static Password Create(string? value)
+    public static Result<Password> Create(string? value)
     {
         if (string.IsNullOrWhiteSpace(value))
-            throw new DomainException("Password is required.");
+            return Error.Validation("Password is required.");
         if (value.Length < MinLength)
-            throw new DomainException($"Password must be at least {MinLength} characters.");
+            return Error.Validation($"Password must be at least {MinLength} characters.");
         if (value.Length > MaxLength)
-            throw new DomainException($"Password must be at most {MaxLength} characters.");
+            return Error.Validation($"Password must be at most {MaxLength} characters.");
 
         return new Password(value);
     }

@@ -1,5 +1,5 @@
+using CampusMarket.Domain.Common;
 using CampusMarket.Domain.Listings;
-using CampusMarket.Features.Common;
 using CampusMarket.Features.Listings.GetListings;
 using CampusMarket.UnitTests.TestData;
 using CampusMarket.UnitTests.TestDoubles;
@@ -33,7 +33,7 @@ public sealed class GetListingsHandlerTests
 
     private static Listing ListingWithId(Guid id, DateTimeOffset createdAt) =>
         Listing.Create(TestIds.SellerId, "Calculus I", null, ListingCategory.Textbook, ItemCondition.Good,
-            Money.Create(10m), createdAt, id);
+            Money.Create(10m).Value, createdAt, id).Value;
 
     [Fact]
     public async Task Given_NoFilters_When_GettingListings_Then_ReturnsAllListings()

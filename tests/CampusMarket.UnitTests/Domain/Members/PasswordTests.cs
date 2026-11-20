@@ -8,7 +8,7 @@ public sealed class PasswordTests
     [Fact]
     public void Given_ValidValue_When_Creating_Then_ValueIsKeptUnchanged()
     {
-        var password = Password.Create(" campus pass 123 ");
+        var password = Password.Create(" campus pass 123 ").Value;
 
         password.Value.Should().Be(" campus pass 123 ");
     }
@@ -16,7 +16,7 @@ public sealed class PasswordTests
     [Fact]
     public void Given_ExactlyMinLength_When_Creating_Then_IsAccepted()
     {
-        var password = Password.Create("12345678");
+        var password = Password.Create("12345678").Value;
 
         password.Value.Should().Be("12345678");
     }
@@ -26,7 +26,7 @@ public sealed class PasswordTests
     {
         var value = new string('p', 128);
 
-        var password = Password.Create(value);
+        var password = Password.Create(value).Value;
 
         password.Value.Should().HaveLength(128);
     }
@@ -35,35 +35,41 @@ public sealed class PasswordTests
     [InlineData(null)]
     [InlineData("")]
     [InlineData("   ")]
-    public void Given_BlankValue_When_Creating_Then_ThrowsDomainException(string? value)
+    public void Given_BlankValue_When_Creating_Then_ReturnsValidation(string? value)
     {
-        var act = () => Password.Create(value);
+        var result = Password.Create(value);
 
-        act.Should().Throw<DomainException>().WithMessage("Password is required.");
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Type.Should().Be(ErrorType.Validation);
+        result.Error.Message.Should().Be("Password is required.");
     }
 
     [Fact]
-    public void Given_ShorterThanMinLength_When_Creating_Then_ThrowsDomainException()
+    public void Given_ShorterThanMinLength_When_Creating_Then_ReturnsValidation()
     {
-        var act = () => Password.Create("1234567");
+        var result = Password.Create("1234567");
 
-        act.Should().Throw<DomainException>().WithMessage("Password must be at least 8 characters.");
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Type.Should().Be(ErrorType.Validation);
+        result.Error.Message.Should().Be("Password must be at least 8 characters.");
     }
 
     [Fact]
-    public void Given_LongerThanMaxLength_When_Creating_Then_ThrowsDomainException()
+    public void Given_LongerThanMaxLength_When_Creating_Then_ReturnsValidation()
     {
         var value = new string('p', 129);
 
-        var act = () => Password.Create(value);
+        var result = Password.Create(value);
 
-        act.Should().Throw<DomainException>().WithMessage("Password must be at most 128 characters.");
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Type.Should().Be(ErrorType.Validation);
+        result.Error.Message.Should().Be("Password must be at most 128 characters.");
     }
 
     [Fact]
     public void Given_Password_When_ConvertingToString_Then_ValueIsMasked()
     {
-        var password = Password.Create("campus-pass-123");
+        var password = Password.Create("campus-pass-123").Value;
 
         var text = password.ToString();
 

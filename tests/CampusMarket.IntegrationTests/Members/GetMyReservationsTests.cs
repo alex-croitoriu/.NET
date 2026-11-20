@@ -1,6 +1,5 @@
 using System.Net;
 using CampusMarket.Domain.Listings;
-using CampusMarket.Domain.Members;
 using CampusMarket.Domain.Reservations;
 using CampusMarket.Features.Members.GetMyReservations;
 using Microsoft.EntityFrameworkCore;
@@ -16,16 +15,16 @@ public sealed class GetMyReservationsTests : IntegrationTestBase
         var start = Factory.Clock.GetUtcNow();
 
         var lapsedListing = NewPublishedListing(TestIds.ListingId, "Calculus I");
-        var lapsed = lapsedListing.Reserve(member.Id, 0, Factory.Clock.GetUtcNow());
+        var lapsed = Reserve(lapsedListing, member.Id);
 
         Factory.Clock.Advance(TimeSpan.FromMinutes(1));
         var cancelledListing = NewPublishedListing(TestIds.SecondListingId, "Physics II");
-        var cancelled = cancelledListing.Reserve(member.Id, 1, Factory.Clock.GetUtcNow());
+        var cancelled = Reserve(cancelledListing, member.Id, 1);
         cancelledListing.CancelReservation(cancelled.Id, Factory.Clock.GetUtcNow());
 
         Factory.Clock.SetUtcNow(start + TimeSpan.FromHours(47));
         var activeListing = NewPublishedListing(TestIds.ThirdListingId, "Linear Algebra");
-        var active = activeListing.Reserve(member.Id, 1, Factory.Clock.GetUtcNow());
+        var active = Reserve(activeListing, member.Id, 1);
         var otherBuyersListing = NewPublishedListing(Guid.NewGuid(), "Chemistry");
         otherBuyersListing.Reserve(TestIds.BuyerId, 0, Factory.Clock.GetUtcNow());
 
@@ -106,14 +105,9 @@ public sealed class GetMyReservationsTests : IntegrationTestBase
         Assert.Equal(TestIds.MemberId, (await QueryDbAsync(db => db.Members.SingleAsync())).Id);
     }
 
-    private Member NewMember(Guid id, string displayName, string email) =>
-        Member.Create(displayName, Email.Create(email), "password-hash", Factory.Clock.GetUtcNow(), id);
-
     private Listing NewPublishedListing(Guid id, string title)
     {
-        var listing = Listing.Create(
-            TestIds.SellerId, title, "Barely used", ListingCategory.Textbook, ItemCondition.Good,
-            Money.Create(45m), Factory.Clock.GetUtcNow(), id);
+        var listing = NewListing(id, title);
         listing.Publish();
         return listing;
     }

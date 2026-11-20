@@ -1,6 +1,6 @@
-using CampusMarket.Features.Common;
+using CampusMarket.Domain.Common;
 
-namespace CampusMarket.UnitTests.Features.Common;
+namespace CampusMarket.UnitTests.Domain.Common;
 
 public sealed class ErrorTests
 {

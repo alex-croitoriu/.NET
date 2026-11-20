@@ -1,5 +1,5 @@
+using CampusMarket.Domain.Common;
 using CampusMarket.Domain.Reservations;
-using CampusMarket.Features.Common;
 using CampusMarket.Features.Members.GetMyReservations;
 using CampusMarket.UnitTests.TestData;
 using CampusMarket.UnitTests.TestDoubles;

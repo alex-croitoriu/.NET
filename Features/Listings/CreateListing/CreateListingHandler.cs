@@ -17,26 +17,24 @@ public sealed class CreateListingHandler(
         if (await members.GetByIdAsync(command.SellerId, cancellationToken) is null)
             return Error.Validation($"Seller {command.SellerId} does not exist.");
 
-        Listing listing;
-        try
-        {
-            listing = Listing.Create(
-                command.SellerId,
-                command.Title,
-                command.Description,
-                command.Category,
-                command.Condition,
-                Money.Create(command.Price, command.Currency ?? Money.DefaultCurrency),
-                clock.GetUtcNow());
-        }
-        catch (DomainException ex)
-        {
-            return Error.Validation(ex.Message);
-        }
+        var price = Money.Create(command.Price, command.Currency ?? Money.DefaultCurrency);
+        if (price.IsFailure)
+            return price.Error;
 
-        if (!await listings.AddAsync(listing, cancellationToken))
-            return Error.Conflict($"A listing with Id {listing.Id} already exists.");
+        var listing = Listing.Create(
+            command.SellerId,
+            command.Title,
+            command.Description,
+            command.Category,
+            command.Condition,
+            price.Value,
+            clock.GetUtcNow());
+        if (listing.IsFailure)
+            return listing.Error;
 
-        return CreateListingResponse.From(listing);
+        if (!await listings.AddAsync(listing.Value, cancellationToken))
+            return Error.Conflict($"A listing with Id {listing.Value.Id} already exists.");
+
+        return CreateListingResponse.From(listing.Value);
     }
 }

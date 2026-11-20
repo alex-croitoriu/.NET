@@ -11,33 +11,25 @@ public sealed class CreateMemberHandler(IMemberRepository members, IPasswordHash
         CreateMemberCommand command,
         CancellationToken cancellationToken)
     {
-        Email email;
-        try
-        {
-            email = Email.Create(command.Email);
-        }
-        catch (DomainException ex)
-        {
-            return Error.Validation(ex.Message);
-        }
+        var email = Email.Create(command.Email);
+        if (email.IsFailure)
+            return email.Error;
 
-        if (await members.GetByEmailAsync(email, cancellationToken) is not null)
-            return Error.Conflict($"A member with email {email} already exists.");
+        if (await members.GetByEmailAsync(email.Value, cancellationToken) is not null)
+            return Error.Conflict($"A member with email {email.Value} already exists.");
 
-        Member member;
-        try
-        {
-            member = Member.Create(
-                command.DisplayName, email, passwords.Hash(Password.Create(command.Password)), clock.GetUtcNow());
-        }
-        catch (DomainException ex)
-        {
-            return Error.Validation(ex.Message);
-        }
+        var password = Password.Create(command.Password);
+        if (password.IsFailure)
+            return password.Error;
 
-        if (!await members.AddAsync(member, cancellationToken))
-            return Error.Conflict($"A member with Id {member.Id} already exists.");
+        var member = Member.Create(
+            command.DisplayName, email.Value, passwords.Hash(password.Value), clock.GetUtcNow());
+        if (member.IsFailure)
+            return member.Error;
 
-        return CreateMemberResponse.From(member);
+        if (!await members.AddAsync(member.Value, cancellationToken))
+            return Error.Conflict($"A member with Id {member.Value.Id} already exists.");
+
+        return CreateMemberResponse.From(member.Value);
     }
 }

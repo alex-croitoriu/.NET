@@ -19,14 +19,9 @@ public sealed class ConfirmSaleHandler(
         if (command.SellerId != listing.SellerId)
             return Error.Forbidden("Only the seller can confirm the sale.");
 
-        try
-        {
-            listing.ConfirmSale(command.SellerId, clock.GetUtcNow());
-        }
-        catch (DomainException ex)
-        {
-            return Error.Conflict(ex.Message);
-        }
+        var confirmSale = listing.ConfirmSale(command.SellerId, clock.GetUtcNow());
+        if (confirmSale.IsFailure)
+            return confirmSale.Error;
 
         try
         {

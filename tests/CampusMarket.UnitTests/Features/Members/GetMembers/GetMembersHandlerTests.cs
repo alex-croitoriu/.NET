@@ -1,5 +1,5 @@
+using CampusMarket.Domain.Common;
 using CampusMarket.Domain.Members;
-using CampusMarket.Features.Common;
 using CampusMarket.Features.Members.GetMembers;
 using CampusMarket.UnitTests.TestData;
 using CampusMarket.UnitTests.TestDoubles;
@@ -21,7 +21,7 @@ public sealed class GetMembersHandlerTests
     public GetMembersHandlerTests() => _handler = new GetMembersHandler(_members);
 
     private static Member MemberWithId(Guid id) =>
-        Member.Create("Ana Pop", Email.Create("ana@campus.ro"), "password-hash", Build.Now, id);
+        Member.Create("Ana Pop", Email.Create("ana@campus.ro").Value, "password-hash", Build.Now, id).Value;
 
     [Fact]
     public async Task Given_SearchWithPaddingAndUppercase_When_GettingMembers_Then_ReturnsCaseInsensitiveMatches()

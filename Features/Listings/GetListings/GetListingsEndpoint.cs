@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using CampusMarket.Domain.Common;
 using CampusMarket.Domain.Listings;
 using CampusMarket.Features.Common;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -12,12 +13,12 @@ public static class GetListingsEndpoint
 
     private static async Task<Results<Ok<GetListingsResponse>, BadRequest<ProblemDetails>>> Handle(
         IQueryHandler<GetListingsQuery, GetListingsResponse> handler,
-        CancellationToken cancellationToken,
         ListingCategory? category,
         decimal? minPrice,
         decimal? maxPrice,
         int page = 1,
-        int pageSize = Paging.DefaultPageSize)
+        int pageSize = Paging.DefaultPageSize,
+        CancellationToken cancellationToken = default)
     {
         var result = await handler.HandleAsync(
             new GetListingsQuery(category, minPrice, maxPrice, page, pageSize), cancellationToken);

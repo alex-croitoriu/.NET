@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
 using CampusMarket.Domain.Listings;
-using CampusMarket.Domain.Members;
 using CampusMarket.Features.Listings.CreateListing;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,7 +11,7 @@ public sealed class CreateListingTests : IntegrationTestBase
     [Fact]
     public async Task Given_ExistingSeller_When_CreatingListing_Then_Returns201AndDraftListingIsStored()
     {
-        var seller = Member.Create("Ana Pop", Email.Create("ana.pop@uaic.ro"), "password-hash", Factory.Clock.GetUtcNow(), TestIds.SellerId);
+        var seller = NewMember(TestIds.SellerId);
         await SeedAsync(seller);
         var request = new CreateListingRequest(
             "Calculus I", "Barely used", ListingCategory.Textbook, ItemCondition.Good, 45m, null);
@@ -44,7 +43,7 @@ public sealed class CreateListingTests : IntegrationTestBase
         Assert.Equal("Barely used", saved.Description);
         Assert.Equal(ListingCategory.Textbook, saved.Category);
         Assert.Equal(ItemCondition.Good, saved.Condition);
-        Assert.Equal(Money.Create(45m, "RON"), saved.AskingPrice);
+        Assert.Equal(Price(45m, "RON"), saved.AskingPrice);
         Assert.Equal(ListingStatus.Draft, saved.Status);
         Assert.Equal(1, saved.Version);
         Assert.Equal(Factory.Clock.GetUtcNow(), saved.CreatedAt);

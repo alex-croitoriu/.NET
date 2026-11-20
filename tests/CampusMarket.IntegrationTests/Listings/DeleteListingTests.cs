@@ -29,7 +29,7 @@ public sealed class DeleteListingTests : IntegrationTestBase
     {
         var listing = NewListing();
         listing.Publish();
-        var reservation = listing.Reserve(TestIds.BuyerId, 0, Factory.Clock.GetUtcNow());
+        var reservation = Reserve(listing, TestIds.BuyerId);
         await SeedAsync(listing);
 
         AuthenticateAs(TestIds.SellerId);
@@ -79,8 +79,4 @@ public sealed class DeleteListingTests : IntegrationTestBase
         Assert.Equal(listing.Id, saved.Id);
         Assert.Equal(1, saved.Version);
     }
-
-    private Listing NewListing() => Listing.Create(
-        TestIds.SellerId, "Calculus I", "Barely used", ListingCategory.Textbook, ItemCondition.Good,
-        Money.Create(45m), Factory.Clock.GetUtcNow(), TestIds.ListingId);
 }

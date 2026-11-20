@@ -1,3 +1,5 @@
+using CampusMarket.Domain.Common;
+
 namespace CampusMarket.Features.Common;
 
 public interface IQueryHandler<in TQuery, TResponse>

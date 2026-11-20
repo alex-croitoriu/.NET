@@ -49,8 +49,4 @@ public sealed class GetListingsTests : IntegrationTestBase
 
         Assert.Equal(1, await QueryDbAsync(db => db.Listings.CountAsync()));
     }
-
-    private Listing NewListing(Guid id, string title, ListingCategory category, decimal price) => Listing.Create(
-        TestIds.SellerId, title, "Barely used", category, ItemCondition.Good,
-        Money.Create(price), Factory.Clock.GetUtcNow(), id);
 }

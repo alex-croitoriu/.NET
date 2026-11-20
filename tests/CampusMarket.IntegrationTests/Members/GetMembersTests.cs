@@ -1,5 +1,4 @@
 using System.Net;
-using CampusMarket.Domain.Members;
 using CampusMarket.Features.Members.GetMembers;
 using Microsoft.EntityFrameworkCore;
 
@@ -51,7 +50,4 @@ public sealed class GetMembersTests : IntegrationTestBase
 
         Assert.Equal(1, await QueryDbAsync(db => db.Members.CountAsync()));
     }
-
-    private Member NewMember(Guid id, string displayName, string email) =>
-        Member.Create(displayName, Email.Create(email), "password-hash", Factory.Clock.GetUtcNow(), id);
 }

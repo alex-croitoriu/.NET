@@ -102,11 +102,9 @@ public sealed class CancelReservationTests : IntegrationTestBase
 
     private Listing NewReservedListing(out Reservation reservation)
     {
-        var listing = Listing.Create(
-            TestIds.SellerId, "Calculus I", "Barely used", ListingCategory.Textbook, ItemCondition.Good,
-            Money.Create(45m), Factory.Clock.GetUtcNow(), TestIds.ListingId);
+        var listing = NewListing();
         listing.Publish();
-        reservation = listing.Reserve(TestIds.BuyerId, 0, Factory.Clock.GetUtcNow());
+        reservation = Reserve(listing, TestIds.BuyerId);
         return listing;
     }
 }

@@ -26,14 +26,12 @@ public sealed class ListingConfiguration : IEntityTypeConfiguration<Listing>
         builder.Property(l => l.Condition).HasConversion<string>();
         builder.Property(l => l.Status).HasConversion<string>();
 
-        // Single "amount|currency" column: EF cannot bind a complex/owned Money to the Listing constructor.
+        // Stored as a single "amount|currency" text column.
         builder.Property(l => l.AskingPrice)
             .IsRequired()
             .HasConversion(
                 m => m.Amount.ToString(CultureInfo.InvariantCulture) + "|" + m.Currency,
-                v => Money.Create(
-                    decimal.Parse(v.Substring(0, v.IndexOf('|')), CultureInfo.InvariantCulture),
-                    v.Substring(v.IndexOf('|') + 1)));
+                v => ParseMoney(v));
 
         builder.Property(l => l.Version).IsConcurrencyToken();
 
@@ -48,5 +46,14 @@ public sealed class ListingConfiguration : IEntityTypeConfiguration<Listing>
             .HasField("_reservations")
             .UsePropertyAccessMode(PropertyAccessMode.Field)
             .AutoInclude();
+    }
+
+    // A separate method because spans (AsSpan) are not allowed inside the converter's expression tree.
+    // A stored value that is not a valid Money is a technical failure, so .Value throwing is intended.
+    private static Money ParseMoney(string value)
+    {
+        var separator = value.IndexOf('|');
+        var amount = decimal.Parse(value.AsSpan(0, separator), CultureInfo.InvariantCulture);
+        return Money.Create(amount, value[(separator + 1)..]).Value;
     }
 }

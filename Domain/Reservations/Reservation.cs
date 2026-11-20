@@ -6,40 +6,40 @@ public sealed class Reservation
 {
     public static readonly TimeSpan Lifetime = TimeSpan.FromHours(48);
 
-    public Guid Id { get; }
-    public Guid ListingId { get; }
-    public Guid BuyerId { get; }
-    public DateTimeOffset CreatedAt { get; }
-    public DateTimeOffset ExpiresAt { get; }
+    public Guid Id { get; private init; }
+    public Guid ListingId { get; private init; }
+    public Guid BuyerId { get; private init; }
+    public DateTimeOffset CreatedAt { get; private init; }
+    public DateTimeOffset ExpiresAt { get; private init; }
     public ReservationStatus Status { get; private set; }
 
-    private Reservation(Guid listingId, Guid buyerId, DateTimeOffset createdAt)
-    {
-        Id = Guid.NewGuid();
-        ListingId = listingId;
-        BuyerId = buyerId;
-        CreatedAt = createdAt;
-        ExpiresAt = createdAt+ Lifetime;
-        Status = ReservationStatus.Active;
-    }
-    
+    // Used by EF Core when loading a reservation. Code creates reservations only through Listing.Reserve.
+    private Reservation() { }
+
+    // Only called by Listing.Reserve, which has already validated buyerId; listingId is the listing's own Id.
     internal static Reservation Create(Guid listingId, Guid buyerId, DateTimeOffset createdAt) =>
-        new(
-            Guard.NotEmpty(listingId, nameof(listingId)),
-            Guard.NotEmpty(buyerId, nameof(buyerId)),
-            createdAt);
+        new()
+        {
+            Id = Guid.NewGuid(),
+            ListingId = listingId,
+            BuyerId = buyerId,
+            CreatedAt = createdAt,
+            ExpiresAt = createdAt + Lifetime,
+            Status = ReservationStatus.Active
+        };
 
     public bool IsActiveAt(DateTimeOffset now) => Status == ReservationStatus.Active && now < ExpiresAt;
 
-    internal void Cancel() => Transition(ReservationStatus.Cancelled);
-    internal void Confirm() => Transition(ReservationStatus.Confirmed);
-    internal void Expire() => Transition(ReservationStatus.Expired);
+    internal Result Cancel() => Transition(ReservationStatus.Cancelled);
+    internal Result Confirm() => Transition(ReservationStatus.Confirmed);
+    internal Result Expire() => Transition(ReservationStatus.Expired);
 
-    private void Transition(ReservationStatus next)
+    private Result Transition(ReservationStatus next)
     {
         if (Status != ReservationStatus.Active)
-            throw new DomainException($"A {Status} reservation cannot become {next}.");
+            return Error.Conflict($"A {Status} reservation cannot become {next}.");
 
         Status = next;
+        return Result.Success();
     }
 }

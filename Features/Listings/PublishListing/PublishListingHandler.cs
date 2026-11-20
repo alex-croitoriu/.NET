@@ -18,14 +18,9 @@ public sealed class PublishListingHandler(IListingRepository listings)
         if (command.CallerId != listing.SellerId)
             return Error.Forbidden("Only the seller can publish this listing.");
 
-        try
-        {
-            listing.Publish();
-        }
-        catch (DomainException ex)
-        {
-            return Error.Conflict(ex.Message);
-        }
+        var publish = listing.Publish();
+        if (publish.IsFailure)
+            return publish.Error;
 
         try
         {

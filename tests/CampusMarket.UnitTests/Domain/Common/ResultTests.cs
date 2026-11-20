@@ -1,6 +1,6 @@
-using CampusMarket.Features.Common;
+using CampusMarket.Domain.Common;
 
-namespace CampusMarket.UnitTests.Features.Common;
+namespace CampusMarket.UnitTests.Domain.Common;
 
 public sealed class ResultTests
 {
@@ -12,6 +12,7 @@ public sealed class ResultTests
         var result = Result.Success();
 
         result.IsSuccess.Should().BeTrue();
+        result.IsFailure.Should().BeFalse();
         result.Error.Should().BeNull();
     }
 
@@ -21,6 +22,7 @@ public sealed class ResultTests
         var result = Result.Failure(SomeError);
 
         result.IsSuccess.Should().BeFalse();
+        result.IsFailure.Should().BeTrue();
         result.Error.Should().Be(SomeError);
     }
 

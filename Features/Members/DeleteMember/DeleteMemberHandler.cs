@@ -5,7 +5,7 @@ using CampusMarket.Features.Common;
 
 namespace CampusMarket.Features.Members.DeleteMember;
 
-public sealed class DeleteMemberHandler(IMemberRepository members, IListingRepository listings)
+public sealed class DeleteMemberHandler(IMemberRepository members, IListingRepository listings, IUnitOfWork unitOfWork)
     : ICommandHandler<DeleteMemberCommand>
 {
     public async Task<Result> HandleAsync(DeleteMemberCommand command, CancellationToken cancellationToken)
@@ -23,8 +23,15 @@ public sealed class DeleteMemberHandler(IMemberRepository members, IListingRepos
         if (delete.IsFailure)
             return delete.Error;
 
-        if (!await members.DeleteAsync(command.Id, cancellationToken))
-            return Error.NotFound($"Member {command.Id} was not found.");
+        members.Remove(member);
+        try
+        {
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+        catch (ConcurrencyConflictException ex)
+        {
+            return Error.Conflict(ex.Message);
+        }
 
         return Result.Success();
     }

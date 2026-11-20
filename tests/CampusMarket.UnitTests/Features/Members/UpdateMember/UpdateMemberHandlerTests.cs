@@ -8,9 +8,10 @@ namespace CampusMarket.UnitTests.Features.Members.UpdateMember;
 public sealed class UpdateMemberHandlerTests
 {
     private readonly FakeMemberRepository _members = new();
+    private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly UpdateMemberHandler _handler;
 
-    public UpdateMemberHandlerTests() => _handler = new UpdateMemberHandler(_members);
+    public UpdateMemberHandlerTests() => _handler = new UpdateMemberHandler(_members, _unitOfWork);
 
     [Fact]
     public async Task Given_ExistingMember_When_Updating_Then_ReturnsUpdatedMember()
@@ -37,6 +38,7 @@ public sealed class UpdateMemberHandlerTests
         var stored = _members.Stored.Should().ContainSingle().Subject;
         stored.DisplayName.Should().Be("Ana Ionescu");
         stored.Email.Value.Should().Be("ana.ionescu@campus.ro");
+        _unitOfWork.SaveCount.Should().Be(1);
     }
 
     [Fact]
@@ -84,7 +86,7 @@ public sealed class UpdateMemberHandlerTests
         result.Error.Message.Should().Be("You can only update your own account.");
         member.DisplayName.Should().Be("Ana Pop");
         member.Email.Value.Should().Be("ana@campus.ro");
-        _members.WriteCount.Should().Be(0);
+        _unitOfWork.SaveCount.Should().Be(0);
     }
 
     [Fact]
@@ -97,20 +99,6 @@ public sealed class UpdateMemberHandlerTests
 
         result.Error!.Type.Should().Be(ErrorType.NotFound);
         result.Error.Message.Should().Be($"Member {id} was not found.");
-    }
-
-    [Fact]
-    public async Task Given_MemberDeletedConcurrently_When_Updating_Then_ReturnsNotFound()
-    {
-        var member = Build.NewMember();
-        _members.Seed(member);
-        _members.UpdateSucceeds = false;
-
-        var result = await _handler.HandleAsync(new UpdateMemberCommand(member.Id, member.Id,"Ana Ionescu", "ana@campus.ro"),
-            CancellationToken.None);
-
-        result.Error!.Type.Should().Be(ErrorType.NotFound);
-        result.Error.Message.Should().Be($"Member {member.Id} was not found.");
     }
 
     [Fact]
@@ -140,5 +128,20 @@ public sealed class UpdateMemberHandlerTests
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Should().Be(new UpdateMemberResponse(member.Id, "Ana Ionescu", "ana@campus.ro", Build.Now));
+    }
+
+    [Fact]
+    public async Task Given_ConcurrentModification_When_Updating_Then_ReturnsConflict()
+    {
+        var member = Build.NewMember();
+        _members.Seed(member);
+        _unitOfWork.Conflict = new ConcurrencyConflictException(
+            $"Member {member.Id} was changed by another request.");
+        var command = new UpdateMemberCommand(member.Id, member.Id, "Ana Ionescu", "ana.ionescu@campus.ro");
+
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
+
+        result.Error!.Type.Should().Be(ErrorType.Conflict);
+        result.Error.Message.Should().Be($"Member {member.Id} was changed by another request.");
     }
 }

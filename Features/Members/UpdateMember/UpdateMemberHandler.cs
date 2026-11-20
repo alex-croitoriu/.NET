@@ -4,7 +4,7 @@ using CampusMarket.Features.Common;
 
 namespace CampusMarket.Features.Members.UpdateMember;
 
-public sealed class UpdateMemberHandler(IMemberRepository members)
+public sealed class UpdateMemberHandler(IMemberRepository members, IUnitOfWork unitOfWork)
     : ICommandHandler<UpdateMemberCommand, UpdateMemberResponse>
 {
     public async Task<Result<UpdateMemberResponse>> HandleAsync(
@@ -30,8 +30,14 @@ public sealed class UpdateMemberHandler(IMemberRepository members)
         if (update.IsFailure)
             return update.Error;
 
-        if (!await members.UpdateAsync(member, cancellationToken))
-            return Error.NotFound($"Member {command.Id} was not found.");
+        try
+        {
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+        catch (ConcurrencyConflictException ex)
+        {
+            return Error.Conflict(ex.Message);
+        }
 
         return UpdateMemberResponse.From(member);
     }

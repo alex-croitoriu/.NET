@@ -11,9 +11,10 @@ public sealed class ConfirmSaleHandlerTests
 {
     private readonly FakeListingRepository _listings = new();
     private readonly FakeClock _clock = new(Build.Now);
+    private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly ConfirmSaleHandler _handler;
 
-    public ConfirmSaleHandlerTests() => _handler = new ConfirmSaleHandler(_listings, _clock);
+    public ConfirmSaleHandlerTests() => _handler = new ConfirmSaleHandler(_listings, _unitOfWork, _clock);
 
     [Fact]
     public async Task Given_ReservedListing_When_SellerConfirmsSale_Then_ReturnsSoldListing()
@@ -38,6 +39,7 @@ public sealed class ConfirmSaleHandlerTests
         var stored = _listings.Stored.Should().ContainSingle().Subject;
         stored.Status.Should().Be(ListingStatus.Sold);
         stored.Reservations.Single().Status.Should().Be(ReservationStatus.Confirmed);
+        _unitOfWork.SaveCount.Should().Be(1);
     }
 
     [Fact]
@@ -91,28 +93,16 @@ public sealed class ConfirmSaleHandlerTests
     }
 
     [Fact]
-    public async Task Given_ListingDeletedConcurrently_When_ConfirmingSale_Then_ReturnsNotFound()
-    {
-        var listing = Build.ReservedListing(TestIds.BuyerId);
-        _listings.Seed(listing);
-        _listings.UpdateSucceeds = false;
-
-        var result = await _handler.HandleAsync(new ConfirmSaleCommand(listing.Id, TestIds.SellerId), CancellationToken.None);
-
-        result.Error!.Type.Should().Be(ErrorType.NotFound);
-        result.Error.Message.Should().Be($"Listing {listing.Id} was not found.");
-    }
-
-    [Fact]
     public async Task Given_ConcurrentModification_When_ConfirmingSale_Then_ReturnsConflict()
     {
         var listing = Build.ReservedListing(TestIds.BuyerId);
         _listings.Seed(listing);
-        _listings.UpdateThrowsConcurrencyConflict = true;
+        _unitOfWork.Conflict = new ConcurrencyConflictException(
+            $"Listing {listing.Id} was changed by another request.");
 
         var result = await _handler.HandleAsync(new ConfirmSaleCommand(listing.Id, TestIds.SellerId), CancellationToken.None);
 
         result.Error!.Type.Should().Be(ErrorType.Conflict);
-        result.Error.Message.Should().Be($"Listing {listing.Id} was changed by another request. Reload it and try again.");
+        result.Error.Message.Should().Be($"Listing {listing.Id} was changed by another request.");
     }
 }

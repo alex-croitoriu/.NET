@@ -4,7 +4,7 @@ using CampusMarket.Features.Common;
 
 namespace CampusMarket.Features.Reservations.CancelReservation;
 
-public sealed class CancelReservationHandler(IListingRepository listings, TimeProvider clock)
+public sealed class CancelReservationHandler(IListingRepository listings, IUnitOfWork unitOfWork, TimeProvider clock)
     : ICommandHandler<CancelReservationCommand>
 {
     public async Task<Result> HandleAsync(CancelReservationCommand command, CancellationToken cancellationToken)
@@ -23,8 +23,7 @@ public sealed class CancelReservationHandler(IListingRepository listings, TimePr
 
         try
         {
-            if (!await listings.UpdateAsync(listing, cancellationToken))
-                return Error.NotFound($"Reservation {command.ReservationId} was not found.");
+            await unitOfWork.SaveChangesAsync(cancellationToken);
         }
         catch (ConcurrencyConflictException ex)
         {

@@ -11,9 +11,10 @@ public sealed class CancelReservationHandlerTests
 {
     private readonly FakeListingRepository _listings = new();
     private readonly FakeClock _clock = new(Build.Now);
+    private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly CancelReservationHandler _handler;
 
-    public CancelReservationHandlerTests() => _handler = new CancelReservationHandler(_listings, _clock);
+    public CancelReservationHandlerTests() => _handler = new CancelReservationHandler(_listings, _unitOfWork, _clock);
 
     [Fact]
     public async Task Given_ActiveReservation_When_BuyerCancels_Then_ReturnsSuccessAndListingIsActive()
@@ -28,6 +29,7 @@ public sealed class CancelReservationHandlerTests
         var stored = _listings.Stored.Should().ContainSingle().Subject;
         stored.Status.Should().Be(ListingStatus.Active);
         stored.Reservations.Single().Status.Should().Be(ReservationStatus.Cancelled);
+        _unitOfWork.SaveCount.Should().Be(1);
     }
 
     [Fact]
@@ -85,30 +87,17 @@ public sealed class CancelReservationHandlerTests
     }
 
     [Fact]
-    public async Task Given_ListingDeletedConcurrently_When_Cancelling_Then_ReturnsNotFound()
-    {
-        var listing = Build.ReservedListing(TestIds.BuyerId);
-        _listings.Seed(listing);
-        var reservationId = listing.Reservations.Single().Id;
-        _listings.UpdateSucceeds = false;
-
-        var result = await _handler.HandleAsync(new CancelReservationCommand(reservationId, TestIds.BuyerId), CancellationToken.None);
-
-        result.Error!.Type.Should().Be(ErrorType.NotFound);
-        result.Error.Message.Should().Be($"Reservation {reservationId} was not found.");
-    }
-
-    [Fact]
     public async Task Given_ConcurrentModification_When_Cancelling_Then_ReturnsConflict()
     {
         var listing = Build.ReservedListing(TestIds.BuyerId);
         _listings.Seed(listing);
         var reservationId = listing.Reservations.Single().Id;
-        _listings.UpdateThrowsConcurrencyConflict = true;
+        _unitOfWork.Conflict = new ConcurrencyConflictException(
+            $"Listing {listing.Id} was changed by another request.");
 
         var result = await _handler.HandleAsync(new CancelReservationCommand(reservationId, TestIds.BuyerId), CancellationToken.None);
 
         result.Error!.Type.Should().Be(ErrorType.Conflict);
-        result.Error.Message.Should().Be($"Listing {listing.Id} was changed by another request. Reload it and try again.");
+        result.Error.Message.Should().Be($"Listing {listing.Id} was changed by another request.");
     }
 }

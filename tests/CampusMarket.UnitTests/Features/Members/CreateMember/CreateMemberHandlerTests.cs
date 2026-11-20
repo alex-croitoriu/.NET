@@ -9,9 +9,10 @@ public sealed class CreateMemberHandlerTests
 {
     private readonly FakeMemberRepository _members = new();
     private readonly FakeClock _clock = new(Build.Now);
+    private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly CreateMemberHandler _handler;
 
-    public CreateMemberHandlerTests() => _handler = new CreateMemberHandler(_members, new FakePasswordHasher(), _clock);
+    public CreateMemberHandlerTests() => _handler = new CreateMemberHandler(_members, new FakePasswordHasher(), _unitOfWork, _clock);
 
     [Fact]
     public async Task Given_ValidData_When_CreatingMember_Then_ReturnsCreatedMember()
@@ -41,6 +42,7 @@ public sealed class CreateMemberHandlerTests
         stored.Id.Should().Be(result.Value.Id);
         stored.DisplayName.Should().Be("Ana Pop");
         stored.Email.Value.Should().Be("ana@campus.ro");
+        _unitOfWork.SaveCount.Should().Be(1);
     }
 
     [Fact]
@@ -79,20 +81,6 @@ public sealed class CreateMemberHandlerTests
 
         result.Error!.Type.Should().Be(ErrorType.Validation);
         result.Error.Message.Should().Be("DisplayName is required.");
-        _members.Stored.Should().BeEmpty();
-    }
-
-    [Fact]
-    public async Task Given_RepositoryRefusesAdd_When_CreatingMember_Then_ReturnsConflict()
-    {
-        _members.AddSucceeds = false;
-
-        var result = await _handler.HandleAsync(new CreateMemberCommand("Ana Pop", "ana@campus.ro", "campus-pass-123"),
-            CancellationToken.None);
-
-        result.Error!.Type.Should().Be(ErrorType.Conflict);
-        result.Error.Message.Should().MatchRegex(
-            "^A member with Id [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} already exists\\.$");
         _members.Stored.Should().BeEmpty();
     }
 

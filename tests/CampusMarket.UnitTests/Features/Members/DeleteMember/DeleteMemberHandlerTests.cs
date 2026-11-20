@@ -9,9 +9,10 @@ public sealed class DeleteMemberHandlerTests
 {
     private readonly FakeMemberRepository _members = new();
     private readonly FakeListingRepository _listings = new();
+    private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly DeleteMemberHandler _handler;
 
-    public DeleteMemberHandlerTests() => _handler = new DeleteMemberHandler(_members, _listings);
+    public DeleteMemberHandlerTests() => _handler = new DeleteMemberHandler(_members, _listings, _unitOfWork);
 
     [Fact]
     public async Task Given_MemberWithoutListings_When_Deleting_Then_ReturnsSuccessAndMemberIsRemoved()
@@ -24,6 +25,7 @@ public sealed class DeleteMemberHandlerTests
 
         result.IsSuccess.Should().BeTrue();
         _members.Stored.Should().BeEmpty();
+        _unitOfWork.SaveCount.Should().Be(1);
     }
 
     [Fact]
@@ -55,7 +57,7 @@ public sealed class DeleteMemberHandlerTests
         result.Error!.Type.Should().Be(ErrorType.Forbidden);
         result.Error.Message.Should().Be("You can only delete your own account.");
         _members.Stored.Should().ContainSingle().Which.Should().BeSameAs(member);
-        _members.WriteCount.Should().Be(0);
+        _unitOfWork.SaveCount.Should().Be(0);
     }
 
     [Fact]
@@ -70,15 +72,16 @@ public sealed class DeleteMemberHandlerTests
     }
 
     [Fact]
-    public async Task Given_MemberDeletedConcurrently_When_Deleting_Then_ReturnsNotFound()
+    public async Task Given_ConcurrentModification_When_Deleting_Then_ReturnsConflict()
     {
         var member = Build.NewMember();
         _members.Seed(member);
-        _members.DeleteSucceeds = false;
+        _unitOfWork.Conflict = new ConcurrencyConflictException(
+            $"Member {member.Id} was changed by another request.");
 
         var result = await _handler.HandleAsync(new DeleteMemberCommand(member.Id, member.Id), CancellationToken.None);
 
-        result.Error!.Type.Should().Be(ErrorType.NotFound);
-        result.Error.Message.Should().Be($"Member {member.Id} was not found.");
+        result.Error!.Type.Should().Be(ErrorType.Conflict);
+        result.Error.Message.Should().Be($"Member {member.Id} was changed by another request.");
     }
 }

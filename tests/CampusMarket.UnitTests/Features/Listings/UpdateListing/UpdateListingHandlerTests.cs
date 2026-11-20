@@ -9,9 +9,10 @@ namespace CampusMarket.UnitTests.Features.Listings.UpdateListing;
 public sealed class UpdateListingHandlerTests
 {
     private readonly FakeListingRepository _listings = new();
+    private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly UpdateListingHandler _handler;
 
-    public UpdateListingHandlerTests() => _handler = new UpdateListingHandler(_listings);
+    public UpdateListingHandlerTests() => _handler = new UpdateListingHandler(_listings, _unitOfWork);
 
     private static UpdateListingCommand Command(Guid id, string? title = " Linear Algebra ", string? currency = "eur", Guid? callerId = null) =>
         new(id, callerId ?? TestIds.SellerId, title, "Some notes", ListingCategory.ProblemSet, ItemCondition.Worn, 45.5m, currency);
@@ -42,6 +43,7 @@ public sealed class UpdateListingHandlerTests
         stored.Title.Should().Be("Linear Algebra");
         stored.AskingPrice.Should().Be(Money.Create(45.5m, "EUR").Value);
         stored.Version.Should().Be(2);
+        _unitOfWork.SaveCount.Should().Be(1);
     }
 
     [Fact]
@@ -110,19 +112,6 @@ public sealed class UpdateListingHandlerTests
     }
 
     [Fact]
-    public async Task Given_ListingDeletedConcurrently_When_Updating_Then_ReturnsNotFound()
-    {
-        var listing = Build.DraftListing();
-        _listings.Seed(listing);
-        _listings.UpdateSucceeds = false;
-
-        var result = await _handler.HandleAsync(Command(listing.Id), CancellationToken.None);
-
-        result.Error!.Type.Should().Be(ErrorType.NotFound);
-        result.Error.Message.Should().Be($"Listing {listing.Id} was not found.");
-    }
-
-    [Fact]
     public async Task Given_CallerIsNotSeller_When_Updating_Then_ReturnsForbiddenAndListingIsUnchanged()
     {
         var listing = Build.DraftListing();
@@ -141,11 +130,12 @@ public sealed class UpdateListingHandlerTests
     {
         var listing = Build.DraftListing();
         _listings.Seed(listing);
-        _listings.UpdateThrowsConcurrencyConflict = true;
+        _unitOfWork.Conflict = new ConcurrencyConflictException(
+            $"Listing {listing.Id} was changed by another request.");
 
         var result = await _handler.HandleAsync(Command(listing.Id), CancellationToken.None);
 
         result.Error!.Type.Should().Be(ErrorType.Conflict);
-        result.Error.Message.Should().Be($"Listing {listing.Id} was changed by another request. Reload it and try again.");
+        result.Error.Message.Should().Be($"Listing {listing.Id} was changed by another request.");
     }
 }

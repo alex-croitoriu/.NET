@@ -8,6 +8,7 @@ namespace CampusMarket.Features.Listings.CreateListing;
 public sealed class CreateListingHandler(
     IListingRepository listings,
     IMemberRepository members,
+    IUnitOfWork unitOfWork,
     TimeProvider clock) : ICommandHandler<CreateListingCommand, CreateListingResponse>
 {
     public async Task<Result<CreateListingResponse>> HandleAsync(
@@ -32,8 +33,8 @@ public sealed class CreateListingHandler(
         if (listing.IsFailure)
             return listing.Error;
 
-        if (!await listings.AddAsync(listing.Value, cancellationToken))
-            return Error.Conflict($"A listing with Id {listing.Value.Id} already exists.");
+        listings.Add(listing.Value);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return CreateListingResponse.From(listing.Value);
     }

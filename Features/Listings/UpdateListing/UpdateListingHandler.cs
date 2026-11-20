@@ -4,7 +4,7 @@ using CampusMarket.Features.Common;
 
 namespace CampusMarket.Features.Listings.UpdateListing;
 
-public sealed class UpdateListingHandler(IListingRepository listings)
+public sealed class UpdateListingHandler(IListingRepository listings, IUnitOfWork unitOfWork)
     : ICommandHandler<UpdateListingCommand, UpdateListingResponse>
 {
     public async Task<Result<UpdateListingResponse>> HandleAsync(
@@ -33,8 +33,7 @@ public sealed class UpdateListingHandler(IListingRepository listings)
 
         try
         {
-            if (!await listings.UpdateAsync(listing, cancellationToken))
-                return Error.NotFound($"Listing {command.Id} was not found.");
+            await unitOfWork.SaveChangesAsync(cancellationToken);
         }
         catch (ConcurrencyConflictException ex)
         {

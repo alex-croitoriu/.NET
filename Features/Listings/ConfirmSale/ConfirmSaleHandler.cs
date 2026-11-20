@@ -6,6 +6,7 @@ namespace CampusMarket.Features.Listings.ConfirmSale;
 
 public sealed class ConfirmSaleHandler(
     IListingRepository listings,
+    IUnitOfWork unitOfWork,
     TimeProvider clock) : ICommandHandler<ConfirmSaleCommand, ConfirmSaleResponse>
 {
     public async Task<Result<ConfirmSaleResponse>> HandleAsync(
@@ -25,8 +26,7 @@ public sealed class ConfirmSaleHandler(
 
         try
         {
-            if (!await listings.UpdateAsync(listing, cancellationToken))
-                return Error.NotFound($"Listing {command.ListingId} was not found.");
+            await unitOfWork.SaveChangesAsync(cancellationToken);
         }
         catch (ConcurrencyConflictException ex)
         {

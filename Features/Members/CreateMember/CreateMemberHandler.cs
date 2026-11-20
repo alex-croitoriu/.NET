@@ -4,7 +4,11 @@ using CampusMarket.Features.Common;
 
 namespace CampusMarket.Features.Members.CreateMember;
 
-public sealed class CreateMemberHandler(IMemberRepository members, IPasswordHasher passwords, TimeProvider clock)
+public sealed class CreateMemberHandler(
+    IMemberRepository members,
+    IPasswordHasher passwords,
+    IUnitOfWork unitOfWork,
+    TimeProvider clock)
     : ICommandHandler<CreateMemberCommand, CreateMemberResponse>
 {
     public async Task<Result<CreateMemberResponse>> HandleAsync(
@@ -27,8 +31,8 @@ public sealed class CreateMemberHandler(IMemberRepository members, IPasswordHash
         if (member.IsFailure)
             return member.Error;
 
-        if (!await members.AddAsync(member.Value, cancellationToken))
-            return Error.Conflict($"A member with Id {member.Value.Id} already exists.");
+        members.Add(member.Value);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return CreateMemberResponse.From(member.Value);
     }

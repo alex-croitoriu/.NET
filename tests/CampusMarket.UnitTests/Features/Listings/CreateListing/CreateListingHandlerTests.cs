@@ -12,13 +12,14 @@ public sealed class CreateListingHandlerTests
     private readonly FakeListingRepository _listings = new();
     private readonly FakeMemberRepository _members = new();
     private readonly FakeClock _clock = new(Build.Now);
+    private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly CreateListingHandler _handler;
     private readonly Member _seller = Build.NewMember();
 
     public CreateListingHandlerTests()
     {
         _members.Seed(_seller);
-        _handler = new CreateListingHandler(_listings, _members, _clock);
+        _handler = new CreateListingHandler(_listings, _members, _unitOfWork, _clock);
     }
 
     private CreateListingCommand Command(string? title = "  Calculus I ", string? currency = "eur", decimal price = 99.999m) =>
@@ -59,6 +60,7 @@ public sealed class CreateListingHandlerTests
         stored.SellerId.Should().Be(_seller.Id);
         stored.Title.Should().Be("Calculus I");
         stored.Status.Should().Be(ListingStatus.Draft);
+        _unitOfWork.SaveCount.Should().Be(1);
     }
 
     [Fact]
@@ -131,19 +133,6 @@ public sealed class CreateListingHandlerTests
 
         result.Error!.Type.Should().Be(ErrorType.Validation);
         result.Error.Message.Should().Be($"Seller {sellerId} does not exist.");
-        _listings.Stored.Should().BeEmpty();
-    }
-
-    [Fact]
-    public async Task Given_RepositoryRefusesAdd_When_CreatingListing_Then_ReturnsConflict()
-    {
-        _listings.AddSucceeds = false;
-
-        var result = await _handler.HandleAsync(Command(), CancellationToken.None);
-
-        result.Error!.Type.Should().Be(ErrorType.Conflict);
-        result.Error.Message.Should().MatchRegex(
-            "^A listing with Id [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} already exists\\.$");
         _listings.Stored.Should().BeEmpty();
     }
 }

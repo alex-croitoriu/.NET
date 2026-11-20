@@ -14,12 +14,13 @@ public sealed class ReserveListingHandlerTests
     private readonly FakeListingRepository _listings = new();
     private readonly FakeMemberRepository _members = new();
     private readonly FakeClock _clock = new(Build.Now);
+    private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly ReserveListingHandler _handler;
 
     public ReserveListingHandlerTests()
     {
         _members.Seed(Build.NewMember(id: TestIds.BuyerId));
-        _handler = new ReserveListingHandler(_listings, _members, _clock);
+        _handler = new ReserveListingHandler(_listings, _members, _unitOfWork, _clock);
     }
 
     [Fact]
@@ -46,6 +47,7 @@ public sealed class ReserveListingHandlerTests
         var stored = _listings.Stored.Should().ContainSingle().Subject;
         stored.Status.Should().Be(ListingStatus.Reserved);
         stored.Reservations.Should().ContainSingle().Which.BuyerId.Should().Be(TestIds.BuyerId);
+        _unitOfWork.SaveCount.Should().Be(1);
     }
 
     [Fact]
@@ -137,28 +139,16 @@ public sealed class ReserveListingHandlerTests
     }
 
     [Fact]
-    public async Task Given_ListingDeletedConcurrently_When_Reserving_Then_ReturnsNotFound()
-    {
-        var listing = Build.ActiveListing();
-        _listings.Seed(listing);
-        _listings.UpdateSucceeds = false;
-
-        var result = await _handler.HandleAsync(new ReserveListingCommand(listing.Id, TestIds.BuyerId), CancellationToken.None);
-
-        result.Error!.Type.Should().Be(ErrorType.NotFound);
-        result.Error.Message.Should().Be($"Listing {listing.Id} was not found.");
-    }
-
-    [Fact]
     public async Task Given_ConcurrentModification_When_Reserving_Then_ReturnsConflict()
     {
         var listing = Build.ActiveListing();
         _listings.Seed(listing);
-        _listings.UpdateThrowsConcurrencyConflict = true;
+        _unitOfWork.Conflict = new ConcurrencyConflictException(
+            $"Listing {listing.Id} was changed by another request.");
 
         var result = await _handler.HandleAsync(new ReserveListingCommand(listing.Id, TestIds.BuyerId), CancellationToken.None);
 
         result.Error!.Type.Should().Be(ErrorType.Conflict);
-        result.Error.Message.Should().Be($"Listing {listing.Id} was changed by another request. Reload it and try again.");
+        result.Error.Message.Should().Be($"Listing {listing.Id} was changed by another request.");
     }
 }

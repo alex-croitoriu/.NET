@@ -8,6 +8,7 @@ namespace CampusMarket.Features.Listings.ReserveListing;
 public sealed class ReserveListingHandler(
     IListingRepository listings,
     IMemberRepository members,
+    IUnitOfWork unitOfWork,
     TimeProvider clock) : ICommandHandler<ReserveListingCommand, ReserveListingResponse>
 {
     public async Task<Result<ReserveListingResponse>> HandleAsync(
@@ -33,8 +34,7 @@ public sealed class ReserveListingHandler(
 
         try
         {
-            if (!await listings.UpdateAsync(listing, cancellationToken))
-                return Error.NotFound($"Listing {command.ListingId} was not found.");
+            await unitOfWork.SaveChangesAsync(cancellationToken);
         }
         catch (ConcurrencyConflictException ex)
         {

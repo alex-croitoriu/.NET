@@ -17,6 +17,6 @@ public sealed class ReservationConfiguration : IEntityTypeConfiguration<Reservat
         builder.Property(r => r.BuyerId).IsRequired();
         builder.Property(r => r.CreatedAt).IsRequired();
         builder.Property(r => r.ExpiresAt).IsRequired();
-        builder.Property(r => r.Status).HasConversion<string>();
+        builder.Property(r => r.Status).HasConversion<string>().HasMaxLength(20);
     }
 }

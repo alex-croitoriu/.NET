@@ -78,8 +78,9 @@ public sealed class MemberTests
     {
         var member = Build.NewMember();
 
-        member.Update("  Ana Ionescu ", Email.Create("ana.ionescu@campus.ro").Value);
+        var result = member.Update("  Ana Ionescu ", Email.Create("ana.ionescu@campus.ro").Value);
 
+        result.IsSuccess.Should().BeTrue();
         member.DisplayName.Should().Be("Ana Ionescu");
         member.Email.Value.Should().Be("ana.ionescu@campus.ro");
     }

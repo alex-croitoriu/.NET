@@ -15,7 +15,7 @@ public sealed record Email
         var text = value?.Trim() ?? string.Empty;
 
         if (text.Length == 0)
-            return Error.Validation("Email is required.");
+            return MemberErrors.EmailRequired;
         if (text.Length > MaxLength)
             return Error.Validation($"Email must be at most {MaxLength} characters.");
 

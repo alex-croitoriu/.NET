@@ -161,9 +161,10 @@ public sealed class ListingTests
     {
         var listing = Build.DraftListing();
 
-        listing.Update(" Linear Algebra ", "Some notes", ListingCategory.ProblemSet, ItemCondition.Worn,
+        var result = listing.Update(" Linear Algebra ", "Some notes", ListingCategory.ProblemSet, ItemCondition.Worn,
             Money.Create(45.5m, "EUR").Value);
 
+        result.IsSuccess.Should().BeTrue();
         listing.Title.Should().Be("Linear Algebra");
         listing.Description.Should().Be("Some notes");
         listing.Category.Should().Be(ListingCategory.ProblemSet);
@@ -178,8 +179,9 @@ public sealed class ListingTests
     {
         var listing = Build.ActiveListing();
 
-        listing.Update("Linear Algebra", null, ListingCategory.Textbook, ItemCondition.Good, Money.Create(80m).Value);
+        var result = listing.Update("Linear Algebra", null, ListingCategory.Textbook, ItemCondition.Good, Money.Create(80m).Value);
 
+        result.IsSuccess.Should().BeTrue();
         listing.Title.Should().Be("Linear Algebra");
         listing.Status.Should().Be(ListingStatus.Active);
         listing.Version.Should().Be(3);
@@ -250,8 +252,9 @@ public sealed class ListingTests
     {
         var listing = Build.DraftListing();
 
-        listing.Publish();
+        var result = listing.Publish();
 
+        result.IsSuccess.Should().BeTrue();
         listing.Status.Should().Be(ListingStatus.Active);
         listing.Version.Should().Be(2);
     }
@@ -347,8 +350,9 @@ public sealed class ListingTests
     {
         var listing = Build.ActiveListing();
 
-        listing.Reserve(TestIds.BuyerId, 2, Build.Now);
+        var result = listing.Reserve(TestIds.BuyerId, 2, Build.Now);
 
+        result.IsSuccess.Should().BeTrue();
         listing.Status.Should().Be(ListingStatus.Reserved);
     }
 
@@ -382,8 +386,9 @@ public sealed class ListingTests
         var listing = Build.ReservedListing(TestIds.BuyerId, Build.Now);
         var previous = listing.Reservations.Single();
 
-        listing.Reserve(TestIds.OtherBuyerId, 0, ReservationExpiresAt);
+        var result = listing.Reserve(TestIds.OtherBuyerId, 0, ReservationExpiresAt);
 
+        result.IsSuccess.Should().BeTrue();
         previous.Status.Should().Be(ReservationStatus.Expired);
     }
 
@@ -407,8 +412,9 @@ public sealed class ListingTests
         var listing = Build.ReservedListing(TestIds.BuyerId, Build.Now);
         var reservation = listing.Reservations.Single();
 
-        listing.CancelReservation(reservation.Id, Build.Now + JustUnder48Hours);
+        var result = listing.CancelReservation(reservation.Id, Build.Now + JustUnder48Hours);
 
+        result.IsSuccess.Should().BeTrue();
         listing.Status.Should().Be(ListingStatus.Active);
         listing.Version.Should().Be(4);
         reservation.Status.Should().Be(ReservationStatus.Cancelled);
@@ -460,8 +466,9 @@ public sealed class ListingTests
         var listing = Build.ReservedListing(TestIds.BuyerId, Build.Now, sellerId);
         var reservation = listing.Reservations.Single();
 
-        listing.ConfirmSale(sellerId, Build.Now + JustUnder48Hours);
+        var result = listing.ConfirmSale(sellerId, Build.Now + JustUnder48Hours);
 
+        result.IsSuccess.Should().BeTrue();
         listing.Status.Should().Be(ListingStatus.Sold);
         listing.Version.Should().Be(4);
         reservation.Status.Should().Be(ReservationStatus.Confirmed);

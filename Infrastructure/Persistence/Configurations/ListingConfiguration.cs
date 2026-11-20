@@ -1,4 +1,3 @@
-using System.Globalization;
 using CampusMarket.Domain.Listings;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -22,16 +21,15 @@ public sealed class ListingConfiguration : IEntityTypeConfiguration<Listing>
             .IsRequired()
             .HasMaxLength(Listing.MaxDescriptionLength);
 
-        builder.Property(l => l.Category).HasConversion<string>();
-        builder.Property(l => l.Condition).HasConversion<string>();
-        builder.Property(l => l.Status).HasConversion<string>();
+        builder.Property(l => l.Category).HasConversion<string>().HasMaxLength(20);
+        builder.Property(l => l.Condition).HasConversion<string>().HasMaxLength(20);
+        builder.Property(l => l.Status).HasConversion<string>().HasMaxLength(20);
 
-        // Stored as a single "amount|currency" text column.
-        builder.Property(l => l.AskingPrice)
-            .IsRequired()
-            .HasConversion(
-                m => m.Amount.ToString(CultureInfo.InvariantCulture) + "|" + m.Currency,
-                v => ParseMoney(v));
+        builder.ComplexProperty(l => l.AskingPrice, price =>
+        {
+            price.Property(m => m.Amount).HasConversion<double>();
+            price.Property(m => m.Currency).IsRequired().HasMaxLength(3);
+        });
 
         builder.Property(l => l.Version).IsConcurrencyToken();
 
@@ -46,14 +44,5 @@ public sealed class ListingConfiguration : IEntityTypeConfiguration<Listing>
             .HasField("_reservations")
             .UsePropertyAccessMode(PropertyAccessMode.Field)
             .AutoInclude();
-    }
-
-    // A separate method because spans (AsSpan) are not allowed inside the converter's expression tree.
-    // A stored value that is not a valid Money is a technical failure, so .Value throwing is intended.
-    private static Money ParseMoney(string value)
-    {
-        var separator = value.IndexOf('|');
-        var amount = decimal.Parse(value.AsSpan(0, separator), CultureInfo.InvariantCulture);
-        return Money.Create(amount, value[(separator + 1)..]).Value;
     }
 }

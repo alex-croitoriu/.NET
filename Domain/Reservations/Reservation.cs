@@ -13,10 +13,8 @@ public sealed class Reservation
     public DateTimeOffset ExpiresAt { get; private init; }
     public ReservationStatus Status { get; private set; }
 
-    // Used by EF Core when loading a reservation. Code creates reservations only through Listing.Reserve.
     private Reservation() { }
 
-    // Only called by Listing.Reserve, which has already validated buyerId; listingId is the listing's own Id.
     internal static Reservation Create(Guid listingId, Guid buyerId, DateTimeOffset createdAt) =>
         new()
         {
@@ -37,7 +35,7 @@ public sealed class Reservation
     private Result Transition(ReservationStatus next)
     {
         if (Status != ReservationStatus.Active)
-            return Error.Conflict($"A {Status} reservation cannot become {next}.");
+            return ReservationErrors.InvalidTransition(Status, next);
 
         Status = next;
         return Result.Success();

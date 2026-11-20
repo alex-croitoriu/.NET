@@ -31,6 +31,12 @@ public sealed class FakeMemberRepository : IMemberRepository
     public Task<Member?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
         Task.FromResult(_items.GetValueOrDefault(id));
 
+    public Task<Member?> GetByIdReadOnlyAsync(Guid id, CancellationToken cancellationToken = default) =>
+        Task.FromResult(_items.GetValueOrDefault(id));
+
+    public Task<bool> ExistsAsync(Guid id, CancellationToken cancellationToken = default) =>
+        Task.FromResult(_items.ContainsKey(id));
+
     public Task<Member?> GetByEmailAsync(Email email, CancellationToken cancellationToken = default) =>
         Task.FromResult(_items.Values.FirstOrDefault(m => m.Email == email));
 

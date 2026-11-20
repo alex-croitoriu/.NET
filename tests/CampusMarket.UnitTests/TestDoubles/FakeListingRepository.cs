@@ -31,6 +31,9 @@ public sealed class FakeListingRepository : IListingRepository
     public Task<Listing?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
         Task.FromResult(_items.GetValueOrDefault(id));
 
+    public Task<Listing?> GetByIdReadOnlyAsync(Guid id, CancellationToken cancellationToken = default) =>
+        Task.FromResult(_items.GetValueOrDefault(id));
+
     public Task<IReadOnlyList<Listing>> GetAllAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<Listing>>(_items.Values.ToList());
 

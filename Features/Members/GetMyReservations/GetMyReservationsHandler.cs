@@ -18,7 +18,7 @@ public sealed class GetMyReservationsHandler(
         if (query.CallerId != query.MemberId)
             return Error.Forbidden("You can only view your own reservations.");
 
-        if (await members.GetByIdAsync(query.MemberId, cancellationToken) is null)
+        if (!await members.ExistsAsync(query.MemberId, cancellationToken))
             return Error.NotFound($"Member {query.MemberId} was not found.");
 
         var now = clock.GetUtcNow();

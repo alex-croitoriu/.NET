@@ -11,7 +11,7 @@ public sealed class GetCurrentMemberHandler(IMemberRepository members)
         GetCurrentMemberQuery query,
         CancellationToken cancellationToken)
     {
-        var member = await members.GetByIdAsync(query.MemberId, cancellationToken);
+        var member = await members.GetByIdReadOnlyAsync(query.MemberId, cancellationToken);
         if (member is null)
             return Error.NotFound($"Member {query.MemberId} was not found.");
 

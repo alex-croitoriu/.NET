@@ -7,7 +7,11 @@ public interface IListingRepository
 
     void Remove(Listing listing);
 
+    // Tracked: for command handlers that change the listing and save it.
     Task<Listing?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
+
+    // Not tracked: for query handlers that only read.
+    Task<Listing?> GetByIdReadOnlyAsync(Guid id, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<Listing>> GetAllAsync(CancellationToken cancellationToken = default);
 

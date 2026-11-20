@@ -11,7 +11,7 @@ public sealed class GetListingByIdHandler(IListingRepository listings)
         GetListingByIdQuery query,
         CancellationToken cancellationToken)
     {
-        var listing = await listings.GetByIdAsync(query.Id, cancellationToken);
+        var listing = await listings.GetByIdReadOnlyAsync(query.Id, cancellationToken);
         if (listing is null)
             return Error.NotFound($"Listing {query.Id} was not found.");
 

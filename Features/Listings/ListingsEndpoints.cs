@@ -1,5 +1,4 @@
 using Asp.Versioning.Builder;
-using CampusMarket.Features.Common;
 using CampusMarket.Features.Listings.ConfirmSale;
 using CampusMarket.Features.Listings.CreateListing;
 using CampusMarket.Features.Listings.DeleteListing;
@@ -13,19 +12,6 @@ namespace CampusMarket.Features.Listings;
 
 public static class ListingsEndpoints
 {
-    public static IServiceCollection AddListingsHandlers(this IServiceCollection services)
-    {
-        services.AddScoped<ICommandHandler<CreateListingCommand, CreateListingResponse>, CreateListingHandler>();
-        services.AddScoped<ICommandHandler<UpdateListingCommand, UpdateListingResponse>, UpdateListingHandler>();
-        services.AddScoped<ICommandHandler<PublishListingCommand, PublishListingResponse>, PublishListingHandler>();
-        services.AddScoped<ICommandHandler<DeleteListingCommand>, DeleteListingHandler>();
-        services.AddScoped<ICommandHandler<ReserveListingCommand, ReserveListingResponse>, ReserveListingHandler>();
-        services.AddScoped<ICommandHandler<ConfirmSaleCommand, ConfirmSaleResponse>, ConfirmSaleHandler>();
-        services.AddScoped<IQueryHandler<GetListingByIdQuery, GetListingByIdResponse>, GetListingByIdHandler>();
-        services.AddScoped<IQueryHandler<GetListingsQuery, GetListingsResponse>, GetListingsHandler>();
-        return services;
-    }
-
     public static IEndpointRouteBuilder MapListingsEndpoints(this IEndpointRouteBuilder app, ApiVersionSet versionSet)
     {
         var group = app.MapGroup("/api/v{version:apiVersion}/listings")

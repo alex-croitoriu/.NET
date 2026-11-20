@@ -1,10 +1,13 @@
 using System.Text.Json.Serialization;
 using Asp.Versioning;
+using CampusMarket.Domain.Members;
 using CampusMarket.Features.Auth;
+using CampusMarket.Features.Common;
 using CampusMarket.Features.Listings;
 using CampusMarket.Features.Members;
 using CampusMarket.Infrastructure.Authentication;
 using CampusMarket.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 using CampusMarket.Features.Reservations;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -25,17 +28,23 @@ builder.Services.AddPersistence(builder.Configuration.GetConnectionString("Defau
 
 builder.Services.AddJwtAuthentication(builder.Configuration);
 
-builder.Services.AddAuthHandlers();
-builder.Services.AddMembersHandlers();
-builder.Services.AddListingsHandlers();
-builder.Services.AddReservationsHandlers();
+builder.Services.AddHandlers();
 
 var app = builder.Build();
 
-using (var scope = app.Services.CreateScope())
+await using (var scope = app.Services.CreateAsyncScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<CampusMarketDbContext>();
-    db.Database.EnsureCreated();
+    if (db.Database.GetMigrations().Any())
+        await db.Database.MigrateAsync();
+    else
+        await db.Database.EnsureCreatedAsync();
+
+    if (app.Environment.IsDevelopment())
+        await DevelopmentSeeder.SeedAsync(
+            db,
+            scope.ServiceProvider.GetRequiredService<IPasswordHasher>(),
+            scope.ServiceProvider.GetRequiredService<TimeProvider>());
 }
 
 app.UseAuthentication();

@@ -1,9 +1,6 @@
-using System.Diagnostics;
-using CampusMarket.Domain.Common;
 using CampusMarket.Domain.Listings;
 using CampusMarket.Features.Common;
 using Microsoft.AspNetCore.Http.HttpResults;
-using Microsoft.AspNetCore.Mvc;
 
 namespace CampusMarket.Features.Listings.GetListings;
 
@@ -11,7 +8,7 @@ public static class GetListingsEndpoint
 {
     public static void Map(RouteGroupBuilder group) => group.MapGet("/", Handle).AllowAnonymous();
 
-    private static async Task<Results<Ok<GetListingsResponse>, BadRequest<ProblemDetails>>> Handle(
+    private static async Task<Results<Ok<GetListingsResponse>, ProblemHttpResult>> Handle(
         IQueryHandler<GetListingsQuery, GetListingsResponse> handler,
         ListingCategory? category,
         decimal? minPrice,
@@ -23,13 +20,9 @@ public static class GetListingsEndpoint
         var result = await handler.HandleAsync(
             new GetListingsQuery(category, minPrice, maxPrice, page, pageSize), cancellationToken);
 
-        if (result.IsSuccess)
-            return TypedResults.Ok(result.Value);
+        if (result.IsFailure)
+            return result.Error.ToProblem();
 
-        return result.Error.Type switch
-        {
-            ErrorType.Validation => ApiProblems.Invalid(result.Error.Message),
-            _ => throw new UnreachableException($"GetListings cannot return {result.Error.Type}.")
-        };
+        return TypedResults.Ok(result.Value);
     }
 }

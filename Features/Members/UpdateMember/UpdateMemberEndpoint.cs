@@ -1,8 +1,5 @@
-using System.Diagnostics;
-using CampusMarket.Domain.Common;
 using CampusMarket.Features.Common;
 using Microsoft.AspNetCore.Http.HttpResults;
-using Microsoft.AspNetCore.Mvc;
 
 namespace CampusMarket.Features.Members.UpdateMember;
 
@@ -10,7 +7,7 @@ public static class UpdateMemberEndpoint
 {
     public static void Map(RouteGroupBuilder group) => group.MapPut("/{id}", Handle);
 
-    private static async Task<Results<Ok<UpdateMemberResponse>, BadRequest<ProblemDetails>, ProblemHttpResult, NotFound<ProblemDetails>, Conflict<ProblemDetails>>> Handle(
+    private static async Task<Results<Ok<UpdateMemberResponse>, ProblemHttpResult>> Handle(
         Guid id,
         UpdateMemberRequest request,
         ICurrentUser currentUser,
@@ -20,16 +17,9 @@ public static class UpdateMemberEndpoint
         var result = await handler.HandleAsync(
             new UpdateMemberCommand(id, currentUser.MemberId, request.DisplayName, request.Email), cancellationToken);
 
-        if (result.IsSuccess)
-            return TypedResults.Ok(result.Value);
+        if (result.IsFailure)
+            return result.Error.ToProblem();
 
-        return result.Error.Type switch
-        {
-            ErrorType.Validation => ApiProblems.Invalid(result.Error.Message),
-            ErrorType.Forbidden => ApiProblems.Forbidden(result.Error.Message),
-            ErrorType.NotFound => ApiProblems.NotFound(result.Error.Message),
-            ErrorType.Conflict => ApiProblems.Conflict(result.Error.Message),
-            _ => throw new UnreachableException($"UpdateMember cannot return {result.Error.Type}.")
-        };
+        return TypedResults.Ok(result.Value);
     }
 }

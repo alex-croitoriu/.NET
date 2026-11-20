@@ -1,8 +1,5 @@
-﻿using System.Diagnostics;
-using CampusMarket.Domain.Common;
-using CampusMarket.Features.Common;
+﻿using CampusMarket.Features.Common;
 using Microsoft.AspNetCore.Http.HttpResults;
-using Microsoft.AspNetCore.Mvc;
 
 namespace CampusMarket.Features.Listings.CreateListing;
 
@@ -10,7 +7,7 @@ public static class CreateListingEndpoint
 {
     public static void Map(RouteGroupBuilder group) => group.MapPost("/", Handle);
 
-    private static async Task<Results<Created<CreateListingResponse>, BadRequest<ProblemDetails>, Conflict<ProblemDetails>>> Handle(
+    private static async Task<Results<Created<CreateListingResponse>, ProblemHttpResult>> Handle(
         CreateListingRequest request,
         ICurrentUser currentUser,
         ICommandHandler<CreateListingCommand, CreateListingResponse> handler,
@@ -20,14 +17,9 @@ public static class CreateListingEndpoint
             currentUser.MemberId, request.Title, request.Description,
             request.Category, request.Condition, request.Price, request.Currency), cancellationToken);
 
-        if (result.IsSuccess)
-            return TypedResults.Created($"/api/v1/listings/{result.Value.Id}", result.Value);
+        if (result.IsFailure)
+            return result.Error.ToProblem();
 
-        return result.Error.Type switch
-        {
-            ErrorType.Validation => ApiProblems.Invalid(result.Error.Message),
-            ErrorType.Conflict => ApiProblems.Conflict(result.Error.Message),
-            _ => throw new UnreachableException($"CreateListing cannot return {result.Error.Type}.")
-        };
+        return TypedResults.Created($"/api/v1/listings/{result.Value.Id}", result.Value);
     }
 }

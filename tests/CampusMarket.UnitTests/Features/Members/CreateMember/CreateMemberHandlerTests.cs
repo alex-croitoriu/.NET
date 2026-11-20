@@ -119,4 +119,16 @@ public sealed class CreateMemberHandlerTests
         result.Error.Message.Should().Be("A member with email ana@campus.ro already exists.");
         _members.Stored.Should().ContainSingle().Which.Should().BeSameAs(existing);
     }
+
+    [Fact]
+    public async Task Given_EmailRegisteredByConcurrentSignUp_When_CreatingMember_Then_ReturnsConflict()
+    {
+        _unitOfWork.Conflict = new UniqueConstraintException("A row with the same unique value already exists.");
+        var command = new CreateMemberCommand("Ana Pop", "ana@campus.ro", "campus-pass-123");
+
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
+
+        result.Error!.Type.Should().Be(ErrorType.Conflict);
+        result.Error.Message.Should().Be("A member with email ana@campus.ro already exists.");
+    }
 }

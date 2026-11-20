@@ -20,7 +20,7 @@ public sealed class CreateMemberHandler(
             return email.Error;
 
         if (await members.GetByEmailAsync(email.Value, cancellationToken) is not null)
-            return Error.Conflict($"A member with email {email.Value} already exists.");
+            return MemberErrors.EmailAlreadyUsed(email.Value);
 
         var password = Password.Create(command.Password);
         if (password.IsFailure)
@@ -32,7 +32,15 @@ public sealed class CreateMemberHandler(
             return member.Error;
 
         members.Add(member.Value);
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+        catch (UniqueConstraintException)
+        {
+            // Another request registered the same email between the check above and this save.
+            return MemberErrors.EmailAlreadyUsed(email.Value);
+        }
 
         return CreateMemberResponse.From(member.Value);
     }

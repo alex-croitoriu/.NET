@@ -144,4 +144,18 @@ public sealed class UpdateMemberHandlerTests
         result.Error!.Type.Should().Be(ErrorType.Conflict);
         result.Error.Message.Should().Be($"Member {member.Id} was changed by another request.");
     }
+
+    [Fact]
+    public async Task Given_EmailTakenByConcurrentUpdate_When_Updating_Then_ReturnsConflict()
+    {
+        var member = Build.NewMember();
+        _members.Seed(member);
+        _unitOfWork.Conflict = new UniqueConstraintException("A row with the same unique value already exists.");
+        var command = new UpdateMemberCommand(member.Id, member.Id, "Ana Pop", "ion@campus.ro");
+
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
+
+        result.Error!.Type.Should().Be(ErrorType.Conflict);
+        result.Error.Message.Should().Be("A member with email ion@campus.ro already exists.");
+    }
 }

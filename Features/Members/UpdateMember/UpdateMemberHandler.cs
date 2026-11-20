@@ -24,7 +24,7 @@ public sealed class UpdateMemberHandler(IMemberRepository members, IUnitOfWork u
 
         var owner = await members.GetByEmailAsync(email.Value, cancellationToken);
         if (owner is not null && owner.Id != member.Id)
-            return Error.Conflict($"A member with email {email.Value} already exists.");
+            return MemberErrors.EmailAlreadyUsed(email.Value);
 
         var update = member.Update(command.DisplayName, email.Value);
         if (update.IsFailure)
@@ -37,6 +37,11 @@ public sealed class UpdateMemberHandler(IMemberRepository members, IUnitOfWork u
         catch (ConcurrencyConflictException ex)
         {
             return Error.Conflict(ex.Message);
+        }
+        catch (UniqueConstraintException)
+        {
+            // Another member took this email between the check above and this save.
+            return MemberErrors.EmailAlreadyUsed(email.Value);
         }
 
         return UpdateMemberResponse.From(member);

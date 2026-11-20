@@ -1,6 +1,7 @@
 using CampusMarket.Domain.Common;
 using CampusMarket.Domain.Listings;
 using CampusMarket.Domain.Members;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusMarket.Infrastructure.Persistence;
@@ -8,12 +9,15 @@ namespace CampusMarket.Infrastructure.Persistence;
 public sealed class CampusMarketDbContext(DbContextOptions<CampusMarketDbContext> options)
     : DbContext(options), IUnitOfWork
 {
+    // SQLITE_CONSTRAINT_UNIQUE: a UNIQUE index rejected the row (a duplicate primary key has its own code).
+    private const int SqliteUniqueConstraintFailed = 2067;
+
     public DbSet<Listing> Listings => Set<Listing>();
 
     public DbSet<Member> Members => Set<Member>();
 
-    // Every save goes through here, so EF's concurrency exception never reaches Features/:
-    // it is translated into the domain's ConcurrencyConflictException.
+    // Every save goes through here, so EF and SQLite exceptions never reach Features/:
+    // they are translated into the domain's ConcurrencyConflictException and UniqueConstraintException.
     public override async Task<int> SaveChangesAsync(
         bool acceptAllChangesOnSuccess,
         CancellationToken cancellationToken = default)
@@ -29,6 +33,10 @@ public sealed class CampusMarketDbContext(DbContextOptions<CampusMarketDbContext
             var id = entry.Properties.Single(p => p.Metadata.IsPrimaryKey()).CurrentValue;
             throw new ConcurrencyConflictException(
                 $"{entry.Metadata.ClrType.Name} {id} was changed by another request.", ex);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is SqliteException { SqliteExtendedErrorCode: SqliteUniqueConstraintFailed })
+        {
+            throw new UniqueConstraintException("A row with the same unique value already exists.", ex);
         }
     }
 

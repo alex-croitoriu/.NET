@@ -7,6 +7,7 @@
     <RootNamespace>CampusMarket</RootNamespace>
     <UserSecretsId>campusmarket-api</UserSecretsId>
     <DefaultItemExcludes>$(DefaultItemExcludes);tests/**</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);web/**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>

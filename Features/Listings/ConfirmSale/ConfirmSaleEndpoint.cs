@@ -5,7 +5,7 @@ namespace CampusMarket.Features.Listings.ConfirmSale;
 
 public static class ConfirmSaleEndpoint
 {
-    public static void Map(RouteGroupBuilder group) => group.MapPost("/{id}/confirm-sale", Handle);
+    public static void Map(RouteGroupBuilder group) => group.MapPost("/{id:guid}/confirm-sale", Handle);
 
     private static async Task<Results<Ok<ConfirmSaleResponse>, ProblemHttpResult>> Handle(
         Guid id,

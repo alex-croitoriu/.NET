@@ -21,8 +21,10 @@
         "type": "text/javascript",
         "exec": [
           "// Every request routed to a supported version must advertise it (ReportApiVersions = true).",
-          "// A 401 from the auth middleware is the exception: the request is rejected before the versioned endpoint runs.",
-          "if (pm.request.url.getPath().startsWith(\"/api/v\" + pm.collectionVariables.get(\"apiVersion\") + \"/\") && pm.response.code !== 401) {",
+          "// Exceptions: requests rejected before the versioned endpoint runs, i.e. a 401 from the auth middleware",
+          "// and a bare 404 (empty body) for a route that matches no endpoint, such as an id that is not a GUID.",
+          "const rejectedBeforeEndpoint = pm.response.code === 401 || (pm.response.code === 404 && pm.response.text() === \"\");",
+          "if (pm.request.url.getPath().startsWith(\"/api/v\" + pm.collectionVariables.get(\"apiVersion\") + \"/\") && !rejectedBeforeEndpoint) {",
           "    pm.test(\"api-supported-versions header reports 1.0\", () => pm.expect(pm.response.headers.get(\"api-supported-versions\")).to.include(\"1.0\"));",
           "}"
         ]
@@ -1042,14 +1044,14 @@
           }
         },
         {
-          "name": "400 id is not a GUID",
+          "name": "404 id is not a GUID",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"400 Bad Request\", () => pm.response.to.have.status(400));"
+                  "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));"
                 ]
               }
             }
@@ -1859,14 +1861,14 @@
           }
         },
         {
-          "name": "400 id is not a GUID",
+          "name": "404 id is not a GUID",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"400 Bad Request\", () => pm.response.to.have.status(400));"
+                  "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));"
                 ]
               }
             }
@@ -1964,14 +1966,14 @@
           }
         },
         {
-          "name": "400 id is not a GUID",
+          "name": "404 id is not a GUID",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"400 Bad Request\", () => pm.response.to.have.status(400));"
+                  "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));"
                 ]
               }
             }
@@ -2517,14 +2519,14 @@
           }
         },
         {
-          "name": "400 id is not a GUID",
+          "name": "404 id is not a GUID",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"400 Bad Request\", () => pm.response.to.have.status(400));"
+                  "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));"
                 ]
               }
             }
@@ -2836,14 +2838,14 @@
           }
         },
         {
-          "name": "400 id is not a GUID",
+          "name": "404 id is not a GUID",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"400 Bad Request\", () => pm.response.to.have.status(400));"
+                  "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));"
                 ]
               }
             }
@@ -3130,14 +3132,14 @@
           }
         },
         {
-          "name": "400 id is not a GUID",
+          "name": "404 id is not a GUID",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"400 Bad Request\", () => pm.response.to.have.status(400));"
+                  "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));"
                 ]
               }
             }
@@ -3331,14 +3333,14 @@
           }
         },
         {
-          "name": "400 id is not a GUID",
+          "name": "404 id is not a GUID",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"400 Bad Request\", () => pm.response.to.have.status(400));"
+                  "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));"
                 ]
               }
             }
@@ -3811,14 +3813,14 @@
           }
         },
         {
-          "name": "400 id is not a GUID",
+          "name": "404 id is not a GUID",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"400 Bad Request\", () => pm.response.to.have.status(400));"
+                  "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));"
                 ]
               }
             }

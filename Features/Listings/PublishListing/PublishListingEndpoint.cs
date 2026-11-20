@@ -5,7 +5,7 @@ namespace CampusMarket.Features.Listings.PublishListing;
 
 public static class PublishListingEndpoint
 {
-    public static void Map(RouteGroupBuilder group) => group.MapPost("/{id}/publish", Handle);
+    public static void Map(RouteGroupBuilder group) => group.MapPost("/{id:guid}/publish", Handle);
 
     private static async Task<Results<Ok<PublishListingResponse>, ProblemHttpResult>> Handle(
         Guid id,

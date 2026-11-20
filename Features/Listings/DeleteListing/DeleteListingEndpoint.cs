@@ -5,7 +5,7 @@ namespace CampusMarket.Features.Listings.DeleteListing;
 
 public static class DeleteListingEndpoint
 {
-    public static void Map(RouteGroupBuilder group) => group.MapDelete("/{id}", Handle);
+    public static void Map(RouteGroupBuilder group) => group.MapDelete("/{id:guid}", Handle);
 
     private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
         Guid id,

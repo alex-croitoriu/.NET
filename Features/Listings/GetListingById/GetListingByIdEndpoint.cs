@@ -5,7 +5,7 @@ namespace CampusMarket.Features.Listings.GetListingById;
 
 public static class GetListingByIdEndpoint
 {
-    public static void Map(RouteGroupBuilder group) => group.MapGet("/{id}", Handle).AllowAnonymous();
+    public static void Map(RouteGroupBuilder group) => group.MapGet("/{id:guid}", Handle).WithName("GetListingById").AllowAnonymous();
 
     private static async Task<Results<Ok<GetListingByIdResponse>, ProblemHttpResult>> Handle(
         Guid id,

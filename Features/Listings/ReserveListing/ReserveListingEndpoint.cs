@@ -5,7 +5,7 @@ namespace CampusMarket.Features.Listings.ReserveListing;
 
 public static class ReserveListingEndpoint
 {
-    public static void Map(RouteGroupBuilder group) => group.MapPost("/{id}/reservations", Handle);
+    public static void Map(RouteGroupBuilder group) => group.MapPost("/{id:guid}/reservations", Handle);
 
     private static async Task<Results<Created<ReserveListingResponse>, ProblemHttpResult>> Handle(
         Guid id,

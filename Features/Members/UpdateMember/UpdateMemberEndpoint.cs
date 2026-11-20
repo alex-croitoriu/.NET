@@ -5,7 +5,7 @@ namespace CampusMarket.Features.Members.UpdateMember;
 
 public static class UpdateMemberEndpoint
 {
-    public static void Map(RouteGroupBuilder group) => group.MapPut("/{id}", Handle);
+    public static void Map(RouteGroupBuilder group) => group.MapPut("/{id:guid}", Handle);
 
     private static async Task<Results<Ok<UpdateMemberResponse>, ProblemHttpResult>> Handle(
         Guid id,

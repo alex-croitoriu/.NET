@@ -18,7 +18,7 @@ public sealed class ConfirmSaleHandler(
             return Error.NotFound($"Listing {command.ListingId} was not found.");
 
         if (command.SellerId != listing.SellerId)
-            return Error.Forbidden("Only the seller can confirm the sale.");
+            return ListingErrors.NotSeller;
 
         var confirmSale = listing.ConfirmSale(command.SellerId, clock.GetUtcNow());
         if (confirmSale.IsFailure)

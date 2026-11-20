@@ -5,7 +5,7 @@ namespace CampusMarket.Features.Members.GetMyReservations;
 
 public static class GetMyReservationsEndpoint
 {
-    public static void Map(RouteGroupBuilder group) => group.MapGet("/{memberId:guid}/reservations", Handle);
+    public static void Map(RouteGroupBuilder group) => group.MapGet("/{memberId:guid}/reservations", Handle).WithName("GetMyReservations");
 
     private static async Task<Results<Ok<GetMyReservationsResponse>, ProblemHttpResult>> Handle(
         Guid memberId,

@@ -157,7 +157,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
-                  "pm.test(\"Location header points to the new resource\", () => { const id = pm.response.json().id; pm.expect(pm.response.headers.get(\"Location\")).to.eql(\"/api/v\" + pm.collectionVariables.get(\"apiVersion\") + \"/members/\" + id); });",
+                  "pm.test(\"Location header points to the new resource\", () => { const id = pm.response.json().id; pm.expect(pm.response.headers.get(\"Location\")).to.eql(pm.variables.get(\"baseUrl\") + \"/api/v\" + pm.collectionVariables.get(\"apiVersion\") + \"/members/\" + id); });",
                   "pm.test(\"body echoes the data (email lower-cased)\", () => { const b = pm.response.json(); pm.expect(b.displayName).to.eql(\"Alice Popescu\"); pm.expect(b.email).to.eql(\"alice.\" + pm.collectionVariables.get(\"runId\") + \"@campus.ro\"); });",
                   "pm.test(\"the password is never echoed back\", () => pm.expect(pm.response.json()).to.not.have.any.keys(\"password\", \"passwordHash\"));",
                   "pm.collectionVariables.set(\"memberId\", pm.response.json().id);"
@@ -1484,7 +1484,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
-                  "pm.test(\"Location header points to the new resource\", () => { const id = pm.response.json().id; pm.expect(pm.response.headers.get(\"Location\")).to.eql(\"/api/v\" + pm.collectionVariables.get(\"apiVersion\") + \"/listings/\" + id); });",
+                  "pm.test(\"Location header points to the new resource\", () => { const id = pm.response.json().id; pm.expect(pm.response.headers.get(\"Location\")).to.eql(pm.variables.get(\"baseUrl\") + \"/api/v\" + pm.collectionVariables.get(\"apiVersion\") + \"/listings/\" + id); });",
                   "pm.test(\"starts as Draft, version 1, price kept\", () => { const b = pm.response.json(); pm.expect(b.status).to.eql(\"Draft\"); pm.expect(b.version).to.eql(1); pm.expect(b.price).to.eql(80); pm.expect(b.currency).to.eql(\"RON\"); });",
                   "pm.test(\"the seller comes from the token\", () => pm.expect(pm.response.json().sellerId).to.eql(pm.collectionVariables.get(\"memberId\")));",
                   "pm.collectionVariables.set(\"listingId\", pm.response.json().id);"
@@ -2604,7 +2604,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
-                  "pm.test(\"Location header points to the listing\", () => pm.expect(pm.response.headers.get(\"Location\")).to.eql(\"/api/v\" + pm.collectionVariables.get(\"apiVersion\") + \"/listings/\" + pm.collectionVariables.get(\"listingId\")));",
+                  "pm.test(\"Location header points to the buyer's reservations\", () => pm.expect(pm.response.headers.get(\"Location\")).to.eql(pm.variables.get(\"baseUrl\") + \"/api/v\" + pm.collectionVariables.get(\"apiVersion\") + \"/members/\" + pm.collectionVariables.get(\"buyerId\") + \"/reservations\"));",
                   "pm.test(\"active reservation for the buyer on this listing\", () => { const b = pm.response.json(); pm.expect(b.listingId).to.eql(pm.collectionVariables.get(\"listingId\")); pm.expect(b.buyerId).to.eql(pm.collectionVariables.get(\"buyerId\")); pm.expect(b.status).to.eql(\"Active\"); });",
                   "pm.test(\"expires exactly 48h after it was created\", () => { const b = pm.response.json(); pm.expect(new Date(b.expiresAt) - new Date(b.createdAt)).to.eql(48 * 60 * 60 * 1000); });",
                   "pm.collectionVariables.set(\"reservationId\", pm.response.json().id);"

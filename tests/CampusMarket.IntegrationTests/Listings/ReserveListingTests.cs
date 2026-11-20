@@ -20,7 +20,7 @@ public sealed class ReserveListingTests : IntegrationTestBase
         var response = await Client.PostAsync($"/api/v1/listings/{listing.Id}/reservations", null);
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        Assert.Equal($"/api/v1/listings/{listing.Id}", response.Headers.Location!.OriginalString);
+        Assert.Equal(new Uri(Client.BaseAddress!, $"/api/v1/members/{buyer.Id}/reservations"), response.Headers.Location);
 
         var body = await ReadBodyAsync<ReserveListingResponse>(response);
         Assert.NotEqual(Guid.Empty, body.Id);
@@ -136,7 +136,7 @@ public sealed class ReserveListingTests : IntegrationTestBase
         var response = await Client.PostAsync($"/api/v1/listings/{listing.Id}/reservations", null);
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        Assert.Equal($"/api/v1/listings/{listing.Id}", response.Headers.Location!.OriginalString);
+        Assert.Equal(new Uri(Client.BaseAddress!, $"/api/v1/members/{buyer.Id}/reservations"), response.Headers.Location);
 
         var body = await ReadBodyAsync<ReserveListingResponse>(response);
         Assert.Equal(listing.Id, body.ListingId);

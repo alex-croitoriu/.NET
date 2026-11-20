@@ -73,6 +73,9 @@ A classmate may document their own in their README.
 - `Reservation.Create` is `internal` and does not re-validate (only `Listing.Reserve` calls it). The
   `_ = ...Confirm()` / `_ = ...Expire()` discards in `Listing`, each with a comment saying why it cannot fail.
 - `ErrorType` also has `Unauthorized` (401) and `Forbidden` (403).
+- `Error(ErrorType Type, string Message)` has no `Code`; errors are told apart by type and message.
+- No `ICommand<TResult>`/`IQuery<TResult>` marker interfaces and no `Unit` type: commands and queries are
+  plain `sealed record`s, and void commands use the non-generic `ICommandHandler<TCommand>` returning `Result`.
 
 ## Reference design (CampusMarket)
 
@@ -146,7 +149,6 @@ places to look, not findings.
   setup and EF converters may). [Error handling] → Critical
 - A discarded domain `Result` in production code without a comment saying why it cannot fail.
   [Error handling] → Major
-- `Error` without `Code` (L03 `Error(Code, Message, Type)`); cite the record. [Error handling] → Minor
 - `Result`/`Error` declared in `Features/` while `Domain/` uses them. [Slice boundaries] → Major
 - An entity without a private parameterless constructor (L03). [Domain invariants] → Minor
 - Public setters, `new` on an entity outside its factory and EF, a status assigned outside its entity, a
@@ -172,8 +174,6 @@ places to look, not findings.
 - A command handler changing an entity loaded through an `AsNoTracking()` read (the change is lost).
   [Error handling] → Critical
 - A command handler saving more than once per request. [CQRS violations] → Minor
-- Commands without `ICommand<TResult>` / no `Unit` for void commands; cite `ICommandHandler.cs` once.
-  [CQRS violations] → Minor
 - Handlers registered one by one instead of one assembly scan (`AddHandlers`); cite each registration
   method. [CQRS violations] → Minor
 - A handler not registered in DI, created with `new`, or injecting another handler. [CQRS violations] → Major

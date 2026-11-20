@@ -7,7 +7,7 @@ public static class CreateMemberEndpoint
 {
     public static void Map(RouteGroupBuilder group) => group.MapPost("/", Handle).AllowAnonymous();
 
-    private static async Task<Results<Created<CreateMemberResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<CreatedAtRoute<CreateMemberResponse>, ProblemHttpResult>> Handle(
         CreateMemberRequest request,
         ICommandHandler<CreateMemberCommand, CreateMemberResponse> handler,
         CancellationToken cancellationToken)
@@ -18,6 +18,6 @@ public static class CreateMemberEndpoint
         if (result.IsFailure)
             return result.Error.ToProblem();
 
-        return TypedResults.Created($"/api/v1/members/{result.Value.Id}", result.Value);
+        return TypedResults.CreatedAtRoute(result.Value, "GetMemberById", new { id = result.Value.Id });
     }
 }

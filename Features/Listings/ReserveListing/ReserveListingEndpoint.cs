@@ -7,7 +7,7 @@ public static class ReserveListingEndpoint
 {
     public static void Map(RouteGroupBuilder group) => group.MapPost("/{id:guid}/reservations", Handle);
 
-    private static async Task<Results<Created<ReserveListingResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<CreatedAtRoute<ReserveListingResponse>, ProblemHttpResult>> Handle(
         Guid id,
         ICurrentUser currentUser,
         ICommandHandler<ReserveListingCommand, ReserveListingResponse> handler,
@@ -18,6 +18,7 @@ public static class ReserveListingEndpoint
         if (result.IsFailure)
             return result.Error.ToProblem();
 
-        return TypedResults.Created($"/api/v1/listings/{id}", result.Value);
+        // Reservations have no route of their own; the buyer's reservation list is where the new one is read back.
+        return TypedResults.CreatedAtRoute(result.Value, "GetMyReservations", new { memberId = result.Value.BuyerId });
     }
 }

@@ -23,7 +23,7 @@ public sealed class CreateListingTests : IntegrationTestBase
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
         var body = await ReadBodyAsync<CreateListingResponse>(response);
-        Assert.Equal($"/api/v1/listings/{body.Id}", response.Headers.Location!.OriginalString);
+        Assert.Equal(new Uri(Client.BaseAddress!, $"/api/v1/listings/{body.Id}"), response.Headers.Location);
         Assert.NotEqual(Guid.Empty, body.Id);
         Assert.Equal(seller.Id, body.SellerId);
         Assert.Equal("Calculus I", body.Title);

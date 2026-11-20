@@ -7,7 +7,7 @@ public static class CreateListingEndpoint
 {
     public static void Map(RouteGroupBuilder group) => group.MapPost("/", Handle);
 
-    private static async Task<Results<Created<CreateListingResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<CreatedAtRoute<CreateListingResponse>, ProblemHttpResult>> Handle(
         CreateListingRequest request,
         ICurrentUser currentUser,
         ICommandHandler<CreateListingCommand, CreateListingResponse> handler,
@@ -20,6 +20,6 @@ public static class CreateListingEndpoint
         if (result.IsFailure)
             return result.Error.ToProblem();
 
-        return TypedResults.Created($"/api/v1/listings/{result.Value.Id}", result.Value);
+        return TypedResults.CreatedAtRoute(result.Value, "GetListingById", new { id = result.Value.Id });
     }
 }

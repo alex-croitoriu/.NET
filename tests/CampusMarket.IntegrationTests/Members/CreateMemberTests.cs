@@ -19,7 +19,7 @@ public sealed class CreateMemberTests : IntegrationTestBase
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
         var body = await ReadBodyAsync<CreateMemberResponse>(response);
-        Assert.Equal($"/api/v1/members/{body.Id}", response.Headers.Location!.OriginalString);
+        Assert.Equal(new Uri(Client.BaseAddress!, $"/api/v1/members/{body.Id}"), response.Headers.Location);
         Assert.NotEqual(Guid.Empty, body.Id);
         Assert.Equal("Ana Pop", body.DisplayName);
         Assert.Equal("ana.pop@uaic.ro", body.Email);

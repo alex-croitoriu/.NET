@@ -1,464 +1,345 @@
 ---
 name: code-review-c
-description: Read-only code review of a vertical-slice ASP.NET Core API (CampusMarket, or a classmate's repo of the same assignment) - 1. CQRS commands/queries/handlers, including the reservation slices (ReserveListing, ConfirmSale, CancelReservation, GetMyReservations), 2. EF Core + SQLite repositories, 3. unit tests and coverage, 4. integration tests, 5. JWT authentication and authorization (login, /auth/me, protected routes, ownership checks, password hashing, token validation). Returns exactly one Markdown table (# | File:Line | Severity | Category | Problem | Proposed fix), preceded by a one-line summary with counts, with rows sorted by severity. Every row cites a real file and line that was re-opened and verified. Categories are fixed (Slice boundaries, CQRS violations, Domain invariants, Security, Test quality, Naming, Error handling). If nothing is wrong it says so instead of inventing problems. Writes the result into REVIEW.md at the root of the current repository (creates the file, appends a section for a newly reviewed repository, or replaces that repository's section on a re-run). Use when asked to "review the code", "run the code review", "produce REVIEW.md", or to review another repository by path. Never edits any other file, and never touches the reviewed code.
+description: Read-only code review of a vertical-slice ASP.NET Core API (CampusMarket, or a classmate's repo of the same assignment) against the course rules (lectures 01–06) built into this skill - 1. CQRS commands/queries/handlers with a Result-returning domain, a Unit of Work and one central ToProblem() mapping, including the reservation slices, 2. EF Core + SQLite persistence, 3. unit tests and coverage, 4. integration tests, 5. JWT authentication and authorization. Returns exactly one Markdown table (# | File:Line | Severity | Category | Problem | Proposed fix), preceded by a one-line summary with counts, rows sorted by severity, every row verified at a real file and line. Categories are fixed (Slice boundaries, CQRS violations, Domain invariants, Security, Test quality, Naming, Error handling). If nothing is wrong it says so. Writes the result into REVIEW.md at the root of the current repository (creates the file, appends a section for a new repository, or replaces that repository's section on a re-run). Use when asked to "review the code", "run the code review", "produce REVIEW.md", or to review another repository by path. Never edits any other file.
 argument-hint: "[path to the repository root; defaults to the current repository]"
 allowed-tools: Read, Grep, Glob, Write, Edit, Bash(git status:*), Bash(git ls-files:*), Bash(git log:*), Bash(git diff:*), Bash(git rev-parse:*), Bash(git remote:*)
 ---
 
-# Code review 
+# Code review
 
-This skill runs last and reviews the output of every part of the assignment:
+**Target.** The repository at `$ARGUMENTS` if it is a path, otherwise the current repository. Paths in the
+table are relative to the target's root, with forward slashes. **Home repository:** the current working
+repository (`git rev-parse --show-toplevel`); `REVIEW.md` always lives at its root, also for a classmate's
+repository.
 
-| Part | Where it came from | What you review |
-|------|--------------------|-----------------|
-| 1 | `cqrs` skill | `Features/`: commands, queries, handlers, endpoints, `Result`, DI registration |
-| 2 | `efcore-sqlite-repositories` skill | `Infrastructure/Persistence/`: `DbContext`, configurations, EF repositories, `Program.cs` wiring |
-| 3 | `unit-testing` skill | `tests/*UnitTests/`, `COVERAGE.md`, coverage settings in the test `*.csproj` |
-| 4 | `integration-testing` skill | `tests/*IntegrationTests/`: factory, test base, one test class per slice |
-| 5 | hand-written (no skill) | Auth: `Features/Auth/`, `Features/Common/ICurrentUser.cs`, `Infrastructure/Authentication/`, `Domain/Members/Password.cs` and `IPasswordHasher.cs`, the `UseAuthentication`/`UseAuthorization` wiring in `Program.cs`, `RequireAuthorization`/`AllowAnonymous` on every route, `appsettings*.json` and `Properties/launchSettings.json` |
+**Scope.** Review all five parts, every time:
+1. `Domain/` and `Features/` (entities, value objects, error catalogs, `Result`, commands, queries,
+   handlers, endpoints, `ToProblem()`, DI registration);
+2. `Infrastructure/Persistence/` and the database wiring in `Program.cs`;
+3. `tests/*UnitTests/`, `COVERAGE.md`, the coverage settings in the test `*.csproj`;
+4. `tests/*IntegrationTests/`;
+5. auth: `Features/Auth/`, `ICurrentUser`, `Infrastructure/Authentication/`, `Password`/`IPasswordHasher`,
+   `UseAuthentication`/`UseAuthorization`, `RequireAuthorization`/`AllowAnonymous` on every route,
+   `appsettings*.json`, `Properties/launchSettings.json`.
 
-`Domain/` is reviewed as well, because every part depends on its invariants. Cover all five parts in
-every review; do not stop after `Features/`.
+Every `Features/<Area>/<UseCase>/` folder is a slice; list them from `git ls-files 'Features/*'`
+(CampusMarket has 17, including ReserveListing, ConfirmSale, CancelReservation, GetMyReservations, Login,
+GetCurrentMember).
 
-**Slices in scope.** Every folder under `Features/<Area>/<UseCase>/` is a slice, not only the CRUD ones.
-In CampusMarket that is 16 slices:
-
-| Area | Slices |
-|------|--------|
-| Members | CreateMember, GetMemberById, GetMembers, UpdateMember, DeleteMember, GetMyReservations |
-| Listings | CreateListing, GetListingById, GetListings, UpdateListing, PublishListing, DeleteListing, ReserveListing, ConfirmSale |
-| Reservations | CancelReservation |
-| Auth | Login, GetCurrentMember |
-
-List the target's slices from its file tree (`git ls-files 'Features/*'`) instead of assuming this table;
-a classmate may have more or fewer.
-
-You review the code. You do **not** change it. You produce the summary line and the table described
-under "Output format", write them into `REVIEW.md` (see "Writing REVIEW.md"), and show the same text in
-your answer.
-
-**Target.** If `$ARGUMENTS` is a path, review the repository at that path. Otherwise review the current
-repository. Every path you write in the table is **relative to the target's root** and uses forward slashes.
-
-**Home repository.** The current working repository (`git rev-parse --show-toplevel` run in the working
-directory). `REVIEW.md` always lives at its root, even when the target is a classmate's repository: the
-deliverable is one `REVIEW.md` in your repo holding your review and your classmate's.
+**Rule order.** (1) The course rules in the checklist below (tagged L01–L06) apply to every repository
+and **override** the target's own skills and README. (2) Accepted deviations are never reported.
+(3) The target's own documented rules apply where the course says nothing. (4) The reference design
+below applies when the target has no rule of its own.
 
 ## Hard constraints
 
-1. **Read-only for code.** The **only** file you may create or change is `REVIEW.md` at the root of the
-   home repository. Never use Edit, Write or NotebookEdit on any other file, and never write anything
-   inside a classmate's repository. Never run a command that writes to a repository: no `dotnet build`,
-   `dotnet test`, `dotnet run`, `dotnet format`, `dotnet restore`, no `git checkout`, `git stash`,
-   `git add` or `git commit`, and no redirect (`>`). (`dotnet test` would rewrite `coverage/`, and
-   build/restore write `bin/` and `obj/`.) Run `git status --porcelain` in the target and in the home
-   repository first and last; apart from `REVIEW.md` in the home repository, the output must be the same
-   both times. Do not commit `REVIEW.md`; the user commits it.
-2. **No invented issues.** Report only what you can point to in a file at a line. No guesses ("might",
-   "could possibly"), no generic advice ("consider adding logging"), no personal style preferences, no
-   finding about code you did not open. When you are not sure, leave it out.
-3. **Fixed vocabulary.** Only the three severities and the seven categories below. A problem that fits none
-   of the seven categories is not reported.
-4. **One finding per row.** The same defect repeated in several files gives one row per file, each with
-   its own line. Do not merge them into one row and do not write "and others".
-5. Do not review generated or vendored output: `bin/`, `obj/`, `coverage/`, `.idea/`, `.vs/`,
-   `*.Designer.cs`, `Migrations/`, `*.g.cs`.
+1. **Read-only.** The only file you may create or change is the home repository's `REVIEW.md`. No Edit
+   or Write on anything else; no `dotnet build/test/run/format/restore`, no `git checkout/stash/add/commit`,
+   no redirects (`>`). Run `git status --porcelain` in the target and the home repository first and last:
+   apart from `REVIEW.md`, the output must not change. Do not commit `REVIEW.md`.
+2. **No invented issues.** Only what you can point to at a file and line, in code you opened. No guesses,
+   generic advice or style preferences. When unsure, leave it out.
+3. **Fixed vocabulary.** Severities: Critical, Major, Minor. Categories: the seven below, as named in the
+   checklist.
+4. **One finding per row.** A defect repeated in several files is one row per file, never "and others".
+5. Skip generated output: `bin/`, `obj/`, `coverage/`, `.idea/`, `.vs/`, `*.Designer.cs`, `*.g.cs`, the
+   generated files in `Migrations/`.
 
-## Severities (use exactly these words)
+## Severities and categories
 
-| Severity | Meaning | Examples |
-|----------|---------|----------|
-| **Critical** | Wrong behavior or a broken assignment rule a user or grader will hit: data corruption, an unhandled exception that returns 500 for an expected failure, a query that changes state, a forbidden library, a test that cannot fail, or a hole that lets one member act as another. | Handler lets `DomainException` escape; GET handler calls `UpdateAsync`; MediatR or Moq referenced; FluentAssertions 8.x; integration test with no assertion; a state-changing route without `RequireAuthorization`; the buyer id read from the request body; a signing key committed to `appsettings.json`. |
-| **Major** | Breaks a rule of the architecture or of the test guidelines, but the app still behaves correctly today. | Business logic in an endpoint; an ownership check in the endpoint instead of the handler; `DateTime.UtcNow` in a handler; integration test that does not check the database; test depends on another test's data; wrong status for an error type; login answering differently for an unknown email and a wrong password. |
-| **Minor** | Local and cheap to fix, no behavior impact. | Name not following the convention; AAA blocks not separated by blank lines; a test file in the wrong folder. |
+- **Critical**: a user or grader hits wrong behavior: data loss, a 500 for an expected failure, a query
+  that changes state, a forbidden library, a test that cannot fail or a project that does not compile, one
+  member acting as another.
+- **Major**: breaks a course rule or test guideline, but behaves correctly today.
+- **Minor**: local, cheap to fix, no behavior impact.
 
-## Categories (use exactly these names)
+Categories: **Slice boundaries** (layer and slice dependencies, persistence responsibilities in the wrong
+layer), **CQRS violations** (command/query separation, endpoint logic, handler contracts and registration,
+read-side efficiency), **Domain invariants** (entities, value objects, rules the domain must enforce,
+database constraints behind them), **Security**, **Test quality**, **Naming** (also error messages
+defined outside their catalog or twice), **Error handling** (throwing or catching wrongly, statuses,
+`ToProblem()`, cancellation, sync-over-async, route constraints and `Location` headers).
 
-- **Slice boundaries**: a use case reaches into another slice, shared code that belongs in a slice (or
-  the reverse), `Domain/` depending on `Features/`, `Infrastructure/` or ASP.NET Core, a slice
-  folder missing one of its files, or a handler depending on `Infrastructure/` types.
-- **CQRS violations**: a query changes state, a command and a query mixed in one handler, logic in
-  the endpoint instead of the handler, handlers not behind an interface or not resolved through DI, a
-  mediator library, a handler depending on another handler.
-- **Domain invariants**: an entity built or mutated bypassing its factory or methods (public setters
-  written from outside, `new` instead of `Create`, a status assigned directly), a rule enforced in a
-  handler or endpoint that the domain does not enforce, a value object that accepts invalid state.
-- **Security**: authentication and authorization defects: a route that should require a token but
-  does not, an acting member taken from the request instead of the token, a missing ownership check,
-  a weakened token validation setting, a committed secret, a password stored, returned or hashed
-  unsafely, or a login that reveals which emails exist.
-- **Test quality**: anything that breaks the unit or integration test rules (see the checklist).
-- **Naming**: file, type, method or test names that break the conventions.
-- **Error handling**: throwing for expected failures, catching too broadly, a wrong `ErrorType` or
-  HTTP status, a missing `UnreachableException` arm, errors without a `ProblemDetails` body, a
-  swallowed exception, a `CancellationToken` not passed through, sync-over-async (`.Result`, `.Wait()`).
+## Accepted deviations (CampusMarket; never report)
+
+A classmate may document their own in their README.
+- Handler methods named `HandleAsync`; `LoginCommand` changes no state.
+- Endpoints return `Results<success, ProblemHttpResult>` instead of listing each error type.
+- `PublishListing` and `ConfirmSale` answer 200 with a body, not 204.
+- Error responses are `application/problem+json`.
+- `DateTimeOffset` from `TimeProvider.GetUtcNow()` instead of UTC `DateTime`, while no query compares or
+  sorts it in SQL.
+- `Money.Amount` stored as `double`; `ComplexProperty` loads `Money` without `Money.Create`.
+- `Reservation.Create` is `internal` and does not re-validate (only `Listing.Reserve` calls it). The
+  `_ = ...Confirm()` / `_ = ...Expire()` discards in `Listing`, each with a comment saying why it cannot fail.
+- `ErrorType` also has `Unauthorized` (401) and `Forbidden` (403).
+
+## Reference design (CampusMarket)
+
+- **Slices:** `<UseCase>Command.cs`/`Query.cs`, `Handler.cs`, `Endpoint.cs`, plus `Request.cs`/`Response.cs`
+  when needed. Commands/queries are `sealed record`; handlers `sealed class` with a primary constructor;
+  endpoints `static class` with `Map(RouteGroupBuilder)`.
+- **Domain:** `Result`, `Result<T>`, `Error`/`ErrorType`, `Guard`, `IUnitOfWork`,
+  `ConcurrencyConflictException`, `UniqueConstraintException` in `Domain/Common`. Entities have
+  `private X() {}`, `private init` identity fields, `private set` for the rest, `= null!` placeholders, and
+  are built only in their factory. Factories and value objects return `Result<T>`; state changes return
+  `Result`. One error catalog per entity (`ListingErrors`, `MemberErrors`, `ReservationErrors`); value
+  objects and `Guard` create errors inline; editing a Reserved/Sold listing is `Validation`.
+- **Reservations** live inside `Listing` and change only through `Reserve`, `CancelReservation`,
+  `ConfirmSale`; status Active → Cancelled/Confirmed/Expired, never back. `Reserve` checks in the domain:
+  buyer is not the seller, listing is `Active`, buyer holds fewer than `MaxActiveReservationsPerBuyer`
+  (counted by the handler through `GetByBuyerIdAsync`). Lifetime 48h; every mutating call first releases a
+  lapsed reservation; `GetMyReservations` reports `Expired` without saving.
+- **Handlers:** command handlers use repositories, `IUnitOfWork`, `TimeProvider`, `IPasswordHasher`,
+  `IAccessTokenIssuer`. The only `try/catch` is around `SaveChangesAsync`: `ConcurrencyConflictException`
+  → `Error.Conflict` where existing rows are updated or deleted, `UniqueConstraintException` →
+  `MemberErrors.EmailAlreadyUsed` in `CreateMember`/`UpdateMember`. Query handlers get no `IUnitOfWork`.
+  `ToProblem()` in `Features/Common/ErrorExtensions.cs`: Validation 400 "Bad request", Unauthorized 401,
+  Forbidden 403, NotFound 404 "Not found", Conflict 409, default `UnreachableException`.
+- **Persistence:** `CampusMarketDbContext : DbContext, IUnitOfWork`, Scoped, with
+  `AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<CampusMarketDbContext>())`; its
+  `SaveChangesAsync(bool, CancellationToken)` override translates `DbUpdateConcurrencyException` and SQLite
+  unique violations (code 2067) into the two domain exceptions. Repositories: `Add`, `Remove` and the reads
+  that are needed; tracked reads feed commands, `AsNoTracking()` reads only display or count. `Listing`
+  auto-includes `Reservations`. `Money` is a `ComplexProperty`; `Members.Email` has a unique index.
+- **Auth:** JWT HS256 from `IAccessTokenIssuer` with `TimeProvider`; only claim `sub` = member id;
+  validation sets `ValidIssuer`, `ValidAudience`, `IssuerSigningKey`, `ValidAlgorithms = [HS256]`,
+  `ClockSkew = TimeSpan.Zero`, all `Validate*` flags at `true`, `MapInboundClaims = false`; token lifetime
+  60 minutes. `Jwt:SigningKey` comes from user secrets or `Jwt__SigningKey`, validated with
+  `ValidateOnStart()` (≥ 32 bytes). Anonymous routes: `POST /members`, `POST /auth/login`, `GET /listings`,
+  `GET /listings/{id}`. The actor comes only from `ICurrentUser.MemberId`. Ownership (403): only the seller
+  updates, publishes, deletes or confirms the sale of a listing; only the buyer cancels their reservation;
+  members update, delete and list reservations of their own account only; checked in the handler.
+  `Password.Create` enforces 8–128 characters; only `IPasswordHasher` (PBKDF2) output is stored; login
+  answers the same 401 for an unknown email and a wrong password.
+- **Tests:** xUnit, FluentAssertions 7.\*, hand-written fakes, `FakeClock`, `FakeUnitOfWork` (`SaveCount`,
+  `Conflict`). Names `Given_<state>_When_<action>_Then_<expected>`; failures `..._Then_Returns{Validation|
+  Conflict|NotFound|Forbidden}...`. Coverage 100% line and method for `Domain/` and `Features/`; the only
+  exclusions are `Program.cs`, `Infrastructure/`, `*Endpoint*` and `*Request`, justified in `COVERAGE.md`.
+  Integration tests: `WebApplicationFactory<Program>` with `hostBuilder:reloadConfigOnChange=false`,
+  in-memory SQLite kept open per test, fresh database per test, real HTTP and real tokens, shared builders
+  (`NewMember`, `NewListing`, `Reserve`, `Price`) in `IntegrationTestBase`.
 
 ## Procedure
 
-### 1. Learn the target (always, before judging anything)
+1. `git ls-files` in the target (Glob `**/*.cs` if it is not a git repository). Read its
+   `.claude/skills/*/SKILL.md`, `README.md` and `COVERAGE.md`, noting documented deviations.
+2. Read every file in `Domain/`, `Features/`, `Infrastructure/`, plus `Program.cs`, `appsettings*.json`,
+   `Properties/launchSettings.json`, every `*.csproj` and every test file. Grep only to locate; read the
+   surrounding lines before writing a finding.
+3. Build the route table: for each `Map<Area>Endpoints`, whether the group calls `RequireAuthorization()`,
+   and any `AllowAnonymous()`/`RequireAuthorization()` per route.
+4. For each command handler, note which errors it can return and whether it saves.
+5. Go through the checklist, then verify (below), then write the output.
 
-1. `git ls-files` to get the file list (falls back to Glob `**/*.cs` if it is not a git repository).
-2. Read the target's own rules, if present: `.claude/skills/*/SKILL.md`, `README.md`, `COVERAGE.md`.
-   **The target's own rules take precedence over the CampusMarket defaults below** when they differ
-   (for example a classmate who named their result type `OperationResult` or maps Publish conflicts to 400
-   on purpose). Report only deviations from the rules the target follows, or from the assignment rules
-   that apply to everyone (listed under "Assignment rules").
-3. Read every file under `Domain/` (or the target's equivalent) and every handler, command, query and
-   endpoint, every file under `Infrastructure/` (DbContext, configurations, EF repositories,
-   authentication), plus `Program.cs`, `appsettings*.json`, `Properties/launchSettings.json`, every
-   `*.csproj` and every test file. You may grep to locate code, but read the surrounding lines before
-   you write a finding.
-4. Build the route table before judging auth: for every `Map<Area>Endpoints` method, note whether the
-   group calls `RequireAuthorization()`, then for every `Map(...)` in that group note any
-   `AllowAnonymous()`/`RequireAuthorization()` on the route itself. You need this table for the
-   Security checklist.
+## Checklist
 
-### 2. Assignment rules (apply to every repository)
+Each item ends with `[Category] → Severity`; in the sections without brackets (Slice boundaries and DI,
+Security, Tests, Naming) the category is Slice boundaries, Security, Test quality and Naming. Grep hits are
+places to look, not findings.
 
-- Create/Update/Delete (and other state changes) are **commands**; GetById/GetAll are **queries**.
-  One folder per use case containing its command or query, handler, request/response and endpoint.
-- Hand-written handlers behind small interfaces, resolved through DI. **No mediator library**
-  (MediatR, Mediator, Wolverine, Brighter, ...).
-- Handlers return a result type for expected failures (not found, validation, conflict) and **never
-  throw** for them. Endpoints only map the result to an HTTP status.
-- **Queries never change state.**
-- Persistence: EF Core + SQLite implementations of the **same** repository interfaces.
-- Unit tests: xUnit + FluentAssertions pinned to **7.\*** ; class `<ClassUnderTest>Tests`; methods
-  `Given_<state>_When_<action>_Then_<expected>`; Arrange-Act-Assert with blank lines between blocks;
-  one behavior per test; no `if`/loops in tests; `[Theory]` for input variants; hand-written fakes,
-  **no mocking library**; a fake clock instead of `DateTime.Now`; no dependence on test order; tests
-  mirror the production folder structure; assert behavior, not implementation details; 100% coverage of
-  domain and handlers, with every exclusion listed with a justification.
-- Integration tests: `WebApplicationFactory<Program>`, in-memory SQLite with one connection kept open
-  for the test's lifetime, a fresh database per test, real HTTP calls; every test asserts **status
-  code, response body and database state**; at least one happy path and one failure per slice;
-  Given_When_Then naming.
-
-### 3. CampusMarket defaults (used when the target has no rule of its own)
-
-- Slices: `Features/<Area>/<UseCase>/` with `<UseCase>Command.cs` or `<UseCase>Query.cs`,
-  `<UseCase>Handler.cs`, `<UseCase>Endpoint.cs`, and `<UseCase>Request.cs`/`<UseCase>Response.cs` when
-  the use case has a body or returns one. Commands and queries are `sealed record`; handlers are
-  `sealed class` with a primary constructor; endpoints are `static class` with `Map(RouteGroupBuilder)`.
-- Shared types live in `Features/Common/` (`Result`, `Result<T>`, `Error`/`ErrorType`,
-  `ICommandHandler<>`, `ICommandHandler<,>`, `IQueryHandler<,>`, `ApiProblems`, `Paging`).
-- Handlers depend only on repository interfaces, `TimeProvider`, and the ports the domain or
-  `Features/` declare for infrastructure (`IPasswordHasher`, `IAccessTokenIssuer`). The only allowed
-  `try/catch` is `catch (DomainException)` (or `ConcurrencyConflictException` around the repository
-  save) with no `await` inside a `try` that wraps a domain call.
-- Status mapping: `Validation → 400`, `Unauthorized → 401`, `Forbidden → 403`, `NotFound → 404`,
-  `Conflict → 409`, all with a `ProblemDetails` body built by `ApiProblems`. The endpoint's `switch` on
-  `ErrorType` ends with `_ => throw new UnreachableException(...)`.
-- Handlers registered as `AddScoped` in `Add<Area>Handlers`, called from `Program.cs`.
-
-**Reservations (CampusMarket defaults)**
-- A reservation lives inside its `Listing` aggregate and changes only through `Listing.Reserve`,
-  `Listing.CancelReservation` and `Listing.ConfirmSale`. Its status moves Active → Cancelled, Confirmed
-  or Expired, and never back.
-- Reserving checks, in the domain: the buyer is not the seller, the listing is `Active`, and the buyer
-  holds fewer than `Listing.MaxActiveReservationsPerBuyer` active reservations. The handler counts
-  those from the repository (`GetByBuyerIdAsync`) using `TimeProvider`.
-- A reservation lasts `Reservation.Lifetime` (48h). Expiry is evaluated against `TimeProvider`: the
-  domain releases a lapsed reservation at the start of every mutating call, and queries such as
-  `GetMyReservations` report `Expired` **without saving anything**.
-- Repository methods that return listings for reservation work (`GetByIdAsync`, `GetByBuyerIdAsync`,
-  `GetByReservationIdAsync`) load `Reservations` (`AutoInclude()` or `.Include(...)`).
-
-**Authentication and authorization (CampusMarket defaults)**
-- JWT bearer tokens, HS256, issued by `IAccessTokenIssuer` with `TimeProvider`. The only identity
-  claim is `sub` = member id. Validation sets `ValidIssuer`, `ValidAudience`, `IssuerSigningKey`,
-  `ValidAlgorithms = [HS256]` and `ClockSkew = TimeSpan.Zero`, and leaves every `Validate*` flag at its
-  default (`true`). `MapInboundClaims = false`.
-- `Jwt:SigningKey` is never committed: it comes from user secrets or the `Jwt__SigningKey` environment
-  variable, and `JwtOptions` is validated with `ValidateOnStart()` (at least 32 bytes). A test project
-  setting its own throwaway key is fine.
-- Every route group calls `RequireAuthorization()`. The only anonymous routes are
-  `POST /members` (sign-up), `POST /auth/login`, `GET /listings` and `GET /listings/{id}`.
-- The acting member comes **only** from `ICurrentUser.MemberId`. No `*Request` record, query string or
-  route parameter carries a seller, buyer or caller id that the server trusts.
-- Ownership rules (403 `Forbidden` when broken): only the seller updates, publishes, deletes or
-  confirms the sale of a listing; only the buyer cancels their reservation; a member updates, deletes
-  and lists the reservations of their own account only. The check lives in the **handler**: the
-  command or query carries the caller id and the handler returns `Error.Forbidden`.
-- Passwords: `Password.Create` enforces 8–128 characters; only `IPasswordHasher.Hash(...)` output
-  (ASP.NET Identity `PasswordHasher`, PBKDF2) is stored in `Member.PasswordHash`; no response DTO
-  exposes `Password` or `PasswordHash`. Login answers 401 with the same message for an unknown email
-  and a wrong password.
-
-### 4. Checklist (search, then read and confirm each hit)
-
-The grep patterns are where to look, not findings in themselves. Every hit must be read in context.
-
-**CQRS violations**
-- Query handlers (`*Query*`, `Get*Handler.cs`) calling `AddAsync(`, `UpdateAsync(`, `DeleteAsync(`,
-  `SaveChanges`, or a mutating domain method (`.Update(`, `.Publish(`, `.Reserve(`, `.Cancel`,
-  `.Confirm`, `.Expire(`, `.CancelReservation(`, `.ConfirmSale(`). `GetMyReservations` computing
-  `Expired` in the response is fine; saving it is not. → Critical
-- Endpoints (`*Endpoint.cs`) that take a repository, `DbContext` or `TimeProvider`, call domain
-  methods, contain `try`/`catch`, LINQ over business data, or an `if` on business data. → Major
-- An ownership check in an endpoint (`if (id != currentUser.MemberId)` returning `Forbidden`) instead
-  of passing the caller id in the command or query and checking it in the handler. → Major
-- `PackageReference` to a mediator library in any `*.csproj`. → Critical
-- A handler that injects another handler, or a handler that is not registered in DI / is created with
-  `new` in an endpoint. → Major
-
-**Error handling**
-- `throw` in a handler for not-found, validation or conflict; `catch (Exception` or a bare `catch` in
-  `Features/`; a `DomainException` that can escape a handler (domain call outside any `try`). → Critical
-- `.Result`, `.Wait()`, `GetAwaiter().GetResult()` in production code. → Major
-- A repository call in a handler without the `CancellationToken`. → Minor
-- An `ErrorType` mapped to the wrong status, an error status without a `ProblemDetails` body, or a
-  `switch` with no default arm. → Major
-- `Error.Unauthorized`/401 used for "not your resource" (that is 403), or `Error.Forbidden`/403 used for
-  bad credentials (that is 401). → Major
-- An endpoint whose `switch` has an arm for an `ErrorType` its handler can never return, or lacks an
-  arm for one it can (for example a handler returning `Error.Forbidden` with no `ErrorType.Forbidden`
-  arm, which turns into a 500 through `UnreachableException`). Read the handler to list what it
-  returns. → Critical when an arm is missing, Minor when an arm is unreachable
-- An `await` inside the `try` that wraps a domain call (a database failure would be mis-reported). → Minor
-
-**Domain invariants**
-- `DateTime.Now`, `DateTime.UtcNow`, `DateTimeOffset.Now`/`UtcNow` in `Domain/` or `Features/`
-  (time must come from `TimeProvider` or a parameter). → Major
-- Domain entities with public setters assigned from outside the domain, `new Listing(`/`new Member(`
-  outside `Domain/` and EF configuration, or a status field set directly. → Major
-- A domain method that does not enforce a rule the code clearly relies on, and you can name the input
-  that breaks it (for example a negative price accepted by `Money.Create`). Cite the input. → Critical
-- A reservation rule enforced only in a handler, or not at all: seller reserving their own listing,
-  reserving a listing that is not `Active`, more than `MaxActiveReservationsPerBuyer` active
-  reservations, confirming or cancelling a reservation that is not `Active`. Name the input that gets
-  through. → Critical
-- A reservation status or a listing status changed outside `Listing` (assigned in a handler,
-  repository or EF configuration), or an expiry check using the wall clock instead of the `now`
-  passed in from `TimeProvider`. → Major
-- A password accepted without going through `Password.Create` (length rules bypassed), or
-  `Member.Create` accepting a blank `passwordHash`. → Major
-
-**Slice boundaries**
-- A file under `Features/<Area>/<UseCaseA>/` using a type from `Features/<Area>/<UseCaseB>/` other
-  than via `Features/Common/`. → Major
-- `Domain/` with a `using` of `Microsoft.AspNetCore`, `Microsoft.EntityFrameworkCore`, `Features` or
-  `Infrastructure`. → Major
-- A handler with a `using` of `Infrastructure`, `Microsoft.AspNetCore`, or that returns a domain entity
-  instead of a response DTO. → Major
-- A use-case folder missing its command/query, handler or endpoint file. → Minor
-- An endpoint reusing another slice's query, handler or response (for example `GetCurrentMember`
-  sending `GetMemberByIdQuery`), instead of owning its own or moving the shared type to
-  `Features/Common/`. → Major
-- JWT or ASP.NET authentication types (`JwtBearer`, `JsonWebTokenHandler`, `ClaimsPrincipal`,
-  `HttpContext`) used in a handler or in `Domain/`, instead of behind `ICurrentUser` /
-  `IAccessTokenIssuer`. → Major
-- A repository interface whose signature differs between `Domain/` and `Infrastructure/` (the EF
-  implementation must keep the same interface). → Major
-
-**Persistence (part 2)**: report each hit under the category named in brackets
-- An EF repository that breaks the interface's return contract: `AddAsync` not returning `false` for
-  an existing Id, `UpdateAsync`/`DeleteAsync` not returning `false` for a missing entity, `GetByIdAsync`
-  throwing instead of returning `null`. [Error handling] → Critical
-- An EF repository method that ignores its `CancellationToken` (not passed to `ToListAsync`,
-  `FindAsync`, `SaveChangesAsync`, ...), or calls sync `SaveChanges()`/`ToList()` inside an async method.
-  [Error handling] → Minor
-- `GetByIdAsync`, `GetAllAsync`, `GetByBuyerIdAsync` or `GetByReservationIdAsync` that does not load
-  what the domain needs (for example `Listing` without its `Reservations`, through `.Include` or
-  `AutoInclude()`), so a rule like `EnsureCanBeDeleted` or the active-reservation limit silently passes
-  on an empty collection. [Domain invariants] → Critical
-- `GetByEmailAsync` comparing the raw input instead of the normalized `Email` value (trimmed,
-  lower-cased), so login or the duplicate-email check misses an existing member. [Domain invariants] → Critical
-- An EF configuration that bypasses a value object (`Money`, `Email` stored as loose columns that can be
-  read back invalid), or a public setter/parameterless public constructor added to an entity for EF.
+**Domain and Result pattern**
+- A domain factory or method that throws for an expected business failure instead of returning a
+  `Result` (L03); a `DomainException`-style type. [Error handling] → Major
+- A handler that catches a domain exception or wraps a domain call in `try`. [Error handling] → Major
+- `.Value` of a `Result` read without checking `IsFailure` first, on a path a request can reach (test
+  setup and EF converters may). [Error handling] → Critical
+- A discarded domain `Result` in production code without a comment saying why it cannot fail.
+  [Error handling] → Major
+- `Error` without `Code` (L03 `Error(Code, Message, Type)`); cite the record. [Error handling] → Minor
+- `Result`/`Error` declared in `Features/` while `Domain/` uses them. [Slice boundaries] → Major
+- An entity without a private parameterless constructor (L03). [Domain invariants] → Minor
+- Public setters, `new` on an entity outside its factory and EF, a status assigned outside its entity, a
+  reservation or listing status changed outside `Listing`, or an expiry check using the wall clock.
   [Domain invariants] → Major
-- A database constraint that duplicates or changes a domain rule (a unique index the in-memory version
-  did not have). [Domain invariants] → Minor
-- Leftover in-memory repositories still registered in `Program.cs`, a second DI registration of the same
-  repository interface, or `DbContext`/repositories not registered as Scoped. [Slice boundaries] → Major
-- A `Features/` or `Domain/` file that references `CampusMarketDbContext`, `DbSet` or
-  `Microsoft.EntityFrameworkCore`. [Slice boundaries] → Major
-- An EF package other than `Microsoft.EntityFrameworkCore.Sqlite` (and its own dependencies) in the main
-  `*.csproj`, or a `Migrations/` folder when the target's skill forbids migrations. [Slice boundaries] → Minor
-- Configuration or repository files not named `<Entity>Configuration` / `Ef<Entity>Repository` (or the
-  target's own convention). [Naming] → Minor
+- `DateTime.Now/UtcNow` or `DateTimeOffset.Now/UtcNow` in `Domain/` or `Features/` (L03). [Domain invariants] → Major
+- A rule the domain does not enforce, with an input that breaks it (e.g. a negative price accepted by
+  `Money.Create`), including the reservation rules above. Name the input. [Domain invariants] → Critical
+- A password not going through `Password.Create`, or `Member.Create` accepting a blank hash.
+  [Domain invariants] → Major
+- An internal `List<T>` exposed instead of `IReadOnlyList<T>` (L01); a value object that is not a record
+  or is mutable (L01). [Domain invariants] → Major
+- A time interval compared other than half-open (`start1 < end2 && start2 < end1`, L01).
+  [Domain invariants] → Major
+- A `switch`/`if` on concrete types that a new subtype would force to change (L01). [CQRS violations] → Minor
+- An entity error message outside its `<Entity>Errors` catalog, or one message defined twice. [Naming] → Minor
 
-**Security** (auth; use the route table from step 1.4)
-- A route that changes state or returns member data, in a group without `RequireAuthorization()` or
-  marked `AllowAnonymous()`, other than the anonymous routes the target allows (CampusMarket: sign-up,
-  login, the two listing reads). Cite the `Map...` line. → Critical
-- An `AllowAnonymous()` route that injects `ICurrentUser` (it throws, and the request gets a 500). → Critical
-- The acting member read from the request: a `SellerId`, `BuyerId`, `CallerId` or `MemberId` in a
-  `*Request` record, a `[FromQuery]`/query parameter, or a route parameter passed into a command as
-  the actor instead of `currentUser.MemberId`. → Critical
-- A command that changes a member-owned resource (listing, reservation, member account) with no
-  ownership check anywhere between endpoint and domain. Name the request that lets one member change
-  another member's data. → Critical
-- A signing key, password or connection-string secret committed in `appsettings*.json`,
-  `launchSettings.json` or production code (test projects may set a throwaway key). → Critical
-- Token validation weakened: `ValidateLifetime`, `ValidateIssuerSigningKey`, `ValidateIssuer`,
-  `ValidateAudience` or `RequireSignedTokens` set to `false`; no `ValidAlgorithms`; a signing key that
-  is not validated for length at startup. → Critical
-- Passwords stored or compared in plain text, hashed with a fast hash (`SHA256`, `MD5`, ...) instead of
-  a slow salted KDF, logged, or returned in a response DTO (`Password`, `PasswordHash`). → Critical
-- A token issued with `DateTime.UtcNow`/`DateTimeOffset.UtcNow` instead of `TimeProvider`. → Major
-- Login returning a different status or message for an unknown email than for a wrong password. → Major
-- A `ClockSkew` larger than the target documents, or an access-token lifetime longer than the target
-  documents (CampusMarket: `ClockSkew = TimeSpan.Zero`, 60 minutes). → Minor
+**Commands, queries, handlers (L06)**
+- A query handler using `IUnitOfWork`, `SaveChangesAsync`, `Add`/`Remove` or a mutating domain method.
+  [CQRS violations] → Critical
+- A command handler that changes data but never saves, or saves before the domain check.
+  [CQRS violations] → Critical
+- A command handler changing an entity loaded through an `AsNoTracking()` read (the change is lost).
+  [Error handling] → Critical
+- A command handler saving more than once per request. [CQRS violations] → Minor
+- Commands without `ICommand<TResult>` / no `Unit` for void commands; cite `ICommandHandler.cs` once.
+  [CQRS violations] → Minor
+- Handlers registered one by one instead of one assembly scan (`AddHandlers`); cite each registration
+  method. [CQRS violations] → Minor
+- A handler not registered in DI, created with `new`, or injecting another handler. [CQRS violations] → Major
+- A mediator library (MediatR, Mediator, Wolverine, Brighter, ...). [CQRS violations] → Critical
+- `catch (ConcurrencyConflictException/UniqueConstraintException)` away from `SaveChangesAsync`, or where it
+  cannot happen (a concurrency catch around a pure insert). [Error handling] → Minor
+- An ownership check in the endpoint instead of the handler. [CQRS violations] → Major
 
-**Test quality** (`tests/**`)
-- `PackageReference` to `Moq`, `NSubstitute`, `FakeItEasy`, `JustMock`, `AutoFixture`; or
-  `FluentAssertions` with a version that is not `7.*`/`7.x`. → Critical
-- A test method with no assertion (`Should()`, `Assert.`), or an assertion that cannot fail
-  (`true.Should().BeTrue()`, asserting the value just arranged). → Critical
-- An integration test that does not assert all three of status code, response body and database
-  state (for a 204, the body check is `content` empty; a failure test must still check the database is
-  unchanged). → Major
-- A slice with no happy-path or no failure integration test. Cite the line of the test class
-  declaration (or the endpoint's `Map` line if the class does not exist). This includes the
-  reservation slices and the auth slices (`Login`, `GetCurrentMember`). → Major
-- A protected route with no integration test showing 401 without a token (one parameterized test
-  over a table of routes counts for every route in it), or an ownership rule with no test showing
-  403 for another member. Cite the endpoint's `Map` line. → Major
-- Integration tests that authenticate through a fake authentication handler or a stub
-  `ICurrentUser`, so JWT validation never runs; or no test at all for an expired token, a forged
-  or wrong-key token, and a login with a wrong password. Use real tokens from the app's own
-  `IAccessTokenIssuer`. → Major
-- A unit test for a handler that checks ownership or authentication (`Login`, the reservation
-  handlers, any handler returning `Error.Forbidden`) missing the failure branch, so coverage of that
-  handler is below 100%. → Major
-- Shared mutable state between tests (`static` fields with data, a database or connection shared by
-  the class fixture), `[Collection]`/ordering attributes used to force order, a test reading data
-  another test created. → Major
-- In-memory SQLite connection closed or disposed before the test ends, a file-based database, or the
-  EF Core InMemory provider in integration tests. → Major
-- `if`, `else`, `switch`, `?:`, `for`, `foreach`, `while` inside a test method body. → Major
-- `DateTime.Now`/`UtcNow`, `Thread.Sleep`, `Task.Delay` in tests. → Major
-- Several unrelated behaviors in one test (two Acts, or asserts on unrelated outcomes). → Minor
-- Copy-pasted `[Fact]`s that differ only by input and should be a `[Theory]`. Cite the first one. → Minor
-- Asserting implementation details (that a fake's method was called N times, private fields via
-  reflection) instead of the observable result. → Minor
-- AAA blocks not separated by one blank line, or `// Arrange`-style comments when the target's rules
-  forbid them. → Minor
-- A test file whose folder does not mirror the production file it tests. → Minor
-- `COVERAGE.md` (or equivalent) missing, or an excluded file/filter in the `*.csproj` that is not listed
-  there with a justification, or an exclusion of code that can be unit-tested (domain or handler). → Major
+**Endpoints and HTTP (L02, L06)**
+- An endpoint taking a repository, `DbContext`, `IUnitOfWork` or `TimeProvider`, calling domain methods, or
+  containing `try/catch`, LINQ or an `if` on business data. [CQRS violations] → Major
+- An endpoint mapping errors itself instead of `result.Error.ToProblem()`. [Error handling] → Major
+- `ToProblem()` not mapping an `ErrorType` a handler can return (a 500). [Error handling] → Critical
+- A wrong status for an `ErrorType`, an error without a ProblemDetails body, 401 for "not your resource" or
+  403 for bad credentials. [Error handling] → Major
+- `Ok(null)` or an empty `Ok` for a missing resource instead of `NotFound`. [Error handling] → Major
+- Routes not grouped with `MapGroup(...).WithTags(...)` through an extension method. [CQRS violations] → Minor
+- A `{id}` route parameter without `:guid`; cite each `Map...` line. [Error handling] → Minor
+- A `Location` header from a hard-coded `"/api/v1/..."` string instead of a named route (`.WithName` +
+  `CreatedAtRoute`), or pointing to another resource than the one created. [Error handling] → Minor
+- `.Result`, `.Wait()`, `GetAwaiter().GetResult()` in production code. [Error handling] → Major
+- A repository or Unit of Work call without the `CancellationToken`. [Error handling] → Minor
+
+**Persistence (L04, L05)**
+- A repository calling `SaveChangesAsync` or returning `bool` for a save. [Slice boundaries] → Major
+- No `IUnitOfWork` in `Domain/`, `IUnitOfWork` not resolved from the same Scoped `DbContext`, or
+  `DbContext`/repositories/`IUnitOfWork` not Scoped. [Slice boundaries] → Major
+- `Features/` referencing EF Core, SQLite or `DbUpdate*` exceptions; a command handler using the `DbContext`
+  directly (a query handler with `AsNoTracking()` and a projection is allowed). [Slice boundaries] → Major
+- A repository interface that differs between `Domain/` and `Infrastructure/`, or a generic
+  `IRepository<T>`. [Slice boundaries] → Major
+- Configurations not applied through `ApplyConfigurationsFromAssembly`. [Slice boundaries] → Minor
+- A uniqueness rule with only check-then-insert and no unique index. [Domain invariants] → Major
+- A database unique/concurrency error answered differently from the matching pre-check. [Error handling] → Minor
+- A query handler using tracked reads (no `AsNoTracking()`). [CQRS violations] → Minor
+- Loading every row of a table, then filtering, sorting or paging in memory; cite the load.
+  [CQRS violations] → Major
+- A read that does not load what the domain needs (e.g. `Listing` without `Reservations`), or
+  `GetByEmailAsync` comparing raw input instead of the normalized `Email`. [Domain invariants] → Critical
+- A domain-generated id without `ValueGeneratedNever()`. [Domain invariants] → Major
+- An enum without `HasConversion<string>()` or without `HasMaxLength(20)`. [Domain invariants] → Minor
+- A multi-value value object stored as one converted column instead of `ComplexProperty`.
+  [Domain invariants] → Major
+- A `decimal`, `DateTime` or `DateTimeOffset` compared, sorted or filtered in SQL on SQLite without a
+  converter that makes it comparable (only values compared in memory are fine). [Error handling] → Critical
+- Startup without `GetMigrations().Any()` → `MigrateAsync()` else `EnsureCreatedAsync()`, or synchronous.
+  [Error handling] → Minor
+- No development-only, idempotent seeding through the factories, or seeding that is not. [Domain invariants] → Minor
+- Configuration or repository files not named `<Entity>Configuration` / `Ef<Entity>Repository`. [Naming] → Minor
+
+**Slice boundaries and DI**
+- A slice using a type from another slice instead of `Features/Common/`, or an endpoint reusing another
+  slice's query, handler or response; Request/Response DTOs shared between slices (L02). → Major
+- `Domain/` using ASP.NET Core, EF Core, `Features` or `Infrastructure`; a handler using `Infrastructure`
+  or ASP.NET Core, or returning a domain entity instead of a DTO. → Major
+- JWT or ASP.NET auth types (`JwtBearer`, `ClaimsPrincipal`, `HttpContext`, ...) in a handler or `Domain/`. → Major
+- A Singleton holding mutable state in a non-thread-safe collection; services registered after
+  `builder.Build()`; dependencies on concrete types where the course injects an interface (L01). → Major
+- A slice folder missing its command/query, handler or endpoint. → Minor
+
+**Security** (use the route table)
+- A state-changing or member-data route without authorization, other than the allowed anonymous routes;
+  cite the `Map...` line. → Critical
+- An `AllowAnonymous()` route injecting `ICurrentUser` (a 500). → Critical
+- The actor (`SellerId`, `BuyerId`, `CallerId`, `MemberId`) taken from a request body, query string or
+  route parameter instead of `currentUser.MemberId`. → Critical
+- A change to a member-owned resource with no ownership check anywhere; name the request that abuses it. → Critical
+- A committed signing key, password or connection-string secret (test projects may set a throwaway key). → Critical
+- Weakened token validation (`Validate*` set to `false`, no `ValidAlgorithms`, key length not validated
+  at startup). → Critical
+- Passwords stored or compared in plain text, fast-hashed, logged, or returned in a DTO. → Critical
+- A token issued with the wall clock instead of `TimeProvider`; login answering differently for unknown
+  email and wrong password. → Major
+- A larger `ClockSkew` or longer token lifetime than documented. → Minor
+
+**Tests**
+- A mocking library (`Moq`, `NSubstitute`, `FakeItEasy`, `JustMock`, `AutoFixture`) or FluentAssertions
+  other than 7.x; a test without an assertion or with one that cannot fail; a test file that does not
+  compile. → Critical
+- A domain test asserting an exception for a business rule instead of the `Result`. → Major
+- A domain success test that never checks the `Result` of its action. → Minor
+- A command handler test class with no test proving the commit (`SaveCount`), or a save catch with no
+  test. → Major
+- An integration test not asserting status code, body (empty for 204) and database state (unchanged on
+  failure); a slice without a happy-path or a failure test. → Major
+- A protected route without a 401 test (a parameterized route table counts), an ownership rule without a
+  403 test, auth faked instead of real tokens, or no test for expired token, wrong-key token and wrong
+  password. → Major
+- A `WebApplicationFactory` leaving config reload-on-change on (one inotify watcher per host; parallel runs
+  fail with `IOException`); cite `ConfigureWebHost`. → Major
+- A handler checking ownership or authentication without a unit test for the failure branch. → Major
+- Shared mutable state, ordering attributes, or tests reading another test's data; an in-memory SQLite
+  connection closed early, a file database, or the EF InMemory provider. → Major
+- `if/else/switch/?:/for/foreach/while` in a test method body; `DateTime.Now/UtcNow`, `Thread.Sleep`,
+  `Task.Delay` in tests. → Major
+- Several behaviors in one test; copy-pasted `[Fact]`s that should be a `[Theory]` (cite the first);
+  asserting implementation details (`SaveCount` is allowed); AAA blocks not separated by blank lines; a test
+  folder not mirroring production; entity setup repeated instead of the shared builders. → Minor
+- `COVERAGE.md` missing, an exclusion not justified there, or an excluded file that can be unit-tested
+  (domain, handlers, `ErrorExtensions`). → Major
 
 **Naming**
 - Test class not `<ClassUnderTest>Tests`; test method not matching
-  `^Given_[A-Za-z0-9]+_When_[A-Za-z0-9]+_Then_[A-Za-z0-9]+$`. → Minor
-- Command not `<UseCase>Command`, query not `<UseCase>Query`, handler not `<UseCase>Handler`,
-  endpoint not `<UseCase>Endpoint`, a query named like a command or the reverse (`CreateXQuery`). → Minor
-- A file name that differs from the type it contains, or a namespace that does not match the folder. → Minor
-- An async method without the `Async` suffix where the target's convention uses it. → Minor
+  `^Given_[A-Za-z0-9]+_When_[A-Za-z0-9]+_Then_[A-Za-z0-9]+$`; command/query/handler/endpoint not named
+  `<UseCase>Command/Query/Handler/Endpoint` (or a query named like a command); a file name different from
+  its type; a namespace not matching the folder; a missing `Async` suffix where the target uses it. → Minor
 
-### 5. Verify every finding (mandatory, before writing the table)
+## Verify every finding (before writing)
 
-For each candidate row:
-1. Re-open the file with Read at that line and confirm the line contains the code you describe. The
-   cited line is the **first line of the offending statement** (for a missing thing: the line of the
-   declaration it is missing from). Line numbers are 1-based, as Read shows them.
-2. Check it is not an allowed exception: a rule in the target's own skills or README, an exclusion
-   already justified in `COVERAGE.md`, test fakes deliberately using `DateTimeOffset` constants, EF
-   configuration using a private constructor, the domain's own `throw new DomainException(...)`
-   (throwing in the **domain** is correct; only handlers must not throw), `catch (DomainException)`
-   in a handler (allowed), `new` on records, DTOs, `Error` or `ProblemDetails`, a throwaway
-   signing key set by a test factory, a test factory replacing `TimeProvider` or the JWT
-   `LifetimeValidator` so token expiry follows the fake clock, and `HttpCurrentUser` throwing when
-   no `sub` claim is present (a deliberate guard).
-   For a Security row, also confirm the hole end to end: re-read the route table entry, the endpoint
-   and the handler, and name the concrete request (method, route, whose token) that shows it.
-3. Check it is not a duplicate of another row.
-4. Drop the row if any check fails. A shorter, correct table is better than a long one.
+1. Re-open the file with Read and confirm the cited line (1-based; the first line of the offending
+   statement, or the declaration something is missing from) still contains what you describe.
+2. Drop it if it is an accepted or documented deviation, a `COVERAGE.md`-justified exclusion, or one of:
+   `throw` in `Result.Value`, the `UnreachableException` arm of `ToProblem()`, the `DbContext` throwing the
+   two translated exceptions; `.Value` in test setup, builders and EF converters; EF or factories using
+   private constructors and object initializers; `new` on records, DTOs, `Error`, `ProblemDetails`; test
+   fakes using `DateTimeOffset` constants; a test factory's throwaway key or its `TimeProvider`/
+   `LifetimeValidator` replacement; `HttpCurrentUser` throwing without a `sub` claim.
+3. For a Security row, confirm the hole end to end (route table, endpoint, handler) and name the request.
+4. Drop duplicates. A shorter, correct table beats a long one.
 
-## Output format (the review body, exactly this)
+## Output
 
-Line 1, the summary:
+The review body is exactly:
 
 ```
 **Summary:** <N> findings (<c> Critical, <M> Major, <m> Minor) in <repo name> at <short commit hash>.
-```
 
-Then one blank line, then **one** Markdown table with exactly these columns:
-
-```
 | # | File:Line | Severity | Category | Problem | Proposed fix |
 |:---:|:---|:---:|:---|:---|:---|
 ```
 
-Rules for the table:
-- Sorted by severity (**Critical**, then **Major**, then **Minor**), then by file path, then by line.
-  `#` is 1, 2, 3, ... in that final order.
-- `File:Line` is a single location in backticks, for example `` `Features/Listings/GetListings/GetListingsHandler.cs:27` ``.
-- `Problem` is one sentence saying what is wrong and why it matters, quoting the offending code in
-  backticks when it is short.
-- `Proposed fix` is one or two sentences, concrete enough to apply without asking: what to change and
-  to what (name the type, method, status or package version). When the code was generated by a
-  skill in `.claude/skills/`, end with "Fix in the `<skill>` skill and regenerate." because generated code
-  is not edited by hand. Hand-written code (in CampusMarket: everything under `Features/Auth/`,
-  `Infrastructure/Authentication/`, the auth changes in other slices, and `tests/**/Auth/`) gets a
-  direct fix with no regenerate sentence.
-- One line per row: no line breaks inside cells; escape `|` inside a cell as `\|`.
-- No other tables, headings, notes or explanations inside the review body.
+- Rows sorted by severity (Critical, Major, Minor), then path, then line; `#` numbered in that order.
+- `File:Line` is one location in backticks.
+- `Problem`: one sentence on what is wrong and why it matters, quoting short code; course rows name the
+  lecture (e.g. "L05").
+- `Proposed fix`: one or two concrete sentences (type, method, status or version). For code generated by a
+  skill in `.claude/skills/`, end with "Fix in the `<skill>` skill and regenerate."; hand-written code
+  (CampusMarket: `Features/Auth/`, `Infrastructure/Authentication/`, `tests/**/Auth/`) gets a direct fix.
+- One line per row, `|` escaped as `\|`, no other tables, headings or notes in the body.
+- With no findings, the body is only:
+  `**Summary:** 0 findings (0 Critical, 0 Major, 0 Minor) in <repo name> at <short commit hash>. No issues found.`
+- `<repo name>`: last segment of `git remote get-url origin` without `.git`, or the folder name.
+  `<short commit hash>`: `git rev-parse --short HEAD` in the target.
 
-**If there are no findings**, the review body is only:
+Example row (invented, format only):
 
-```
-**Summary:** 0 findings (0 Critical, 0 Major, 0 Minor) in <repo name> at <short commit hash>. No issues found.
-```
-
-Do not add filler rows, "nice to have" suggestions or praise to avoid an empty result.
-
-`<repo name>` is the last segment of `git remote get-url origin` without `.git` (for example
-`campus-market`), or the target folder's name when there is no remote. `<short commit hash>` is
-`git rev-parse --short HEAD` in the target.
+| 1 | `Infrastructure/Persistence/Repositories/EfMemberRepository.cs:18` | Major | Slice boundaries | `Add` calls `db.SaveChangesAsync()` itself, so two writes can never share a transaction (L05). | Make `Add` only call `db.Members.Add(member)` and commit through `IUnitOfWork.SaveChangesAsync` in the handler. Fix in the `efcore-sqlite-repositories` skill and regenerate. |
 
 ## Writing REVIEW.md
 
-The "review body" is the summary line plus the table (or the "No issues found." summary). Put it in
-`<home repository root>/REVIEW.md` under a section heading that identifies the target:
+Put the body under `## <repo name>`, preceded by one line and a blank line:
+`Reviewed on <YYYY-MM-DD> at commit `<short commit hash>` (own repository | classmate's repository: <remote URL or path>).`
 
-```
-## <repo name>
-```
+1. No `REVIEW.md`: create it with `# Code review`, a blank line, then the section (Write).
+2. No section for this repository: append it after one blank line (Edit); keep the rest unchanged.
+3. A section exists: replace only it, up to the next `## ` or the end of the file (Edit); every other
+   section stays byte-for-byte the same. Never rewrite the whole file.
 
-Directly under the heading, one line saying what was reviewed, then a blank line, then the review body:
+Read `REVIEW.md` back: the section is there with exactly one table (or the "No issues found." line), and
+the other sections are unchanged.
 
-```
-Reviewed on <YYYY-MM-DD> at commit `<short commit hash>` (<"own repository" | "classmate's repository: <remote URL or path>">).
-```
+## Before answering
 
-1. **No `REVIEW.md` yet**: create it with the title `# Code review`, one blank line, then the section.
-2. **`REVIEW.md` exists, with no `## <repo name>` section**: Read it, then append the section at the
-   end, separated from the previous content by one blank line. Keep everything already there unchanged.
-3. **`REVIEW.md` already has a `## <repo name>` section** (a re-run on the same repository): replace
-   that section only, from its heading up to the next `## ` heading or the end of the file, with the
-   new section. Every other section stays byte-for-byte the same.
-4. Use Edit for cases 2 and 3 and Write only for case 1. Never rewrite the whole file to change one section.
-5. Section order: the home repository's own section first if it is created first; otherwise sections stay
-   in the order they were added. Do not sort or reformat existing sections.
-
-After writing, Read `REVIEW.md` back and check the section is there, contains exactly one table (or the
-"No issues found." line), and that the other sections did not change.
-
-## Example (format only: the paths, lines and problems below are invented for illustration and must never be copied into a real review)
-
-**Summary:** 5 findings (2 Critical, 2 Major, 1 Minor) in campus-market at a1b2c3d.
-
-| # | File:Line | Severity | Category | Problem | Proposed fix |
-|:---:|:---|:---:|:---|:---|:---|
-| 1 | `Features/Listings/GetListingById/GetListingByIdHandler.cs:24` | Critical | CQRS violations | The query calls `listings.UpdateAsync(listing, cancellationToken)` to bump a view counter, so a GET changes state. | Remove the `UpdateAsync` call and the counter increment from the query handler; if view counts are needed, add a separate `RecordListingView` command. Fix in the `cqrs` skill and regenerate. |
-| 2 | `Features/Listings/ReserveListing/ReserveListingRequest.cs:3` | Critical | Security | `ReserveListingRequest(Guid BuyerId)` lets any logged-in member reserve in another member's name: `POST /api/v1/listings/{id}/reservations` with the seller's token and `{"buyerId": "<someone else>"}` succeeds. | Delete `ReserveListingRequest`, inject `ICurrentUser` in `ReserveListingEndpoint` and build `ReserveListingCommand(id, currentUser.MemberId)`. |
-| 3 | `Features/Members/CreateMember/CreateMemberEndpoint.cs:18` | Major | CQRS violations | The endpoint checks `if (request.Email.EndsWith("@student.uvt.ro"))` itself, so a business rule lives outside the handler and the domain. | Move the check into `Email.Create` (throwing `DomainException`) and let the handler map it to `Error.Validation`. Fix in the `cqrs` skill and regenerate. |
-| 4 | `tests/CampusMarket.IntegrationTests/Listings/DeleteListingTests.cs:41` | Major | Test quality | `Given_ActiveListing_When_Deleting_Then_ReturnsConflict` asserts the 409 status and body but never checks that the listing is still in the database. | After the HTTP call, load the listing with `QueryDbAsync` and assert it still exists with the same `Status` and `Version`. Fix in the `integration-testing` skill and regenerate. |
-| 5 | `tests/CampusMarket.UnitTests/Domain/Listings/MoneyTests.cs:12` | Minor | Naming | The test is named `Create_NegativeAmount_Throws`, which does not follow `Given_<state>_When_<action>_Then_<expected>`. | Rename it to `Given_NegativeAmount_When_Creating_Then_ThrowsDomainException`. Fix in the `unit-testing` skill and regenerate. |
-
-## Before you answer, check every item
-
-1. `git status --porcelain` gives the same output as at the start in the target and in the home
-   repository, except for `REVIEW.md` in the home repository (you changed no code).
-2. Every row's file exists and you re-opened it at the cited line in step 5.
-3. Every Severity is one of Critical / Major / Minor, and every Category is one of the seven names, spelled exactly.
-4. The review covers all five parts, every slice in the target's `Features/` (including the reservation
-   and auth slices), and the route table: every state-changing route was checked for authentication and
-   ownership.
-5. Rows are sorted by severity, then path, then line, and `#` is sequential.
-6. The counts in the summary line equal the rows in the table.
-7. `REVIEW.md` at the home repository root has the `## <repo name>` section with this review body, and
-   every other section is unchanged.
-8. Your answer contains the review body, followed by one line: `Written to REVIEW.md (section "<repo name>": created | appended | replaced).`
+1. `git status --porcelain` unchanged in the target and the home repository, except `REVIEW.md`.
+2. Every row re-opened at its line; severities and categories from the fixed lists.
+3. All five parts, every slice and every state-changing route covered.
+4. No accepted deviation reported; course rows name their lecture.
+5. Sorted, numbered, and the summary counts match the rows.
+6. Answer with the review body, then: `Written to REVIEW.md (section "<repo name>": created | appended | replaced).`

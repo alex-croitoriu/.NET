@@ -7,3 +7,5 @@ obj/
 *.db-shm
 *.db-wal
 coverage/
+web/node_modules/
+web/dist/

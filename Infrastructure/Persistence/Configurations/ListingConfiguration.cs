@@ -31,6 +31,22 @@ public sealed class ListingConfiguration : IEntityTypeConfiguration<Listing>
             price.Property(m => m.Currency).IsRequired().HasMaxLength(3);
         });
 
+        // Optional complex properties: null in the domain means NULL columns in the table.
+        builder.ComplexProperty(l => l.OriginalPrice, price =>
+        {
+            price.Property(m => m.Amount).HasConversion<double>();
+            price.Property(m => m.Currency).IsRequired().HasMaxLength(3);
+        });
+
+        builder.ComplexProperty(l => l.SoldPrice, price =>
+        {
+            price.Property(m => m.Amount).HasConversion<double>();
+            price.Property(m => m.Currency).IsRequired().HasMaxLength(3);
+        });
+
+        builder.Property(l => l.PurchasedOn);
+        builder.Property(l => l.SoldAt);
+
         builder.Property(l => l.Version).IsConcurrencyToken();
 
         builder.Property(l => l.CreatedAt).IsRequired();

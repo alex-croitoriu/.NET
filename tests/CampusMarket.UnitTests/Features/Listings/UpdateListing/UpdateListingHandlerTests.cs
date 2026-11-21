@@ -12,7 +12,7 @@ public sealed class UpdateListingHandlerTests
     private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly UpdateListingHandler _handler;
 
-    public UpdateListingHandlerTests() => _handler = new UpdateListingHandler(_listings, _unitOfWork);
+    public UpdateListingHandlerTests() => _handler = new UpdateListingHandler(_listings, _unitOfWork, new FakeClock(Build.Now));
 
     private static UpdateListingCommand Command(Guid id, string? title = " Linear Algebra ", string? currency = "eur", Guid? callerId = null) =>
         new(id, callerId ?? TestIds.SellerId, title, "Some notes", ListingCategory.ProblemSet, ItemCondition.Worn, 45.5m, currency);
@@ -137,5 +137,36 @@ public sealed class UpdateListingHandlerTests
 
         result.Error!.Type.Should().Be(ErrorType.Conflict);
         result.Error.Message.Should().Be($"Listing {listing.Id} was changed by another request.");
+    }
+
+    [Fact]
+    public async Task Given_OriginalPriceAndPurchaseDate_When_Updating_Then_TheyAreStored()
+    {
+        var listing = Build.DraftListing();
+        _listings.Seed(listing);
+        var command = new UpdateListingCommand(listing.Id, TestIds.SellerId, "Linear Algebra", null,
+            ListingCategory.Textbook, ItemCondition.Good, 50m, "RON", 120m, new DateOnly(2025, 9, 1));
+
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        var stored = _listings.Stored.Single();
+        stored.OriginalPrice.Should().Be(Money.Create(120m).Value);
+        stored.PurchasedOn.Should().Be(new DateOnly(2025, 9, 1));
+    }
+
+    [Fact]
+    public async Task Given_NegativeOriginalPrice_When_Updating_Then_ReturnsValidationAndListingIsUnchanged()
+    {
+        var listing = Build.DraftListing();
+        _listings.Seed(listing);
+        var command = new UpdateListingCommand(listing.Id, TestIds.SellerId, "Linear Algebra", null,
+            ListingCategory.Textbook, ItemCondition.Good, 50m, "RON", -1m);
+
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
+
+        result.Error!.Type.Should().Be(ErrorType.Validation);
+        result.Error.Message.Should().Be("Amount cannot be negative.");
+        _listings.Stored.Single().Version.Should().Be(1);
     }
 }

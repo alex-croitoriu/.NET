@@ -20,6 +20,14 @@ public sealed class Listing
     public Money AskingPrice { get; private set; } = null!;
     public ListingStatus Status { get; private set; }
 
+    // Optional data used by the price suggestion module (original retail price and purchase date).
+    public Money? OriginalPrice { get; private set; }
+    public DateOnly? PurchasedOn { get; private set; }
+
+    // Set only by ConfirmSale: the price and the moment of the sale.
+    public Money? SoldPrice { get; private set; }
+    public DateTimeOffset? SoldAt { get; private set; }
+
     public int Version { get; private set; }
 
     public DateTimeOffset CreatedAt { get; private init; }
@@ -37,7 +45,9 @@ public sealed class Listing
         ItemCondition condition,
         Money? askingPrice,
         DateTimeOffset createdAt,
-        Guid? id = null)
+        Guid? id = null,
+        Money? originalPrice = null,
+        DateOnly? purchasedOn = null)
     {
         var validId = Guard.NotEmpty(id ?? Guid.NewGuid(), nameof(id));
         if (validId.IsFailure)
@@ -56,7 +66,8 @@ public sealed class Listing
             Version = 1
         };
 
-        var setDetails = listing.SetDetails(title, description, category, condition, askingPrice);
+        var setDetails = listing.SetDetails(
+            title, description, category, condition, askingPrice, originalPrice, purchasedOn, createdAt);
         if (setDetails.IsFailure)
             return setDetails.Error;
 
@@ -68,12 +79,15 @@ public sealed class Listing
         string? description,
         ListingCategory category,
         ItemCondition condition,
-        Money? askingPrice)
+        Money? askingPrice,
+        Money? originalPrice,
+        DateOnly? purchasedOn,
+        DateTimeOffset now)
     {
         if (Status is ListingStatus.Reserved or ListingStatus.Sold)
             return ListingErrors.CannotEdit(Status);
 
-        var setDetails = SetDetails(title, description, category, condition, askingPrice);
+        var setDetails = SetDetails(title, description, category, condition, askingPrice, originalPrice, purchasedOn, now);
         if (setDetails.IsFailure)
             return setDetails.Error;
 
@@ -145,8 +159,25 @@ public sealed class Listing
         // Cannot fail: a Reserved listing always holds exactly one Active reservation.
         _ = _reservations.First(r => r.Status == ReservationStatus.Active).Confirm();
         Status = ListingStatus.Sold;
+        SoldPrice = AskingPrice;
+        SoldAt = now;
         Touch();
         return Result.Success();
+    }
+
+    // Complete months between the purchase and the given moment; null when the purchase date is unknown.
+    public int? AgeInMonthsAt(DateTimeOffset at)
+    {
+        if (PurchasedOn is null)
+            return null;
+
+        var purchased = PurchasedOn.Value;
+        var on = DateOnly.FromDateTime(at.UtcDateTime);
+        var months = (on.Year - purchased.Year) * 12 + on.Month - purchased.Month;
+        if (on.Day < purchased.Day)
+            months--;
+
+        return Math.Max(0, months);
     }
 
     public Result CheckCanBeDeleted() =>
@@ -176,7 +207,10 @@ public sealed class Listing
         string? description,
         ListingCategory category,
         ItemCondition condition,
-        Money? price)
+        Money? price,
+        Money? originalPrice,
+        DateOnly? purchasedOn,
+        DateTimeOffset now)
     {
         var validTitle = Guard.NotBlank(title, nameof(Title), MaxTitleLength);
         if (validTitle.IsFailure)
@@ -199,11 +233,24 @@ public sealed class Listing
         if (price.Amount <= 0)
             return ListingErrors.PriceNotPositive;
 
+        if (originalPrice is not null)
+        {
+            if (originalPrice.Amount <= 0)
+                return ListingErrors.OriginalPriceNotPositive;
+            if (originalPrice.Currency != price.Currency)
+                return ListingErrors.CurrencyMismatch;
+        }
+
+        if (purchasedOn is not null && purchasedOn.Value > DateOnly.FromDateTime(now.UtcDateTime))
+            return ListingErrors.PurchaseDateInFuture;
+
         Title = validTitle.Value;
         Description = validDescription.Value;
         Category = validCategory.Value;
         Condition = validCondition.Value;
         AskingPrice = price;
+        OriginalPrice = originalPrice;
+        PurchasedOn = purchasedOn;
         return Result.Success();
     }
 

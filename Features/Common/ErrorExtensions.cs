@@ -7,7 +7,6 @@ namespace CampusMarket.Features.Common;
 
 public static class ErrorExtensions
 {
-    // The single place that turns a domain Error into an RFC 9457 ProblemDetails response.
     public static ProblemHttpResult ToProblem(this Error error)
     {
         var (status, title) = error.Type switch
@@ -17,6 +16,7 @@ public static class ErrorExtensions
             ErrorType.Forbidden => (StatusCodes.Status403Forbidden, "Forbidden"),
             ErrorType.NotFound => (StatusCodes.Status404NotFound, "Not found"),
             ErrorType.Conflict => (StatusCodes.Status409Conflict, "Conflict"),
+            ErrorType.Unavailable => (StatusCodes.Status503ServiceUnavailable, "Service unavailable"),
             _ => throw new UnreachableException($"ErrorType {error.Type} has no HTTP status.")
         };
 

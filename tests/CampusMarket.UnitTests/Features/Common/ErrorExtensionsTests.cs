@@ -12,6 +12,7 @@ public sealed class ErrorExtensionsTests
     [InlineData(ErrorType.Forbidden, 403, "Forbidden")]
     [InlineData(ErrorType.NotFound, 404, "Not found")]
     [InlineData(ErrorType.Conflict, 409, "Conflict")]
+    [InlineData(ErrorType.Unavailable, 503, "Service unavailable")]
     public void Given_Error_When_ConvertingToProblem_Then_StatusTitleAndDetailMatch(ErrorType type, int status, string title)
     {
         var error = new Error(type, "Something went wrong.");

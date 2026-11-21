@@ -8,6 +8,15 @@ public static class ListingErrors
 
     public static readonly Error PriceNotPositive = Error.Validation("Price must be greater than zero.");
 
+    public static readonly Error OriginalPriceNotPositive =
+        Error.Validation("Original price must be greater than zero.");
+
+    public static readonly Error CurrencyMismatch =
+        Error.Validation("Original price must use the same currency as the asking price.");
+
+    public static readonly Error PurchaseDateInFuture =
+        Error.Validation("Purchase date cannot be in the future.");
+
     public static readonly Error SellerReservesOwn = Error.Conflict("Sellers cannot reserve their own listing.");
 
     public static readonly Error TooManyReservations = Error.Conflict(

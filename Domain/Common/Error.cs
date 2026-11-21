@@ -6,7 +6,8 @@ public enum ErrorType
     NotFound,
     Unauthorized,
     Forbidden,
-    Conflict
+    Conflict,
+    Unavailable
 }
 
 public sealed record Error(ErrorType Type, string Message)
@@ -16,4 +17,5 @@ public sealed record Error(ErrorType Type, string Message)
     public static Error Unauthorized(string message) => new(ErrorType.Unauthorized, message);
     public static Error Forbidden(string message) => new(ErrorType.Forbidden, message);
     public static Error Conflict(string message) => new(ErrorType.Conflict, message);
+    public static Error Unavailable(string message) => new(ErrorType.Unavailable, message);
 }

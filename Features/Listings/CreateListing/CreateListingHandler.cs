@@ -22,6 +22,15 @@ public sealed class CreateListingHandler(
         if (price.IsFailure)
             return price.Error;
 
+        Money? originalPrice = null;
+        if (command.OriginalPrice is { } originalAmount)
+        {
+            var original = Money.Create(originalAmount, command.Currency ?? Money.DefaultCurrency);
+            if (original.IsFailure)
+                return original.Error;
+            originalPrice = original.Value;
+        }
+
         var listing = Listing.Create(
             command.SellerId,
             command.Title,
@@ -29,7 +38,9 @@ public sealed class CreateListingHandler(
             command.Category,
             command.Condition,
             price.Value,
-            clock.GetUtcNow());
+            clock.GetUtcNow(),
+            originalPrice: originalPrice,
+            purchasedOn: command.PurchasedOn);
         if (listing.IsFailure)
             return listing.Error;
 

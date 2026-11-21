@@ -4,8 +4,10 @@ using CampusMarket.Features.Common;
 
 namespace CampusMarket.Features.Listings.UpdateListing;
 
-public sealed class UpdateListingHandler(IListingRepository listings, IUnitOfWork unitOfWork)
-    : ICommandHandler<UpdateListingCommand, UpdateListingResponse>
+public sealed class UpdateListingHandler(
+    IListingRepository listings,
+    IUnitOfWork unitOfWork,
+    TimeProvider clock) : ICommandHandler<UpdateListingCommand, UpdateListingResponse>
 {
     public async Task<Result<UpdateListingResponse>> HandleAsync(
         UpdateListingCommand command,
@@ -22,12 +24,24 @@ public sealed class UpdateListingHandler(IListingRepository listings, IUnitOfWor
         if (price.IsFailure)
             return price.Error;
 
+        Money? originalPrice = null;
+        if (command.OriginalPrice is { } originalAmount)
+        {
+            var original = Money.Create(originalAmount, command.Currency ?? Money.DefaultCurrency);
+            if (original.IsFailure)
+                return original.Error;
+            originalPrice = original.Value;
+        }
+
         var update = listing.Update(
             command.Title,
             command.Description,
             command.Category,
             command.Condition,
-            price.Value);
+            price.Value,
+            originalPrice,
+            command.PurchasedOn,
+            clock.GetUtcNow());
         if (update.IsFailure)
             return update.Error;
 

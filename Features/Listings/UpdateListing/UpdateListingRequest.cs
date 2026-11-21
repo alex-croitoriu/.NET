@@ -8,4 +8,6 @@ public sealed record UpdateListingRequest(
     ListingCategory Category,
     ItemCondition Condition,
     decimal Price,
-    string? Currency);
+    string? Currency,
+    decimal? OriginalPrice = null,
+    DateOnly? PurchasedOn = null);

@@ -135,4 +135,31 @@ public sealed class CreateListingHandlerTests
         result.Error.Message.Should().Be($"Seller {sellerId} does not exist.");
         _listings.Stored.Should().BeEmpty();
     }
+
+    [Fact]
+    public async Task Given_OriginalPriceAndPurchaseDate_When_CreatingListing_Then_TheyAreStored()
+    {
+        var command = new CreateListingCommand(_seller.Id, "Calculus I", null, ListingCategory.Textbook,
+            ItemCondition.Good, 50m, "RON", 120m, new DateOnly(2025, 9, 1));
+
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        var stored = _listings.Stored.Should().ContainSingle().Subject;
+        stored.OriginalPrice.Should().Be(Money.Create(120m).Value);
+        stored.PurchasedOn.Should().Be(new DateOnly(2025, 9, 1));
+    }
+
+    [Fact]
+    public async Task Given_NegativeOriginalPrice_When_CreatingListing_Then_ReturnsValidationAndStoresNothing()
+    {
+        var command = new CreateListingCommand(_seller.Id, "Calculus I", null, ListingCategory.Textbook,
+            ItemCondition.Good, 50m, "RON", -1m);
+
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
+
+        result.Error!.Type.Should().Be(ErrorType.Validation);
+        result.Error.Message.Should().Be("Amount cannot be negative.");
+        _listings.Stored.Should().BeEmpty();
+    }
 }

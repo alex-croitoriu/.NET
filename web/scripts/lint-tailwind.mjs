@@ -10,6 +10,10 @@
  * Uses the installed Tailwind compiler and this project's theme (src/index.css), so scale values
  * resolve exactly as in the build. Only classes inside string literals are checked (className,
  * cn(), cva()), so JavaScript such as `!blur` is never mistaken for a class.
+ *
+ * Also fails on Tailwind directives written inside CSS comments in src/index.css (e.g. "uses @theme
+ * inline"): the Tailwind VS Code extension (0.16) parses them as real at-rules and then reports a
+ * false "at-rule or selector expected" further down the file.
  */
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -84,6 +88,24 @@ for (const file of sourceFiles(src)) {
     if (!canonical || canonical === candidate) continue
     findings.push({ file, line: code.slice(0, position).split('\n').length, position, from: candidate, to: canonical })
   }
+}
+
+// Tailwind directives mentioned inside comments of the theme file (see header).
+const css = readFileSync(join(src, 'index.css'), 'utf8')
+const directiveInComment = []
+for (const comment of css.matchAll(/\/\*[\s\S]*?\*\//g)) {
+  for (const directive of comment[0].matchAll(/@(theme|utility|custom-variant|variant|apply|plugin|source|config|reference|tailwind)\b/g)) {
+    const offset = comment.index + directive.index
+    directiveInComment.push(`src/index.css:${css.slice(0, offset).split('\n').length}  "${directive[0]}" inside a comment`)
+  }
+}
+if (directiveInComment.length > 0) {
+  console.log(directiveInComment.join('\n'))
+  console.error(
+    `\n${directiveInComment.length} Tailwind directive(s) inside CSS comments. The Tailwind VS Code extension parses ` +
+      'them as real at-rules and reports false errors; reword without the "@" (e.g. "inline theme block").',
+  )
+  process.exit(1)
 }
 
 if (findings.length === 0) {

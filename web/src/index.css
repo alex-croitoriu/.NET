@@ -222,7 +222,7 @@
 }
 
 /* Rounded surfaces use `squircle` next to their rounded-* class. Never on rounded-full (avatars, dots).
-   The theme's rounded-* utilities read var(--radius) directly (@theme inline), so raising --radius on
+   The theme's rounded-* utilities read var(--radius) directly (inline theme block), so raising --radius on
    the element enlarges whichever radius step it already uses. Descendants that are not squircles are
    reset, so a skeleton inside a card keeps its normal radius. Unsupported browsers keep round corners. */
 @utility squircle {

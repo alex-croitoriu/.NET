@@ -1,7 +1,7 @@
 import { AnimatePresence, type HTMLMotionProps, motion } from "motion/react"
 import { type ReactNode, useState } from "react"
 
-import { skeletonExit, staggerChildren, useRevealVariants } from "@/shared/lib/motion"
+import { inViewOnce, skeletonExit, staggerChildren, useRevealVariants } from "@/shared/lib/motion"
 
 // Static map (not motion[as] at render time) so component identity never changes between renders.
 const tags = {
@@ -20,6 +20,9 @@ const tags = {
 type Tag = "div" | "section" | "header" | "footer" | "article" | "ul" | "ol" | "li" | "p" | "nav"
 
 type MotionTagProps = Omit<HTMLMotionProps<"div">, "variants" | "animate" | "exit"> & { as?: Tag }
+
+/** Runs its own entrance the first time it scrolls into view, instead of following its parent. */
+const inViewProps = { initial: "hidden", whileInView: "visible", viewport: inViewOnce } as const
 
 /**
  * Wraps every page. Staggers its direct <Reveal>/<RevealGroup> children (~60ms apart) on mount.
@@ -40,23 +43,34 @@ export function PageTransition({ as = "div", children, ...props }: MotionTagProp
  * and 0.98 → 1 scale. Takes its timing from the nearest <PageTransition>/<RevealGroup>/<ContentSwap>.
  * - `blur={false}` for blocks taller than the viewport (blurring a huge layer is expensive): fade only.
  * - `initial={false}` to show it without an entrance (items added after the first reveal).
+ * - `inView` to reveal on its own when scrolled into view (once), e.g. timeline steps one by one.
  * - Reduced motion: opacity only.
  */
-export function Reveal({ as = "div", blur = true, children, ...props }: MotionTagProps & { blur?: boolean }) {
+export function Reveal({
+  as = "div",
+  blur = true,
+  inView = false,
+  children,
+  ...props
+}: MotionTagProps & { blur?: boolean; inView?: boolean }) {
   const Comp = tags[as]
   const variants = useRevealVariants(blur)
   return (
-    <Comp variants={variants} {...props}>
+    <Comp variants={variants} {...(inView ? inViewProps : {})} {...props}>
       {children}
     </Comp>
   )
 }
 
-/** A list or grid whose <Reveal> children cascade in. Doesn't animate (or blur) itself. */
-export function RevealGroup({ as = "div", children, ...props }: MotionTagProps) {
+/**
+ * A list, grid or page section whose <Reveal> children cascade in. Doesn't animate (or blur) itself.
+ * `inView`: the cascade starts when the group scrolls into view (once) — use it for sections below
+ * the fold.
+ */
+export function RevealGroup({ as = "div", inView = false, children, ...props }: MotionTagProps & { inView?: boolean }) {
   const Comp = tags[as]
   return (
-    <Comp variants={staggerChildren} {...props}>
+    <Comp variants={staggerChildren} {...(inView ? inViewProps : {})} {...props}>
       {children}
     </Comp>
   )
@@ -73,11 +87,14 @@ export function ContentSwap({
   skeleton,
   children,
   className,
+  inView = false,
 }: {
   loading: boolean
   skeleton: ReactNode
   children: ReactNode
   className?: string
+  /** Below the fold: content that replaces the skeleton reveals when scrolled into view, not on arrival. */
+  inView?: boolean
 }) {
   // Content that replaces a skeleton runs its own entrance; content present from the start inherits.
   const [startedLoading] = useState(loading)
@@ -95,7 +112,7 @@ export function ContentSwap({
             key="content"
             className={className}
             variants={staggerChildren}
-            {...(startedLoading ? { initial: "hidden", animate: "visible" } : {})}
+            {...(startedLoading ? (inView ? inViewProps : { initial: "hidden", animate: "visible" }) : {})}
           >
             {children}
           </motion.div>

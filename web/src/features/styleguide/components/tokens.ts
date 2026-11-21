@@ -1,5 +1,5 @@
 export const colorGroups: { title: string; note: string; tokens: string[] }[] = [
-  { title: 'Surfaces', note: 'Page, cards and popovers, each with its text colour.', tokens: ['background', 'foreground', 'card', 'card-foreground', 'popover', 'popover-foreground'] },
+  { title: 'Surfaces', note: 'Page, cards and popovers, each with its text colour. Band: tinted sections behind wave dividers.', tokens: ['background', 'foreground', 'card', 'card-foreground', 'popover', 'popover-foreground', 'band'] },
   { title: 'Actions', note: 'Primary for the main action on a screen, secondary for supporting ones.', tokens: ['primary', 'primary-foreground', 'secondary', 'secondary-foreground', 'accent', 'accent-foreground'] },
   { title: 'Quiet and feedback', note: 'Muted for de-emphasised text and fills, destructive for irreversible actions and errors.', tokens: ['muted', 'muted-foreground', 'destructive', 'destructive-foreground'] },
   { title: 'Lines', note: 'Borders, input outlines and the focus ring.', tokens: ['border', 'input', 'ring'] },

@@ -52,7 +52,13 @@ src/
     api/                    http.ts (axios + orval mutator), problem.ts, generated/
 ```
 
-Current features: `listings` (browse and reserve), `members` (sign in, register, my reservations, session, `ProtectedRoute`, `UserMenu`) and `styleguide`.
+Current features:
+- `landing`: the home page at `/`, full-bleed.
+- `listings`: browse, reserve, and sell at `/listings/new`.
+- `members`: sign in, register, my reservations, session, `ProtectedRoute` and `UserMenu`.
+- `styleguide`.
+
+**Page width:** routes render inside a centred `max-w-6xl` container. A route that needs the full viewport width (backgrounds, bands) sets `handle: { fullBleed: true } satisfies RouteHandle` (`src/shared/lib/route-handle.ts`) and gives each of its sections its own `mx-auto max-w-6xl px-4 sm:px-6`.
 
 ### Import rules (enforced by `npm run lint`)
 
@@ -71,6 +77,8 @@ To add a feature, create `src/features/<name>/` with the folders above, export i
 - Georgia (`font-serif`) is for page and card headings and prices. Inter (`font-sans`) is for everything else. Use sentence case and no all-caps labels.
 - Prices use `tabular` (tabular figures).
 - **Squircle surfaces.** Every new rounded surface (cards, buttons, inputs, popovers, dialogs, badges, panels) gets the `squircle` utility next to its `rounded-*` class. Never put it on `rounded-full` elements (avatars, dots, pills). It applies `corner-shape: squircle` and scales the radius, only where the browser supports it.
+- **Bands and waves.** Alternate sections use `bg-band` (`--band`, the secondary colour mixed into the background, defined for both themes). Edges between sections are `<WaveDivider>` (`src/shared/ui/wave.tsx`), painted with the colour of the section they lead into (`text-band` going in, `<WaveDivider flip className="text-band">` coming out). Decorative waves are `<WaveLayer>` with a token colour at low opacity (`text-secondary/15`, `text-accent/70`). The front layer is `text-background`, so the hills sink into the next section. Anchor layers to the bottom of their section.
+- **Images.** Every `<img>` has `width`, `height` and `alt`. Use `loading="lazy"` except for the largest image above the fold (the hero gets `fetchPriority="high"`). Put images inside a `squircle rounded-*` container with `overflow-hidden` and use `object-cover` (plus `object-left` etc. when the subject isn't centred). Illustrations with a light background baked in get `dark:brightness-90`. Feature images live in `src/features/<feature>/assets/` and are imported, never referenced by URL string.
 - Dark mode is the `.dark` class on `<html>`, set by `ThemeProvider` (`src/shared/lib/theme.tsx`). `.light` re-scopes a subtree back to light (used by `/styleguide`); never put it on `<html>`.
 
 ## Components
@@ -99,6 +107,11 @@ Async actions show a spinner with `<Button loading>` (it disables the button and
 - **Every content block on a page uses `<Reveal>`**: the page header, a card, a form, a section, each list item. Reveal enters with `blurIn` (opacity 0 → 1, blur 10px → 0, y 8 → 0, scale 0.98 → 1, on a spring).
 - **Lists and grids use `<RevealGroup>`** with a `<Reveal as="li">` per item, so the items cascade. The group itself doesn't animate.
 - **Data that loads uses `<ContentSwap loading skeleton>`.** The skeleton fades out (150 ms) while the content blurs in over it, with no hard swap. Content that is already cached on mount takes part in the page entrance instead.
+- **Below the fold, reveal on scroll.** Sections use `<RevealGroup inView>` (and `<ContentSwap inView>` for data). They run once, when a quarter is visible (`inViewOnce`). Items that should arrive one at a time as you scroll (timeline steps) use `<Reveal inView viewport={inViewStep}>`.
+- **Scroll-linked motion** uses `useScroll` + `useTransform` on transform or opacity only (hero image scale, headline fade, timeline rail `scaleY`).
+  - Background parallax goes through `useParallax(scrollY, distance)`: 35% intensity under 640 px, off with reduced motion.
+  - Ambient drift goes through `drift(seconds)`, 20–30 s, linear, off with reduced motion (`<WaveLayer>` already does this).
+- **A page that is leaving must never navigate.** While it fades out it still renders, and when the URL has just changed it can still render once against the old route (for example, right after "Log out"). Guard every render-time `<Navigate>` with `useIsCurrentPage()` (`src/shared/lib/use-is-current-page.ts`; see `ProtectedRoute` and `LoginPage`). When an action both navigates and changes auth state, navigate first.
 - Route changes are handled once in `src/app/layout/AppLayout.tsx`. `AnimatePresence mode="wait"` is keyed by pathname: the old page fades out in 150 ms (opacity only), then the new page's `<PageTransition>` runs. Search-param changes (tabs, pagination) don't trigger it.
 - Things that change tens of times a session don't get an entrance. For example, cards that appear after switching a category tab or page show with `<Reveal initial={false}>` (see `ListingsPage`).
 

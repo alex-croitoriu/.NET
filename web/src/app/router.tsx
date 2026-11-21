@@ -1,7 +1,8 @@
-import { createBrowserRouter, Navigate, RouterProvider } from 'react-router'
+import { createBrowserRouter, RouterProvider } from 'react-router'
 
 import { AppLayout } from '@/app/layout/AppLayout'
 import { NotFound, RouteError } from '@/app/layout/RouteStates'
+import { landingRoutes } from '@/features/landing'
 import { listingsRoutes } from '@/features/listings'
 import { membersRoutes } from '@/features/members'
 import { styleguideRoutes } from '@/features/styleguide'
@@ -12,7 +13,7 @@ const router = createBrowserRouter([
     element: <AppLayout />,
     errorElement: <RouteError />,
     children: [
-      { index: true, element: <Navigate to="/listings" replace /> },
+      ...landingRoutes,
       ...listingsRoutes,
       ...membersRoutes,
       ...styleguideRoutes,

@@ -20,6 +20,7 @@ export * from './getMembersResponse';
 export * from './getMyReservationsResponse';
 export * from './itemCondition';
 export * from './listingCategory';
+export * from './listingSort';
 export * from './listingStatus';
 export * from './listingSummary';
 export * from './loginRequest';

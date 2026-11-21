@@ -198,6 +198,18 @@
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
+/* Tinted band for alternating sections and their wave dividers (a solid colour, so a divider and the
+   band it leads into match exactly). Declared on every theme scope so it follows .light / .dark. */
+:root,
+.light,
+.dark {
+  --band: color-mix(in oklch, var(--secondary) 12%, var(--background));
+}
+
+@theme inline {
+  --color-band: var(--band);
+}
+
 :root {
   /* Resolved once at the root, so squircles can scale it without a self-referencing --radius. */
   --radius-base: var(--radius);

@@ -1,6 +1,6 @@
-import { ChevronLeftIcon, ChevronRightIcon, PackageOpenIcon, RotateCwIcon } from 'lucide-react'
+import { ChevronLeftIcon, ChevronRightIcon, PackageOpenIcon, PlusIcon, RotateCwIcon } from 'lucide-react'
 import { useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 
 import { ListingCard, ListingCardSkeleton } from '../components/ListingCard'
 import { categoryLabel } from '../components/labels'
@@ -57,12 +57,20 @@ export function ListingsPage() {
 
   return (
     <PageTransition as="section" className="flex flex-col gap-8">
-      <Reveal as="header" className="flex flex-col gap-2">
-        <h1 className="font-serif text-4xl text-balance sm:text-5xl">What’s for sale on campus</h1>
-        <p className="max-w-prose text-pretty text-muted-foreground">
-          Textbooks, problem sets, laptops and lab gear from other students. Reserve something and the seller holds it
-          for you.
-        </p>
+      <Reveal as="header" className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col gap-2">
+          <h1 className="font-serif text-4xl text-balance sm:text-5xl">What’s for sale on campus</h1>
+          <p className="max-w-prose text-pretty text-muted-foreground">
+            Textbooks, problem sets, laptops and lab gear from other students. Reserve something and the seller holds
+            it for you.
+          </p>
+        </div>
+        <Button asChild className="shrink-0 self-start sm:self-auto">
+          <Link to="/listings/new">
+            <PlusIcon />
+            Sell something
+          </Link>
+        </Button>
       </Reveal>
 
       <Tabs value={category ?? ALL} onValueChange={(value) => update({ category: value })} className="gap-6">

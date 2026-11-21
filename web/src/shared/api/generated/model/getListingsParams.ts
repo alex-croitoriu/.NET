@@ -5,11 +5,15 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { ListingCategory } from './listingCategory';
+import type { ListingSort } from './listingSort';
+import type { ListingStatus } from './listingStatus';
 
 export type GetListingsParams = {
   category?: ListingCategory;
   minPrice?: number;
   maxPrice?: number;
+  status?: ListingStatus;
+  sort?: ListingSort;
   page?: number;
   pageSize?: number;
 };

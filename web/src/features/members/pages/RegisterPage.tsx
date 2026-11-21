@@ -6,6 +6,7 @@ import { safeRedirect } from '../components/safe-redirect'
 import { useSession } from '../hooks/use-session'
 import { useLogin } from '@/shared/api/generated/auth/auth'
 import { useCreateMember } from '@/shared/api/generated/members/members'
+import { useIsCurrentPage } from '@/shared/lib/use-is-current-page'
 import { problemMessage } from '@/shared/api/problem'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
@@ -18,12 +19,14 @@ export function RegisterPage() {
   const redirect = safeRedirect(params.get('redirect'))
   const { isAuthenticated, signIn } = useSession()
   const [error, setError] = useState<string | null>(null)
+  // While leaving after sign-in this page sees the next URL (no ?redirect): don't redirect from here.
+  const isCurrentPage = useIsCurrentPage()
 
   const createMember = useCreateMember({ mutation: { meta: { errorToast: false } } })
   const login = useLogin({ mutation: { meta: { errorToast: false } } })
   const isPending = createMember.isPending || login.isPending
 
-  if (isAuthenticated && !isPending) return <Navigate to={redirect} replace />
+  if (isAuthenticated && !isPending && isCurrentPage) return <Navigate to={redirect} replace />
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()

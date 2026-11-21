@@ -27,6 +27,7 @@ import {
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { PageTransition, Reveal } from '@/shared/ui/reveal'
+import { WaveDivider, WaveLayer } from '@/shared/ui/wave'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs'
 
@@ -117,6 +118,22 @@ export function StyleguideSections({ scope }: { scope: 'light' | 'dark' }) {
               <code className="font-mono text-[0.6875rem] text-muted-foreground">{s}</code>
             </div>
           ))}
+        </div>
+      </Section>
+
+      <Section
+        title="Waves"
+        description="Wave dividers replace straight section edges: paint them in the colour of the section they lead into. Wave layers drift slowly behind heroes and bands (static with reduced motion)."
+      >
+        <div className="squircle overflow-hidden rounded-xl border">
+          <div className="relative h-28 overflow-hidden bg-background">
+            <WaveLayer className="bottom-0 h-20 text-accent/70" seconds={30} amplitude={36} />
+            <WaveLayer className="bottom-0 h-14 text-secondary/15" seconds={24} direction={-1} amplitude={44} />
+          </div>
+          <WaveDivider className="text-band" />
+          <div className="bg-band px-4 py-6 text-sm text-muted-foreground">bg-band section</div>
+          <WaveDivider flip className="text-band" />
+          <div className="h-6 bg-background" />
         </div>
       </Section>
 

@@ -13,7 +13,9 @@
  *   transforms; filter is not a transform, so blur presets are swapped for `fadeIn` by `useRevealVariants`.
  * - Keyboard-driven and 100+/day interactions are not animated at all.
  */
-import { type Transition, useReducedMotion, type Variants } from 'motion/react'
+import { type MotionValue, type Transition, useReducedMotion, useTransform, type Variants } from 'motion/react'
+
+import { useMediaQuery } from '@/shared/lib/use-media-query'
 
 /** Cubic-bézier curves. Mirrored as --ease-* in src/index.css; change both together. */
 export const ease = {
@@ -123,3 +125,36 @@ export const liftAndPress = {
   whileTap: pressShrink.whileTap,
   transition: spring.snappy,
 } as const
+
+/** Scroll-triggered reveals (`whileInView`): once, when a quarter of the element is visible. */
+export const inViewOnce = { once: true, amount: 0.25 } as const
+
+/**
+ * For items that should appear one at a time while scrolling (timeline steps): each triggers only
+ * once its top passes 70% of the viewport height, so items that are on screen together still arrive
+ * in reading order as you scroll.
+ */
+export const inViewStep = { once: true, margin: '0px 0px -30% 0px' } as const
+
+/**
+ * Ambient, constant motion (background waves): a seamless horizontal loop over a 200%-wide element
+ * holding two identical periods. Linear, because constant motion has no start or end to ease.
+ * Off with reduced motion: spread `{}` instead (see WaveLayer).
+ */
+export function drift(seconds = 24, direction: 1 | -1 = 1) {
+  return {
+    animate: { x: direction === 1 ? ['0%', '-50%'] : ['-50%', '0%'] },
+    transition: { duration: seconds, ease: 'linear', repeat: Infinity },
+  } as const
+}
+
+/**
+ * Parallax offset for a background layer: moves `distance` px over the first `range` px of scroll.
+ * 35% intensity on narrow screens, none with reduced motion. Transform only (apply as `style={{ y }}`).
+ */
+export function useParallax(scrollY: MotionValue<number>, distance: number, range = 1200): MotionValue<number> {
+  const reduce = useReducedMotion()
+  const narrow = useMediaQuery('(max-width: 639px)')
+  const factor = reduce ? 0 : narrow ? 0.35 : 1
+  return useTransform(scrollY, [0, range], [0, distance * factor])
+}

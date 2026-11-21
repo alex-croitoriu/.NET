@@ -74,8 +74,10 @@ export function UserMenu() {
         </DropdownMenuItem>
         <DropdownMenuItem
           onSelect={() => {
-            signOut()
+            // Navigate first so a protected page sees itself as leaving (useIsCurrentPage) when the
+            // token disappears, instead of redirecting to /login.
             navigate('/listings')
+            signOut()
           }}
         >
           <LogOutIcon />

@@ -45,7 +45,7 @@ export function CategoryCards() {
           {/* Mobile: one row that scrolls sideways with snap points. From sm: a grid. */}
           <RevealGroup
             as="ul"
-            className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:snap-none sm:grid-cols-3 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-5"
+            className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 scrollbar-none sm:mx-0 sm:grid sm:snap-none sm:grid-cols-3 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-5"
           >
             {categories.map(({ category, blurb, image }) => (
               <Reveal as="li" key={category} className="w-[72%] shrink-0 snap-start sm:w-auto">
@@ -54,7 +54,7 @@ export function CategoryCards() {
                   className="squircle block h-full rounded-xl outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
                 >
                   <Card interactive className="h-full gap-0 overflow-hidden p-2">
-                    <div className="squircle aspect-[4/3] overflow-hidden rounded-lg bg-muted">
+                    <div className="squircle aspect-4/3 overflow-hidden rounded-lg bg-muted">
                       {image ? (
                         <img
                           src={image.src}

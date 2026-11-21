@@ -38,7 +38,7 @@ export function TrustSection() {
             height={1086}
             loading="lazy"
             decoding="async"
-            className="aspect-[4/5] w-full object-cover dark:brightness-90"
+            className="aspect-4/5 w-full object-cover dark:brightness-90"
           />
         </div>
       </Reveal>

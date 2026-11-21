@@ -34,15 +34,15 @@ export function Hero() {
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
         <motion.div
           style={{ y: blobFar }}
-          className="absolute -top-32 -left-24 size-[26rem] rounded-full bg-primary/15 blur-3xl sm:size-[34rem]"
+          className="absolute -top-32 -left-24 size-104 rounded-full bg-primary/15 blur-3xl sm:size-136"
         />
         <motion.div
           style={{ y: blobNear }}
-          className="absolute top-24 -right-32 size-[22rem] rounded-full bg-secondary/20 blur-3xl sm:size-[30rem]"
+          className="absolute top-24 -right-32 size-88 rounded-full bg-secondary/20 blur-3xl sm:size-120"
         />
         {/* Every layer is anchored to the section bottom (each fills down to its own bottom edge), so
             parallax only ever pushes them further down, never opening a gap. Far to near: */}
-        <WaveLayer y={waveFar} className="bottom-0 h-72 text-accent/70 sm:h-[21rem]" seconds={30} amplitude={36} baseline={110} />
+        <WaveLayer y={waveFar} className="bottom-0 h-72 text-accent/70 sm:h-84" seconds={30} amplitude={36} baseline={110} />
         <WaveLayer y={waveMid} className="bottom-0 h-56 text-secondary/15 sm:h-72" seconds={24} direction={-1} amplitude={44} baseline={140} />
         {/* Front layer in the page colour, so the hills sink into the next section with no hard edge. */}
         <WaveLayer className="-bottom-px h-28 text-background sm:h-36" seconds={20} amplitude={30} baseline={200} />
@@ -79,7 +79,7 @@ export function Hero() {
               alt="Three students walking across campus, one waving"
               fetchPriority="high"
               decoding="async"
-              className="aspect-[4/3] w-full object-cover dark:brightness-90"
+              className="aspect-4/3 w-full object-cover dark:brightness-90"
             />
           </div>
         </Reveal>

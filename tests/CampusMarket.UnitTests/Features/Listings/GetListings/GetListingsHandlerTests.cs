@@ -28,8 +28,10 @@ public sealed class GetListingsHandlerTests
         decimal? minPrice = null,
         decimal? maxPrice = null,
         int page = 1,
-        int pageSize = 20) =>
-        new(category, minPrice, maxPrice, page, pageSize);
+        int pageSize = 20,
+        ListingStatus? status = null,
+        ListingSort sort = ListingSort.Oldest) =>
+        new(category, minPrice, maxPrice, page, pageSize, status, sort);
 
     private static Listing ListingWithId(Guid id, DateTimeOffset createdAt) =>
         Listing.Create(TestIds.SellerId, "Calculus I", null, ListingCategory.Textbook, ItemCondition.Good,
@@ -128,6 +130,49 @@ public sealed class GetListingsHandlerTests
         var result = await _handler.HandleAsync(Query(), CancellationToken.None);
 
         result.Value.Items.Select(i => i.Id).Should().Equal(FirstId, SecondId);
+    }
+
+    [Fact]
+    public async Task Given_StatusFilter_When_GettingListings_Then_ReturnsOnlyListingsInThatStatus()
+    {
+        _laptop.Publish();
+        _listings.Seed(_cheapTextbook, _laptop, _expensiveTextbook);
+
+        var result = await _handler.HandleAsync(Query(status: ListingStatus.Active), CancellationToken.None);
+
+        result.Value.Items.Select(i => i.Id).Should().Equal(_laptop.Id);
+        result.Value.TotalCount.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Given_SortNewest_When_GettingListings_Then_OrderedByCreatedAtDescending()
+    {
+        _listings.Seed(_cheapTextbook, _expensiveTextbook, _laptop);
+
+        var result = await _handler.HandleAsync(Query(sort: ListingSort.Newest), CancellationToken.None);
+
+        result.Value.Items.Select(i => i.Id).Should().Equal(_expensiveTextbook.Id, _laptop.Id, _cheapTextbook.Id);
+    }
+
+    [Fact]
+    public async Task Given_SortNewestAndSameCreatedAt_When_GettingListings_Then_OrderedByIdDescending()
+    {
+        _listings.Seed(ListingWithId(FirstId, Build.Now), ListingWithId(SecondId, Build.Now));
+
+        var result = await _handler.HandleAsync(Query(sort: ListingSort.Newest), CancellationToken.None);
+
+        result.Value.Items.Select(i => i.Id).Should().Equal(SecondId, FirstId);
+    }
+
+    [Fact]
+    public async Task Given_SortNewestAndPageSize_When_GettingListings_Then_FirstPageHoldsTheNewest()
+    {
+        _listings.Seed(_cheapTextbook, _laptop, _expensiveTextbook);
+
+        var result = await _handler.HandleAsync(Query(pageSize: 2, sort: ListingSort.Newest), CancellationToken.None);
+
+        result.Value.Items.Select(i => i.Id).Should().Equal(_expensiveTextbook.Id, _laptop.Id);
+        result.Value.TotalCount.Should().Be(3);
     }
 
     [Fact]

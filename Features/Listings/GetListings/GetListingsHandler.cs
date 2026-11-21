@@ -19,12 +19,15 @@ public sealed class GetListingsHandler(IListingRepository listings)
 
         var all = await listings.GetAllAsync(cancellationToken);
 
-        var filtered = all
+        var matching = all
             .Where(l => query.Category is null || l.Category == query.Category)
+            .Where(l => query.Status is null || l.Status == query.Status)
             .Where(l => query.MinPrice is null || l.AskingPrice.Amount >= query.MinPrice)
-            .Where(l => query.MaxPrice is null || l.AskingPrice.Amount <= query.MaxPrice)
-            .OrderBy(l => l.CreatedAt)
-            .ThenBy(l => l.Id)
+            .Where(l => query.MaxPrice is null || l.AskingPrice.Amount <= query.MaxPrice);
+
+        var filtered = (query.Sort == ListingSort.Newest
+                ? matching.OrderByDescending(l => l.CreatedAt).ThenByDescending(l => l.Id)
+                : matching.OrderBy(l => l.CreatedAt).ThenBy(l => l.Id))
             .ToList();
 
         var items = filtered

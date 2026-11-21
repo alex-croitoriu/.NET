@@ -24,8 +24,9 @@ export function ListingsPage() {
   const category = parseCategory(params.get('category'))
   const page = Math.max(1, Number(params.get('page')) || 1)
 
+  // Only listings that can be reserved right now: drafts, reserved and sold ones stay off this page.
   const listings = useGetListings(
-    { category, page, pageSize: PAGE_SIZE },
+    { status: 'Active', category, page, pageSize: PAGE_SIZE },
     { query: { placeholderData: (previous) => previous } },
   )
 

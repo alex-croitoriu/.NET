@@ -1,6 +1,6 @@
 # CampusMarket web
 
-React client for the CampusMarket API (the .NET project at the repo root). Read this before changing anything in `web/`.
+React client for the CampusMarket API (the .NET project at the repo root). Read this before changing anything in `web/`. It's shared by every collaborator's Claude session, so these rules are the project's rules. Repo-wide rules are in [`../CLAUDE.md`](../CLAUDE.md).
 
 ## Fixed stack
 
@@ -23,10 +23,14 @@ Don't add alternatives to these. Ask first if something seems missing.
 ```bash
 npm run dev        # http://localhost:5173, proxies /api → http://localhost:5080 (override with API_URL)
 npm run gen:api    # regenerate src/shared/api/generated from the running API's OpenAPI document
+npm run check      # typecheck + lint + lint:tailwind: run before finishing any change (see below)
 npm run lint       # oxlint, including the import-boundary rules below (warnings fail)
+npm run lint:tailwind      # fails on non-canonical Tailwind classes; lint:tailwind:fix rewrites them
 npm run typecheck
 npm run build
 ```
+
+**`npm run check` must pass before a change is done.** A Claude Code Stop hook (`../.claude/hooks/check-web.mjs`, configured in `../.claude/settings.json`) runs it automatically whenever `web/` has uncommitted changes, and hands failures back to Claude to fix.
 
 `gen:api` reads `http://localhost:5080/openapi/v1.json`, which the API serves in Development only. Start the API first (`dotnet run` from the repo root), or point at another instance with `OPENAPI_URL=… npm run gen:api`.
 
@@ -73,6 +77,7 @@ To add a feature, create `src/features/<name>/` with the folders above, export i
 ## Styling rules
 
 - **Theme tokens only.** Colours, radii, shadows, fonts and tracking come from the tokens in `src/index.css`: `bg-primary`, `text-muted-foreground`, `border-border`, `rounded-lg`, `shadow-sm`, `font-display`, etc. No hex, rgb or oklch values and no arbitrary colours (`bg-[#…]`) in components. To change the look, edit the tokens.
+- **Canonical Tailwind classes.** Prefer the canonical form of each class: scale values (`size-104`, not `size-[26rem]`; `min-w-32`, not `min-w-[8rem]`), fractions (`aspect-4/3`), named utilities (`scrollbar-none`, not `[scrollbar-width:none]`), bare variants (`data-disabled:`, `supports-backdrop-filter:`) and the CSS-variable shorthand (`h-(--radix-select-trigger-height)`, not `h-[var(--…)]`). Use arbitrary values `[...]` only when no scale value exists (`text-[0.6875rem]`, `leading-[1.02]`, `w-[200%]`, `top-[50%]`). Enforced by `npm run lint:tailwind` (`scripts/lint-tailwind.mjs`, the same canonicalization as Tailwind IntelliSense's `suggestCanonicalClasses`); `npm run lint:tailwind:fix` rewrites violations.
 - Fonts are loaded by the `@import` at the top of `src/index.css` and nowhere else. To change a font, edit that import and `--font-*` there.
 - **Type:** Outfit (`font-display`) for page, section and card headings and for prices. It defaults to weight 500 and tracking -0.02em. Figtree (`font-sans`, the default) is for everything else: body, labels, buttons, inputs. DM Mono (`font-mono`) is only for codes and emails in help text. Don't use `font-serif` (Georgia, kept from the theme). Use sentence case and no all-caps labels.
 - Prices use `tabular`. Neither Figtree nor Outfit has tabular figures, so it's a no-op today; keep it so a future font with them aligns automatically.
@@ -83,7 +88,7 @@ To add a feature, create `src/features/<name>/` with the folders above, export i
 
 ## Components
 
-- **UI components come only from `src/shared/ui`.** Add new primitives with `npx shadcn@latest add <name>`. They install into `src/shared/ui` (see `components.json`). Afterwards, check that the generated imports use `@/shared/lib/utils`, add `squircle` to rounded surfaces, and use the motion/timing rules below.
+- **UI components come only from `src/shared/ui`.** Add new primitives with `npx shadcn@latest add <name>`. They install into `src/shared/ui` (see `components.json`). Afterwards, check that the generated imports use `@/shared/lib/utils`, add `squircle` to rounded surfaces, switch generated classes to their canonical forms (shadcn still emits `data-[disabled]:`, `min-w-[8rem]` and similar), and use the motion/timing rules below.
 - Features compose these primitives. Don't restyle a primitive from a feature with one-off classes when a variant belongs in the primitive itself.
 - Add every new component, variant and state to `/styleguide` (`src/features/styleguide`).
 
@@ -149,3 +154,8 @@ The API uses JWT bearer auth only (no cookies or refresh tokens):
 - Registration is `POST /v1/members`, which returns no token, so the client signs in right after.
 
 The token lives in `localStorage` (`src/shared/lib/auth-token.ts`) and is cleared at `expiresAt`. Use `useSession()` / `useAuthToken()` from `@/features/members`. Wrap pages that need sign-in in the `ProtectedRoute` layout route.
+
+## Keeping these rules current
+
+- When the user corrects a pattern or a new frontend convention is agreed, update this file in the same change and say which rule changed. Don't keep project conventions only in personal memory: collaborators' sessions would never see them.
+- Prefer enforcing a rule (an oxlint rule in `.oxlintrc.json`, a check in `scripts/`, part of `npm run check`) over describing it. When you add a check, document it here.

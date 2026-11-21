@@ -9,7 +9,10 @@
     "lint": "oxlint --deny-warnings",
     "preview": "vite preview",
     "gen:api": "orval --config orval.config.ts",
-    "typecheck": "tsc -b"
+    "typecheck": "tsc -b",
+    "lint:tailwind": "node scripts/lint-tailwind.mjs",
+    "lint:tailwind:fix": "node scripts/lint-tailwind.mjs --fix",
+    "check": "tsc -b && oxlint --deny-warnings && node scripts/lint-tailwind.mjs"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",

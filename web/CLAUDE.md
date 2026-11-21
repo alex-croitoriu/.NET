@@ -105,6 +105,8 @@ To add a feature, create `src/features/<name>/` with the folders above, export i
 
 Async actions show a spinner with `<Button loading>` (it disables the button and sets `aria-busy`), and the label changes to the ongoing form ("Reserving…"). Clickable cards use `<Card interactive>` and need keyboard support (Enter/Space) when they aren't links.
 
+**Field validation** (see `RegisterPage` and `Field` in `features/members/components/AuthCard.tsx`): put the message under the field via `<Field error>` and set `aria-invalid` and `aria-describedby="<id>-error"` on the control. Show it only after the user leaves the field or submits, never on the first keystroke, then update it live until it's fixed. A submit that fails client-side validation doesn't call the API; it focuses the first invalid field. Server errors (ProblemDetails) go in the form-level alert, not under a field.
+
 ## Motion
 
 ### Pages and content blocks

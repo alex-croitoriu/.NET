@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 
 import { AuthCard, Field } from '../components/AuthCard'
@@ -19,6 +19,14 @@ export function RegisterPage() {
   const redirect = safeRedirect(params.get('redirect'))
   const { isAuthenticated, signIn } = useSession()
   const [error, setError] = useState<string | null>(null)
+  // Confirmation is checked here only: the API takes a single password.
+  const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  // Show the mismatch only after the user leaves the field or submits, then keep it live.
+  const [confirmTouched, setConfirmTouched] = useState(false)
+  const confirmRef = useRef<HTMLInputElement>(null)
+  const mismatch = confirmPassword !== password
+  const confirmError = confirmTouched && mismatch ? 'Passwords don’t match.' : null
   // While leaving after sign-in this page sees the next URL (no ?redirect): don't redirect from here.
   const isCurrentPage = useIsCurrentPage()
 
@@ -33,8 +41,13 @@ export function RegisterPage() {
     const form = new FormData(event.currentTarget)
     const displayName = String(form.get('displayName')).trim()
     const email = String(form.get('email')).trim()
-    const password = String(form.get('password'))
     setError(null)
+
+    if (mismatch) {
+      setConfirmTouched(true)
+      confirmRef.current?.focus()
+      return
+    }
 
     try {
       // The API's register endpoint returns the member, not a token: sign in right after.
@@ -78,7 +91,24 @@ export function RegisterPage() {
             autoComplete="new-password"
             minLength={PASSWORD_MIN}
             required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
             aria-describedby="password-hint"
+          />
+        </Field>
+        <Field id="confirmPassword" label="Confirm password" error={confirmError}>
+          <Input
+            ref={confirmRef}
+            id="confirmPassword"
+            name="confirmPassword"
+            type="password"
+            autoComplete="new-password"
+            required
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            onBlur={() => confirmPassword && setConfirmTouched(true)}
+            aria-invalid={confirmError ? true : undefined}
+            aria-describedby={confirmError ? 'confirmPassword-error' : undefined}
           />
         </Field>
         <Button type="submit" loading={isPending} className="mt-1 w-full">

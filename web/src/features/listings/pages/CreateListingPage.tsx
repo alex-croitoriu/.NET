@@ -71,7 +71,7 @@ export function CreateListingPage() {
   return (
     <PageTransition className="mx-auto flex w-full max-w-xl flex-col gap-6">
       <Reveal as="header" className="flex flex-col gap-1">
-        <h1 className="font-serif text-3xl sm:text-4xl">Sell something</h1>
+        <h1 className="font-display text-3xl sm:text-4xl">Sell something</h1>
         <p className="text-pretty text-muted-foreground">
           Other students can see and reserve it as soon as you publish. You meet on campus to hand it over.
         </p>
@@ -80,7 +80,7 @@ export function CreateListingPage() {
       <Reveal>
         <Card>
           <CardHeader>
-            <CardTitle className="font-serif text-xl font-normal">Listing details</CardTitle>
+            <CardTitle className="font-display text-xl">Listing details</CardTitle>
             <CardDescription>Be specific: edition, condition, what’s included.</CardDescription>
           </CardHeader>
           <CardContent>

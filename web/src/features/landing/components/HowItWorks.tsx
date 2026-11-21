@@ -35,7 +35,7 @@ export function HowItWorks() {
   return (
     <section aria-labelledby="how-title" className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
       <Reveal inView className="flex flex-col gap-3 lg:sticky lg:top-28 lg:self-start">
-        <h2 id="how-title" className="font-serif text-3xl sm:text-4xl">
+        <h2 id="how-title" className="font-display text-3xl sm:text-4xl">
           How it works
         </h2>
         <p className="max-w-sm text-pretty text-muted-foreground">

@@ -36,7 +36,7 @@ export function CategoryCards() {
       <div className="bg-band">
         <RevealGroup inView className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6 sm:py-14">
           <Reveal className="flex flex-col gap-2">
-            <h2 id="categories-title" className="font-serif text-3xl sm:text-4xl">
+            <h2 id="categories-title" className="font-display text-3xl sm:text-4xl">
               Browse by category
             </h2>
             <p className="max-w-md text-pretty text-muted-foreground">Jump straight to the shelf you need.</p>

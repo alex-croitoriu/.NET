@@ -25,7 +25,7 @@ export function AuthCard({
       <Reveal>
         <Card className="gap-5">
           <CardHeader className="gap-1.5">
-            <CardTitle className="font-serif text-2xl font-normal">{title}</CardTitle>
+            <CardTitle className="font-display text-2xl">{title}</CardTitle>
             <CardDescription className="text-pretty">{description}</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">

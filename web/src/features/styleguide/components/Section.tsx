@@ -4,7 +4,7 @@ export function Section({ title, description, children }: { title: string; descr
   return (
     <section className="flex flex-col gap-4 border-t pt-8 first:border-t-0 first:pt-0">
       <div className="flex flex-col gap-1">
-        <h3 className="font-serif text-2xl">{title}</h3>
+        <h3 className="font-display text-2xl">{title}</h3>
         {description && <p className="max-w-prose text-sm text-pretty text-muted-foreground">{description}</p>}
       </div>
       {children}

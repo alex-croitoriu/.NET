@@ -8,11 +8,11 @@ export const colorGroups: { title: string; note: string; tokens: string[] }[] = 
 ]
 
 export const typeScale: { name: string; className: string; sample: string; use: string }[] = [
-  { name: 'Display', className: 'font-serif text-5xl', sample: 'What’s for sale', use: 'One per page, landing headings' },
-  { name: 'Heading 1', className: 'font-serif text-4xl', sample: 'My reservations', use: 'Page titles' },
-  { name: 'Heading 2', className: 'font-serif text-2xl', sample: 'Sign in', use: 'Card and dialog titles' },
+  { name: 'Display', className: 'font-display text-5xl', sample: 'What’s for sale', use: 'One per page, landing headings' },
+  { name: 'Heading 1', className: 'font-display text-4xl', sample: 'My reservations', use: 'Page titles' },
+  { name: 'Heading 2', className: 'font-display text-2xl', sample: 'Sign in', use: 'Card and dialog titles' },
   { name: 'Heading 3', className: 'text-lg font-semibold', sample: 'Calculus I, 3rd edition', use: 'Section and item titles' },
-  { name: 'Price', className: 'tabular font-serif text-[2rem] leading-none', sample: '1,500', use: 'Prices, with tabular figures' },
+  { name: 'Price', className: 'tabular font-display text-[2rem] leading-none', sample: '1,500', use: 'Prices, with tabular figures' },
   { name: 'Body', className: 'text-base', sample: 'Barely used, no notes inside. Pick up near the library.', use: 'Running text' },
   { name: 'Small', className: 'text-sm', sample: 'Good condition', use: 'Labels, buttons, metadata' },
   { name: 'Muted', className: 'text-sm text-muted-foreground', sample: 'Held until 21 Nov, 14:00', use: 'Secondary information' },

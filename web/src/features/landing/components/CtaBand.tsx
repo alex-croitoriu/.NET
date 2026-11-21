@@ -12,7 +12,7 @@ export function CtaBand() {
         <WaveLayer className="-z-10 bottom-0 h-24 text-primary-foreground/10 sm:h-32" seconds={28} amplitude={40} />
         <div className="flex flex-col items-start gap-6 px-6 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-12 sm:py-14">
           <div className="flex max-w-lg flex-col gap-2">
-            <h2 id="cta-title" className="font-serif text-3xl text-balance sm:text-4xl">
+            <h2 id="cta-title" className="font-display text-3xl text-balance sm:text-4xl">
               Got last semester’s books?
             </h2>
             <p className="text-pretty text-primary-foreground/85">

@@ -26,7 +26,7 @@ export function MyReservationsPage() {
   return (
     <PageTransition as="section" className="mx-auto flex w-full max-w-2xl flex-col gap-6">
       <Reveal as="header" className="flex flex-col gap-1">
-        <h1 className="font-serif text-3xl sm:text-4xl">My reservations</h1>
+        <h1 className="font-display text-3xl sm:text-4xl">My reservations</h1>
         <p className="text-muted-foreground">Each reservation holds the item for you until it expires.</p>
       </Reveal>
 

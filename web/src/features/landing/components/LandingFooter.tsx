@@ -12,7 +12,7 @@ export function LandingFooter() {
     <footer className="border-t">
       <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <div className="flex flex-col gap-1">
-          <span className="font-serif text-xl">CampusMarket</span>
+          <span className="font-display text-xl">CampusMarket</span>
           <span className="text-sm text-muted-foreground">Second-hand, between students.</span>
         </div>
         <nav aria-label="Footer">

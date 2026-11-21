@@ -34,7 +34,7 @@ export function ListingCard({ listing }: { listing: ListingSummary }) {
 
       <div className="mt-auto flex items-end justify-between gap-3 pt-6">
         <p className={dimmed ? 'text-muted-foreground' : undefined}>
-          <span className="tabular font-serif text-[2rem] leading-none">{price.amount}</span>
+          <span className="tabular font-display text-[2rem] leading-none">{price.amount}</span>
           <span className="ml-1.5 text-sm text-muted-foreground">{price.currency}</span>
         </p>
         <ReserveButton listing={listing} />

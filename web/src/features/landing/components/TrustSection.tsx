@@ -45,7 +45,7 @@ export function TrustSection() {
 
       <div className="flex flex-col gap-8">
         <Reveal className="flex flex-col gap-2">
-          <h2 id="trust-title" className="font-serif text-3xl sm:text-4xl">
+          <h2 id="trust-title" className="font-display text-3xl sm:text-4xl">
             Made for meeting up on campus
           </h2>
           <p className="max-w-md text-pretty text-muted-foreground">

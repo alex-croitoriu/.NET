@@ -59,7 +59,7 @@ export function ListingsPage() {
     <PageTransition as="section" className="flex flex-col gap-8">
       <Reveal as="header" className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-col gap-2">
-          <h1 className="font-serif text-4xl text-balance sm:text-5xl">What’s for sale on campus</h1>
+          <h1 className="font-display text-4xl text-balance sm:text-5xl">What’s for sale on campus</h1>
           <p className="max-w-prose text-pretty text-muted-foreground">
             Textbooks, problem sets, laptops and lab gear from other students. Reserve something and the seller holds
             it for you.

@@ -7,7 +7,7 @@ function Message({ title, body }: { title: string; body: string }) {
   return (
     <PageTransition className="mx-auto flex max-w-md flex-col items-start gap-3 py-16">
       <Reveal as="header" className="flex flex-col gap-3">
-        <h1 className="font-serif text-4xl">{title}</h1>
+        <h1 className="font-display text-4xl">{title}</h1>
         <p className="text-pretty text-muted-foreground">{body}</p>
       </Reveal>
       <Reveal className="mt-2">

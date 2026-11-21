@@ -15,7 +15,7 @@ export function StyleguidePage() {
   return (
     <PageTransition as="section" className="flex flex-col gap-8">
       <Reveal as="header" className="flex flex-col gap-2">
-        <h1 className="font-serif text-4xl sm:text-5xl">Styleguide</h1>
+        <h1 className="font-display text-4xl sm:text-5xl">Styleguide</h1>
         <p className="max-w-prose text-pretty text-muted-foreground">
           Every token, type style, component and state, in both themes. If something isn’t here, add it here first and
           then use it.

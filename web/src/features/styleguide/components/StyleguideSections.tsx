@@ -70,7 +70,7 @@ export function StyleguideSections({ scope }: { scope: 'light' | 'dark' }) {
         </div>
       </Section>
 
-      <Section title="Type" description="Georgia for headings and prices, Inter for everything else. Sentence case throughout.">
+      <Section title="Type" description="Outfit for headings and prices, Figtree for everything else, DM Mono for codes. Sentence case throughout.">
         <dl className="flex flex-col divide-y">
           {typeScale.map((t) => (
             <div key={t.name} className="flex flex-col gap-1 py-3 first:pt-0">
@@ -301,7 +301,7 @@ export function StyleguideSections({ scope }: { scope: 'light' | 'dark' }) {
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle className="font-serif text-2xl font-normal">Delete listing?</DialogTitle>
+                <DialogTitle className="font-display text-2xl">Delete listing?</DialogTitle>
                 <DialogDescription>“Calculus I” will be removed for everyone. This can’t be undone.</DialogDescription>
               </DialogHeader>
               <DialogFooter>

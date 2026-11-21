@@ -23,7 +23,7 @@ export function FeaturedListings() {
     >
       <Reveal className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-2">
-          <h2 id="featured-title" className="font-serif text-3xl sm:text-4xl">
+          <h2 id="featured-title" className="font-display text-3xl sm:text-4xl">
             Just listed
           </h2>
           <p className="text-muted-foreground">The newest things students are selling right now.</p>

@@ -9,7 +9,7 @@ import { Reveal } from '@/shared/ui/reveal'
 import { WaveLayer } from '@/shared/ui/wave'
 
 /**
- * The page's one loud moment: a large Georgia headline over layered, slowly drifting hills.
+ * The page's one loud moment: a large Outfit headline over layered, slowly drifting hills.
  * Scrolling past it fades the headline and eases the illustration up in scale (scroll-linked, so
  * it follows the finger rather than playing on its own).
  */
@@ -51,7 +51,7 @@ export function Hero() {
       <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 pt-10 pb-24 sm:px-6 sm:pt-16 sm:pb-32 lg:grid-cols-[1.05fr_1fr] lg:gap-14">
         <motion.div style={{ opacity: headlineOpacity }} className="flex flex-col gap-6">
           <Reveal>
-            <h1 id="hero-title" className="font-serif text-5xl leading-[1.02] text-balance sm:text-6xl lg:text-7xl">
+            <h1 id="hero-title" className="font-display text-5xl leading-[1.02] text-balance sm:text-6xl lg:text-7xl">
               Pass it on to the next class.
             </h1>
           </Reveal>

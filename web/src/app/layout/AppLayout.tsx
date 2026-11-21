@@ -77,7 +77,7 @@ export function AppLayout() {
       </a>
       <header className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur supports-[backdrop-filter]:bg-background/70">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4 sm:px-6">
-          <NavLink to="/" className="shrink-0 font-serif text-xl outline-none focus-visible:underline">
+          <NavLink to="/" className="shrink-0 font-display text-xl outline-none focus-visible:underline">
             CampusMarket
           </NavLink>
           <nav aria-label="Main" className="hidden items-center gap-1 sm:flex">

@@ -1,0 +1,138 @@
+# CampusMarket web
+
+React client for the CampusMarket API (the .NET project at the repo root). Read this before changing anything in `web/`.
+
+## Fixed stack
+
+Don't add alternatives to these. Ask first if something seems missing.
+
+| Concern | Use |
+| --- | --- |
+| UI | React 19 + TypeScript, Vite |
+| Styling | Tailwind CSS v4 (CSS-first config in `src/index.css`, no `tailwind.config`) |
+| Components | shadcn/ui (Radix), installed into `src/shared/ui` |
+| Animation | `motion` (`motion/react`), only through `src/shared/lib/motion.ts` |
+| HTTP | axios, one instance in `src/shared/api/http.ts` |
+| API client | orval-generated axios functions and TanStack Query hooks in `src/shared/api/generated` |
+| Server state | TanStack Query |
+| Routing | React Router (data router, `src/app/router.tsx`) |
+| Toasts | sonner, through `src/shared/ui/sonner.tsx` |
+
+## Commands
+
+```bash
+npm run dev        # http://localhost:5173, proxies /api → http://localhost:5080 (override with API_URL)
+npm run gen:api    # regenerate src/shared/api/generated from the running API's OpenAPI document
+npm run lint       # oxlint, including the import-boundary rules below (warnings fail)
+npm run typecheck
+npm run build
+```
+
+`gen:api` reads `http://localhost:5080/openapi/v1.json`, which the API serves in Development only. Start the API first (`dotnet run` from the repo root), or point at another instance with `OPENAPI_URL=… npm run gen:api`.
+
+**Run `gen:api` after every backend change to an endpoint, request or response**, then fix the type errors it surfaces. Commit the generated files. Never edit them by hand.
+
+## Folder structure
+
+The layout mirrors the backend's `Features/` folder: one vertical slice per feature.
+
+```
+src/
+  app/                      router.tsx, providers.tsx, query-client.ts, layout/ (shell, header, auth redirect)
+  features/<feature>/
+    components/             components used only by this feature
+    pages/                  route components
+    hooks/                  (optional) feature hooks
+    routes.tsx              RouteObject[] for this feature
+    index.ts                the feature's public API: the only file other code may import
+  shared/
+    ui/                     shadcn components (button, card, input, label, dialog, dropdown-menu, tabs, sonner, skeleton, badge)
+                            + reveal.tsx (PageTransition, Reveal, RevealGroup, ContentSwap)
+    lib/                    utils (cn), motion presets, theme, auth token, formatters
+    api/                    http.ts (axios + orval mutator), problem.ts, generated/
+```
+
+Current features: `listings` (browse and reserve), `members` (sign in, register, my reservations, session, `ProtectedRoute`, `UserMenu`) and `styleguide`.
+
+### Import rules (enforced by `npm run lint`)
+
+- Code outside a feature imports it **only through its `index.ts`**: `import { UserMenu } from '@/features/members'`. Deep imports like `@/features/members/components/...` are lint errors.
+- Inside a feature, use **relative imports** (`./components/X`, `../hooks/use-session`).
+- `shared/` never imports from `features/` or `app/`.
+- `app/` composes features (via their `index.ts`) and `shared/`.
+- Only `src/shared/api/**` may import `axios`. `fetch` is banned everywhere.
+
+To add a feature, create `src/features/<name>/` with the folders above, export its routes from `index.ts`, and spread them into `src/app/router.tsx`. Name it after the backend feature it talks to.
+
+## Styling rules
+
+- **Theme tokens only.** Colours, radii, shadows, fonts and tracking come from the tokens in `src/index.css`: `bg-primary`, `text-muted-foreground`, `border-border`, `rounded-lg`, `shadow-sm`, `font-serif`, etc. No hex, rgb or oklch values and no arbitrary colours (`bg-[#…]`) in components. To change the look, edit the tokens.
+- Fonts are loaded by the `@import` at the top of `src/index.css` and nowhere else. To change a font, edit that import and `--font-*` there.
+- Georgia (`font-serif`) is for page and card headings and prices. Inter (`font-sans`) is for everything else. Use sentence case and no all-caps labels.
+- Prices use `tabular` (tabular figures).
+- **Squircle surfaces.** Every new rounded surface (cards, buttons, inputs, popovers, dialogs, badges, panels) gets the `squircle` utility next to its `rounded-*` class. Never put it on `rounded-full` elements (avatars, dots, pills). It applies `corner-shape: squircle` and scales the radius, only where the browser supports it.
+- Dark mode is the `.dark` class on `<html>`, set by `ThemeProvider` (`src/shared/lib/theme.tsx`). `.light` re-scopes a subtree back to light (used by `/styleguide`); never put it on `<html>`.
+
+## Components
+
+- **UI components come only from `src/shared/ui`.** Add new primitives with `npx shadcn@latest add <name>`. They install into `src/shared/ui` (see `components.json`). Afterwards, check that the generated imports use `@/shared/lib/utils`, add `squircle` to rounded surfaces, and use the motion/timing rules below.
+- Features compose these primitives. Don't restyle a primitive from a feature with one-off classes when a variant belongs in the primitive itself.
+- Add every new component, variant and state to `/styleguide` (`src/features/styleguide`).
+
+### Every interactive element has all of these states
+
+| State | How |
+| --- | --- |
+| hover | Tailwind `hover:` (only applies on devices that can hover) |
+| focus | `focus-visible:ring-[3px] focus-visible:ring-ring/50` (+ `border-ring` on bordered controls) |
+| active | `pressShrink` / `liftAndPress` from motion presets, or an `active:` colour |
+| disabled | `disabled:` / `data-[disabled]:` → `opacity-50`, no pointer events, no motion |
+| mobile | `pointer-coarse:` sizes for ≥ 40–44px touch targets, `touch-manipulation`, inputs at `text-base` on mobile (prevents iOS zoom), layouts that work at 360px wide |
+
+Async actions show a spinner with `<Button loading>` (it disables the button and sets `aria-busy`), and the label changes to the ongoing form ("Reserving…"). Clickable cards use `<Card interactive>` and need keyboard support (Enter/Space) when they aren't links.
+
+## Motion
+
+### Pages and content blocks
+
+- **Every new page uses `<PageTransition>`** (from `@/shared/ui/reveal`) as its outermost element. It staggers its direct children about 60 ms apart. Children after the 6th arrive together, so long pages never make people wait.
+- **Every content block on a page uses `<Reveal>`**: the page header, a card, a form, a section, each list item. Reveal enters with `blurIn` (opacity 0 → 1, blur 10px → 0, y 8 → 0, scale 0.98 → 1, on a spring).
+- **Lists and grids use `<RevealGroup>`** with a `<Reveal as="li">` per item, so the items cascade. The group itself doesn't animate.
+- **Data that loads uses `<ContentSwap loading skeleton>`.** The skeleton fades out (150 ms) while the content blurs in over it, with no hard swap. Content that is already cached on mount takes part in the page entrance instead.
+- Route changes are handled once in `src/app/layout/AppLayout.tsx`. `AnimatePresence mode="wait"` is keyed by pathname: the old page fades out in 150 ms (opacity only), then the new page's `<PageTransition>` runs. Search-param changes (tabs, pagination) don't trigger it.
+- Things that change tens of times a session don't get an entrance. For example, cards that appear after switching a category tab or page show with `<Reveal initial={false}>` (see `ListingsPage`).
+
+### Performance
+
+- Animate only `transform`, `opacity` and `filter`.
+- `filter` (blur) goes only on individual cards and sections. Never put it on the page container or on anything taller than the viewport; use `<Reveal blur={false}>` there (fade only, see the styleguide panes). Never nest a blurring `<Reveal>` inside another blurring `<Reveal>`.
+- `blurIn` removes the filter when it finishes (`transitionEnd: { filter: 'none' }`). Don't leave `blur(0px)` on resting elements.
+
+### Rules
+
+- **Animations come only from `src/shared/lib/motion.ts`**: `blurIn`, `fadeIn`, `staggerChildren`, `pageFrame`, `fadeUp` (small inline elements such as an error message), `spring.*`, `hoverLift`, `pressShrink`, `liftAndPress`, `ease`, `duration`. Prefer the components in `shared/ui/reveal.tsx` over using these variants directly. Never inline durations, curves or springs. CSS transitions use `ease-out` / `ease-in-out` (overridden in `index.css` with the same curves) and `duration-150`–`duration-200`.
+- Follow the emil-design-eng rules:
+  - Use ease-out to enter and exit, and never ease-in.
+  - Keep feedback under 300 ms. Exits (150 ms) are faster than entrances (~400 ms spring).
+  - Press scale is 0.97. Nothing scales from 0.
+  - Popovers scale from their trigger; modals stay centred.
+  - Nothing animates on keyboard-driven or very frequent actions.
+- **Reduced motion means opacity only.** `<MotionConfig reducedMotion="user">` drops transforms. Filter isn't a transform, so `<Reveal>` switches to `fadeIn` through `useRevealVariants()`. `index.css` neutralises the tw-animate zoom and slide. Anything that animates filter outside `<Reveal>` must use `useRevealVariants()` too.
+
+## Data and API
+
+- **All API access goes through the generated hooks** (`useGetListings`, `useReserveListing`, `useLogin`, …) in `src/shared/api/generated/<tag>/`. There is one file per backend feature tag (Auth, Listings, Members, Reservations), and operation names match the backend slices (`GetListingsEndpoint` → `getListings` / `useGetListings`). Don't write request code by hand.
+- `http.ts` sets `baseURL: '/api'` and attaches `Authorization: Bearer <token>`. On a 401 for a request that carried a token, it clears the token, and `AuthRedirect` sends the user to `/login?redirect=…`.
+- **Loading:** use skeletons shaped like the content they replace (see `ListingCardSkeleton`), swapped in and out with `<ContentSwap>`, not spinners on whole pages.
+- **Errors:** query and mutation errors become a toast automatically (`src/app/query-client.ts`), using the ProblemDetails `detail` from the API. To show an error inline instead (forms), pass `meta: { errorToast: false }` and render it with `problemMessage(error)`.
+- **Mutations:** default to pessimistic updates with a `loading` button, then invalidate the affected queries (see `ReserveButton`). Use an optimistic update only when the server can't reasonably reject the change (toggles, reordering). Then snapshot with `getQueryData`, update with `setQueryData` in `onMutate`, roll back in `onError`, and invalidate in `onSettled`.
+- Retries cover network errors and 5xx only. 4xx errors are final.
+
+## Auth
+
+The API uses JWT bearer auth only (no cookies or refresh tokens):
+- `POST /v1/auth/login` returns `{ accessToken, expiresAt }`, valid for 60 minutes.
+- `GET /v1/auth/me` returns the signed-in member.
+- Registration is `POST /v1/members`, which returns no token, so the client signs in right after.
+
+The token lives in `localStorage` (`src/shared/lib/auth-token.ts`) and is cleared at `expiresAt`. Use `useSession()` / `useAuthToken()` from `@/features/members`. Wrap pages that need sign-in in the `ProtectedRoute` layout route.

@@ -1,0 +1,121 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": [
+    "react",
+    "typescript",
+    "oxc"
+  ],
+  "ignorePatterns": [
+    "src/shared/api/generated/**"
+  ],
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/only-export-components": [
+      "warn",
+      {
+        "allowConstantExport": true
+      }
+    ],
+    "no-restricted-globals": [
+      "error",
+      {
+        "name": "fetch",
+        "message": "Use the generated hooks (src/shared/api/generated), which go through src/shared/api/http.ts."
+      }
+    ],
+    "no-restricted-imports": [
+      "error",
+      {
+        "patterns": [
+          {
+            "group": [
+              "@/features/*/**"
+            ],
+            "message": "Import another feature only through its index.ts (@/features/<name>). Inside a feature, use relative imports."
+          },
+          {
+            "group": [
+              "../../*"
+            ],
+            "message": "Don't reach outside your folder's feature or layer with ../../; use @/shared/... or @/features/<name>."
+          },
+          {
+            "group": [
+              "axios"
+            ],
+            "message": "Only src/shared/api talks HTTP. Use the generated hooks."
+          }
+        ]
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": [
+        "src/shared/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@/features",
+                  "@/features/**",
+                  "@/app",
+                  "@/app/**"
+                ],
+                "message": "shared/ never imports from features/ or app/."
+              },
+              {
+                "group": [
+                  "../../*"
+                ],
+                "message": "Use @/shared/... instead of ../../."
+              },
+              {
+                "group": [
+                  "axios"
+                ],
+                "message": "Only src/shared/api talks HTTP. Use the generated hooks."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/shared/api/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@/features",
+                  "@/features/**",
+                  "@/app",
+                  "@/app/**"
+                ],
+                "message": "shared/ never imports from features/ or app/."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/shared/ui/**",
+        "src/shared/lib/theme.tsx"
+      ],
+      "rules": {
+        "react/only-export-components": "off"
+      }
+    }
+  ]
+}

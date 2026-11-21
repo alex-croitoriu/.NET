@@ -1,0 +1,87 @@
+import { type FormEvent, useState } from 'react'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
+
+import { AuthCard, Field } from '../components/AuthCard'
+import { safeRedirect } from '../components/safe-redirect'
+import { useSession } from '../hooks/use-session'
+import { useLogin } from '@/shared/api/generated/auth/auth'
+import { useCreateMember } from '@/shared/api/generated/members/members'
+import { problemMessage } from '@/shared/api/problem'
+import { Button } from '@/shared/ui/button'
+import { Input } from '@/shared/ui/input'
+
+const PASSWORD_MIN = 8 // Domain/Members/Password.cs
+
+export function RegisterPage() {
+  const [params] = useSearchParams()
+  const navigate = useNavigate()
+  const redirect = safeRedirect(params.get('redirect'))
+  const { isAuthenticated, signIn } = useSession()
+  const [error, setError] = useState<string | null>(null)
+
+  const createMember = useCreateMember({ mutation: { meta: { errorToast: false } } })
+  const login = useLogin({ mutation: { meta: { errorToast: false } } })
+  const isPending = createMember.isPending || login.isPending
+
+  if (isAuthenticated && !isPending) return <Navigate to={redirect} replace />
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    const displayName = String(form.get('displayName')).trim()
+    const email = String(form.get('email')).trim()
+    const password = String(form.get('password'))
+    setError(null)
+
+    try {
+      // The API's register endpoint returns the member, not a token: sign in right after.
+      await createMember.mutateAsync({ data: { displayName, email, password } })
+      signIn(await login.mutateAsync({ data: { email, password } }))
+      navigate(redirect, { replace: true })
+    } catch (err) {
+      setError(problemMessage(err))
+    }
+  }
+
+  return (
+    <AuthCard
+      title="Create an account"
+      description="Use your campus email so buyers and sellers know who they’re meeting."
+      error={error}
+      footer={
+        <>
+          Already have an account?{' '}
+          <Link
+            to={`/login${params.size ? `?${params}` : ''}`}
+            className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
+          >
+            Sign in
+          </Link>
+        </>
+      }
+    >
+      <form onSubmit={onSubmit} className="flex flex-col gap-4">
+        <Field id="displayName" label="Name">
+          <Input id="displayName" name="displayName" autoComplete="name" required autoFocus />
+        </Field>
+        <Field id="email" label="Email">
+          <Input id="email" name="email" type="email" autoComplete="email" required />
+        </Field>
+        <Field id="password" label="Password" hint={`At least ${PASSWORD_MIN} characters.`}>
+          <Input
+            id="password"
+            name="password"
+            type="password"
+            autoComplete="new-password"
+            minLength={PASSWORD_MIN}
+            required
+            aria-describedby="password-hint"
+          />
+        </Field>
+        <Button type="submit" loading={isPending} className="mt-1 w-full">
+          {isPending ? 'Creating account…' : 'Create account'}
+        </Button>
+      </form>
+    </AuthCard>
+  )
+}

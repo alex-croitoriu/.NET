@@ -1,0 +1,314 @@
+import { ChevronLeftIcon, PackageOpenIcon, RotateCwIcon } from 'lucide-react'
+import { type ReactNode, useState } from 'react'
+import { Link, useParams } from 'react-router'
+
+import { categorySingular, conditionLabel, reservationBadge, statusBadge } from '../components/labels'
+import { ReserveButton } from '../components/ReserveButton'
+import { useSession } from '@/features/members'
+import { useGetListingById } from '@/shared/api/generated/listings/listings'
+import type { GetListingByIdResponse, ReservationResponse } from '@/shared/api/generated/model'
+import { problemStatus } from '@/shared/api/problem'
+import { formatAge, formatDate, formatDateTime, formatMoney, formatMonthYear, moneyParts } from '@/shared/lib/format'
+import { Badge } from '@/shared/ui/badge'
+import { Button } from '@/shared/ui/button'
+import { Card } from '@/shared/ui/card'
+import { ContentSwap, PageTransition, Reveal, RevealGroup } from '@/shared/ui/reveal'
+import { Skeleton } from '@/shared/ui/skeleton'
+
+/**
+ * One listing in full. Like the card, the price is the loud element: it sits in the side panel with the
+ * Reserve action, which stays in view (sticky) on wide screens while the description scrolls.
+ * On phones the panel comes straight after the title, so price and action are above the fold.
+ */
+export function ListingDetailPage() {
+  const { id = '' } = useParams()
+  // Not found is shown on the page, not as a toast.
+  const listing = useGetListingById(id, { query: { meta: { errorToast: false } } })
+  // Read once when the page opens (render must stay pure), like My reservations.
+  const [now] = useState(Date.now)
+
+  return (
+    <PageTransition as="section" className="flex flex-col gap-6">
+      <Reveal blur={false}>
+        <Button asChild variant="ghost" size="sm" className="-ml-3">
+          <Link to="/listings">
+            <ChevronLeftIcon />
+            All listings
+          </Link>
+        </Button>
+      </Reveal>
+
+      <ContentSwap loading={listing.isPending} skeleton={<ListingDetailSkeleton />}>
+        {listing.data ? (
+          <ListingDetail listing={listing.data} now={now} />
+        ) : problemStatus(listing.error) === 404 ? (
+          <Reveal>
+            <Card className="items-center gap-3 px-6 py-12 text-center">
+              <PackageOpenIcon className="size-6 text-muted-foreground" aria-hidden />
+              <h1 className="font-medium">This listing doesn’t exist</h1>
+              <p className="max-w-xs text-sm text-pretty text-muted-foreground">
+                The seller may have deleted it, or the link is incomplete.
+              </p>
+              <Button asChild variant="outline" className="mt-2">
+                <Link to="/listings">Browse listings</Link>
+              </Button>
+            </Card>
+          </Reveal>
+        ) : listing.isError ? (
+          <Reveal>
+            <Card className="items-center gap-3 px-6 py-12 text-center">
+              <h1 className="font-medium">This listing didn’t load</h1>
+              <p className="max-w-xs text-sm text-pretty text-muted-foreground">
+                Check that the API is running, then try again.
+              </p>
+              <Button variant="outline" className="mt-2" loading={listing.isFetching} onClick={() => listing.refetch()}>
+                <RotateCwIcon />
+                Try again
+              </Button>
+            </Card>
+          </Reveal>
+        ) : null}
+      </ContentSwap>
+    </PageTransition>
+  )
+}
+
+function ListingDetail({ listing, now }: { listing: GetListingByIdResponse; now: number }) {
+  const { member } = useSession()
+  // The server releases a lapsed hold lazily (on the next reserve), so a "Reserved" listing whose hold
+  // has passed can already be reserved again.
+  const hold = listing.reservations.find((r) => r.status === 'Active' && Date.parse(r.expiresAt) > now)
+  const effectiveStatus = listing.status === 'Reserved' && !hold ? 'Active' : listing.status
+
+  return (
+    <RevealGroup className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-x-10">
+      <Reveal as="header" className="flex flex-col gap-3 lg:col-start-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-sm text-muted-foreground">{categorySingular[listing.category]}</p>
+          <Badge variant={statusBadge[effectiveStatus].variant}>{statusBadge[effectiveStatus].label}</Badge>
+        </div>
+        <h1 className="font-display text-4xl text-balance sm:text-5xl">{listing.title}</h1>
+        <p className="text-muted-foreground">{conditionLabel[listing.condition]}</p>
+      </Reveal>
+
+      <Reveal className="lg:sticky lg:top-20 lg:col-start-2 lg:row-span-4 lg:row-start-1">
+        <PricePanel
+          listing={listing}
+          effectiveStatus={effectiveStatus}
+          hold={hold}
+          isSeller={member?.id === listing.sellerId}
+          isHolder={!!hold && member?.id === hold.buyerId}
+        />
+      </Reveal>
+
+      <Reveal as="section" aria-labelledby="listing-description" className="flex flex-col gap-3 lg:col-start-1">
+        <h2 id="listing-description" className="font-display text-2xl">
+          Description
+        </h2>
+        {listing.description ? (
+          <p className="max-w-prose text-pretty whitespace-pre-line">{listing.description}</p>
+        ) : (
+          <p className="text-muted-foreground">The seller didn’t add a description.</p>
+        )}
+      </Reveal>
+
+      <Reveal as="section" aria-labelledby="listing-details" className="flex flex-col gap-3 lg:col-start-1">
+        <h2 id="listing-details" className="font-display text-2xl">
+          Details
+        </h2>
+        <Card className="gap-0 px-5 py-1">
+          <dl className="divide-y">
+            <Fact term="Category">{categorySingular[listing.category]}</Fact>
+            <Fact term="Condition">{conditionLabel[listing.condition]}</Fact>
+            {listing.purchasedOn && (
+              <Fact term="Age">
+                {formatAge(listing.purchasedOn, now)}, bought {formatMonthYear(listing.purchasedOn)}
+              </Fact>
+            )}
+            {listing.originalPrice != null && (
+              <Fact term="Original price">
+                <span className="tabular">{formatMoney(listing.originalPrice, listing.currency)}</span>
+              </Fact>
+            )}
+            <Fact term="Listed">
+              <time dateTime={listing.createdAt}>{formatDate(listing.createdAt)}</time>
+            </Fact>
+            {listing.soldAt && (
+              <Fact term="Sold">
+                <time dateTime={listing.soldAt}>{formatDate(listing.soldAt)}</time>
+                {listing.soldPrice != null && (
+                  <>
+                    {' '}
+                    for <span className="tabular">{formatMoney(listing.soldPrice, listing.currency)}</span>
+                  </>
+                )}
+              </Fact>
+            )}
+          </dl>
+        </Card>
+      </Reveal>
+
+      {listing.reservations.length > 0 && (
+        <Reveal as="section" aria-labelledby="listing-reservations" className="flex flex-col gap-3 lg:col-start-1">
+          <h2 id="listing-reservations" className="font-display text-2xl">
+            Reservations
+          </h2>
+          <Card className="gap-0 px-5 py-1">
+            <ul className="divide-y">
+              {[...listing.reservations]
+                .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+                .map((reservation) => (
+                  <ReservationRow
+                    key={reservation.id}
+                    reservation={reservation}
+                    isYou={member?.id === reservation.buyerId}
+                    now={now}
+                  />
+                ))}
+            </ul>
+          </Card>
+        </Reveal>
+      )}
+    </RevealGroup>
+  )
+}
+
+function PricePanel({
+  listing,
+  effectiveStatus,
+  hold,
+  isSeller,
+  isHolder,
+}: {
+  listing: GetListingByIdResponse
+  effectiveStatus: GetListingByIdResponse['status']
+  hold: ReservationResponse | undefined
+  isSeller: boolean
+  isHolder: boolean
+}) {
+  const price = moneyParts(listing.price, listing.currency)
+  const dimmed = effectiveStatus === 'Sold' || effectiveStatus === 'Draft'
+
+  return (
+    <Card className="gap-5 px-5 py-5">
+      <div className="flex flex-col gap-1">
+        <p className={dimmed ? 'text-muted-foreground' : undefined}>
+          <span className="tabular font-display text-5xl leading-none">{price.amount}</span>
+          <span className="ml-2 text-muted-foreground">{price.currency}</span>
+        </p>
+        {listing.originalPrice != null && (
+          <p className="text-sm text-muted-foreground">
+            <span className="tabular">{formatMoney(listing.originalPrice, listing.currency)}</span> when bought new
+          </p>
+        )}
+      </div>
+
+      {isSeller ? (
+        <p className="text-sm text-pretty text-muted-foreground">
+          {effectiveStatus === 'Draft'
+            ? 'This is your listing. It’s a draft, so nobody else can see it yet.'
+            : 'This is your listing.'}
+        </p>
+      ) : effectiveStatus === 'Active' ? (
+        <div className="flex flex-col gap-3">
+          <ReserveButton listing={{ ...listing, status: 'Active' }} size="lg" className="w-full" />
+          <p className="text-sm text-pretty text-muted-foreground">
+            The seller holds it for you for 48 hours. If you don’t buy it by then, it goes back on sale.
+          </p>
+        </div>
+      ) : effectiveStatus === 'Reserved' && hold ? (
+        isHolder ? (
+          <div className="flex flex-col gap-3">
+            <p className="text-sm text-pretty">
+              Held for you until{' '}
+              <time dateTime={hold.expiresAt} className="font-medium">
+                {formatDateTime(hold.expiresAt)}
+              </time>
+              .
+            </p>
+            <Button asChild variant="outline" className="w-full">
+              <Link to="/reservations">My reservations</Link>
+            </Button>
+          </div>
+        ) : (
+          <p className="text-sm text-pretty text-muted-foreground">
+            Another student reserved this until{' '}
+            <time dateTime={hold.expiresAt} className="font-medium text-foreground">
+              {formatDateTime(hold.expiresAt)}
+            </time>
+            . If they don’t buy it, it goes back on sale.
+          </p>
+        )
+      ) : effectiveStatus === 'Sold' ? (
+        <p className="text-sm text-muted-foreground">This item has been sold.</p>
+      ) : (
+        <p className="text-sm text-muted-foreground">This listing isn’t published yet.</p>
+      )}
+    </Card>
+  )
+}
+
+function Fact({ term, children }: { term: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-0.5 py-3 sm:flex-row sm:justify-between sm:gap-6">
+      <dt className="text-sm text-muted-foreground">{term}</dt>
+      <dd className="sm:text-right">{children}</dd>
+    </div>
+  )
+}
+
+function ReservationRow({
+  reservation,
+  isYou,
+  now,
+}: {
+  reservation: ReservationResponse
+  isYou: boolean
+  now: number
+}) {
+  // Same lazy-expiry rule as the panel: an "Active" hold past its time has ended.
+  const lapsed = reservation.status === 'Active' && Date.parse(reservation.expiresAt) <= now
+  const badge = reservationBadge[lapsed ? 'Expired' : reservation.status]
+
+  return (
+    <li className="flex items-center justify-between gap-4 py-3">
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <p className="font-medium">{isYou ? 'You' : 'Another student'}</p>
+        <p className="text-sm text-muted-foreground">
+          Reserved <time dateTime={reservation.createdAt}>{formatDateTime(reservation.createdAt)}</time>
+        </p>
+      </div>
+      <Badge variant={badge.variant}>{badge.label}</Badge>
+    </li>
+  )
+}
+
+function ListingDetailSkeleton() {
+  return (
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-x-10" aria-label="Loading listing">
+      <div className="flex flex-col gap-3 lg:col-start-1">
+        <div className="flex items-center gap-2">
+          <Skeleton className="h-4 w-20" />
+          <Skeleton className="h-5 w-16" />
+        </div>
+        <Skeleton className="h-10 w-3/4 sm:h-12" />
+        <Skeleton className="h-4 w-28" />
+      </div>
+      <Card className="gap-5 px-5 py-5 lg:col-start-2 lg:row-span-3 lg:row-start-1" aria-hidden>
+        <Skeleton className="h-12 w-36" />
+        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-4 w-full" />
+      </Card>
+      <div className="flex flex-col gap-3 lg:col-start-1">
+        <Skeleton className="h-7 w-32" />
+        <Skeleton className="h-4 w-full max-w-prose" />
+        <Skeleton className="h-4 w-5/6 max-w-prose" />
+        <Skeleton className="h-4 w-2/3 max-w-prose" />
+      </div>
+      <div className="flex flex-col gap-3 lg:col-start-1">
+        <Skeleton className="h-7 w-24" />
+        <Skeleton className="squircle h-40 w-full rounded-xl" />
+      </div>
+    </div>
+  )
+}

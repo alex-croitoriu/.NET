@@ -2,6 +2,8 @@
 
 namespace CampusMarket.Features.Listings.GetListingById;
 
+// OriginalPrice and SoldPrice are in Currency: the domain only accepts an original price in the
+// asking price's currency, and a sale is recorded at the asking price.
 public sealed record GetListingByIdResponse(
     Guid Id,
     Guid SellerId,
@@ -14,12 +16,17 @@ public sealed record GetListingByIdResponse(
     ListingStatus Status,
     int Version,
     DateTimeOffset CreatedAt,
-    IReadOnlyList<ReservationResponse> Reservations)
+    IReadOnlyList<ReservationResponse> Reservations,
+    decimal? OriginalPrice,
+    DateOnly? PurchasedOn,
+    decimal? SoldPrice,
+    DateTimeOffset? SoldAt)
 {
     public static GetListingByIdResponse From(Listing l) => new(
         l.Id, l.SellerId, l.Title, l.Description, l.Category, l.Condition,
         l.AskingPrice.Amount, l.AskingPrice.Currency, l.Status, l.Version, l.CreatedAt,
         l.Reservations
             .Select(r => new ReservationResponse(r.Id, r.BuyerId, r.Status, r.CreatedAt, r.ExpiresAt))
-            .ToList());
+            .ToList(),
+        l.OriginalPrice?.Amount, l.PurchasedOn, l.SoldPrice?.Amount, l.SoldAt);
 }

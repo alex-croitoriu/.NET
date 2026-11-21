@@ -58,7 +58,7 @@ src/
 
 Current features:
 - `landing`: the home page at `/`, full-bleed.
-- `listings`: browse, reserve, and sell at `/listings/new`.
+- `listings`: browse, a page per listing at `/listings/:id` (all details, reserve), and sell at `/listings/new`.
 - `members`: sign in, register, my reservations, session, `ProtectedRoute` and `UserMenu`.
 - `styleguide`.
 
@@ -103,7 +103,7 @@ To add a feature, create `src/features/<name>/` with the folders above, export i
 | disabled | `disabled:` / `data-[disabled]:` → `opacity-50`, no pointer events, no motion |
 | mobile | `pointer-coarse:` sizes for ≥ 40–44px touch targets, `touch-manipulation`, inputs at `text-base` on mobile (prevents iOS zoom), layouts that work at 360px wide |
 
-Async actions show a spinner with `<Button loading>` (it disables the button and sets `aria-busy`), and the label changes to the ongoing form ("Reserving…"). Clickable cards use `<Card interactive>` and need keyboard support (Enter/Space) when they aren't links.
+Async actions show a spinner with `<Button loading>` (it disables the button and sets `aria-busy`), and the label changes to the ongoing form ("Reserving…"). Clickable cards use `<Card interactive>` and need keyboard support (Enter/Space) when they aren't links. A card that opens a page **and** has its own buttons (`ListingCard`) can't be wrapped in a link: give the card `relative`, stretch the title's link over it (`after:absolute after:inset-0 after:content-['']`, `outline-none` since the card shows the focus ring), and wrap each button in `relative z-10` (see `/styleguide`, Cards).
 
 **Field validation** (see `RegisterPage` and `Field` in `features/members/components/AuthCard.tsx`): put the message under the field via `<Field error>` and set `aria-invalid` and `aria-describedby="<id>-error"` on the control. Show it only after the user leaves the field or submits, never on the first keystroke, then update it live until it's fixed. A submit that fails client-side validation doesn't call the API; it focuses the first invalid field. Server errors (ProblemDetails) go in the form-level alert, not under a field.
 

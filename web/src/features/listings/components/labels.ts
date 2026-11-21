@@ -1,4 +1,4 @@
-import type { ItemCondition, ListingCategory, ListingStatus } from '@/shared/api/generated/model'
+import type { ItemCondition, ListingCategory, ListingStatus, ReservationStatus } from '@/shared/api/generated/model'
 
 export const categoryLabel: Record<ListingCategory, string> = {
   Textbook: 'Textbooks',
@@ -27,4 +27,12 @@ export const statusBadge: Record<ListingStatus, { label: string; variant: 'defau
   Reserved: { label: 'Reserved', variant: 'outline' },
   Sold: { label: 'Sold', variant: 'outline' },
   Draft: { label: 'Draft', variant: 'outline' },
+}
+
+/** A reservation as seen on a listing's page (the buyer's own view lives in My reservations). */
+export const reservationBadge: Record<ReservationStatus, { label: string; variant: 'default' | 'secondary' | 'outline' }> = {
+  Active: { label: 'Held', variant: 'default' },
+  Confirmed: { label: 'Bought', variant: 'secondary' },
+  Expired: { label: 'Expired', variant: 'outline' },
+  Cancelled: { label: 'Cancelled', variant: 'outline' },
 }

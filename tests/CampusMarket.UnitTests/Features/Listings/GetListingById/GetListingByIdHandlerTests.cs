@@ -1,4 +1,4 @@
-using CampusMarket.Domain.Common;
+﻿using CampusMarket.Domain.Common;
 using CampusMarket.Domain.Listings;
 using CampusMarket.Domain.Reservations;
 using CampusMarket.Features.Listings.GetListingById;
@@ -28,7 +28,28 @@ public sealed class GetListingByIdHandlerTests
         result.IsSuccess.Should().BeTrue();
         result.Value.Should().BeEquivalentTo(new GetListingByIdResponse(listing.Id, sellerId, "Calculus I",
             "Barely used", ListingCategory.Textbook, ItemCondition.Good, 100m, "RON", ListingStatus.Draft, 1,
-            Build.Now, []));
+            Build.Now, [], null, null, null, null));
+    }
+
+    [Fact]
+    public async Task Given_SoldListingWithPurchaseDetails_When_GettingById_Then_ReturnsPurchaseAndSaleDetails()
+    {
+        var sellerId = TestIds.SellerId;
+        var listing = Listing.Create(sellerId, "Calculus I", "Barely used", ListingCategory.Textbook,
+            ItemCondition.Good, Money.Create(100m).Value, Build.Now, TestIds.ListingId,
+            Money.Create(180m).Value, new DateOnly(2025, 9, 1)).Value;
+        listing.Publish();
+        listing.Reserve(TestIds.BuyerId, 0, Build.Now);
+        listing.ConfirmSale(sellerId, Build.Now);
+        _listings.Seed(listing);
+
+        var result = await _handler.HandleAsync(new GetListingByIdQuery(listing.Id), CancellationToken.None);
+
+        result.Value.Status.Should().Be(ListingStatus.Sold);
+        result.Value.OriginalPrice.Should().Be(180m);
+        result.Value.PurchasedOn.Should().Be(new DateOnly(2025, 9, 1));
+        result.Value.SoldPrice.Should().Be(100m);
+        result.Value.SoldAt.Should().Be(Build.Now);
     }
 
     [Fact]

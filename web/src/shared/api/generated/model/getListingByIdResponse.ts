@@ -22,4 +22,12 @@ export interface GetListingByIdResponse {
   version: number;
   createdAt: string;
   reservations: ReservationResponse[];
+  /** @nullable */
+  originalPrice: number | null;
+  /** @nullable */
+  purchasedOn: string | null;
+  /** @nullable */
+  soldPrice: number | null;
+  /** @nullable */
+  soldAt: string | null;
 }

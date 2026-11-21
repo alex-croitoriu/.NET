@@ -265,6 +265,30 @@ export function StyleguideSections({ scope }: { scope: 'light' | 'dark' }) {
             </CardHeader>
             <CardContent className="text-sm text-muted-foreground">Uses liftAndPress from shared/lib/motion.</CardContent>
           </Card>
+          <Card interactive className="relative gap-3 px-5 py-5 sm:col-span-2">
+            <p className="text-sm text-muted-foreground">Textbook</p>
+            <h4 className="font-semibold">
+              {/* The title's link covers the card, so the whole card opens the page with one tab stop. */}
+              <a
+                href="#cards"
+                onClick={(e) => {
+                  e.preventDefault()
+                  toast('Opens the listing')
+                }}
+                className="outline-none after:absolute after:inset-0 after:content-['']"
+              >
+                Card that opens a page and has its own action
+              </a>
+            </h4>
+            <p className="text-sm text-muted-foreground">
+              Stretched link on the title (after:inset-0); the button sits above it with relative z-10. Used by ListingCard.
+            </p>
+            <div className="relative z-10 self-end">
+              <Button size="sm" onClick={() => toast.success('Reserved')}>
+                Reserve
+              </Button>
+            </div>
+          </Card>
         </div>
       </Section>
 

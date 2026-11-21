@@ -17,4 +17,8 @@ export interface CreateListingRequest {
   price: number;
   /** @nullable */
   currency: string | null;
+  /** @nullable */
+  originalPrice?: number | null;
+  /** @nullable */
+  purchasedOn?: string | null;
 }

@@ -1,3 +1,5 @@
+import { Link } from 'react-router'
+
 import type { ListingSummary } from '@/shared/api/generated/model'
 import { moneyParts } from '@/shared/lib/format'
 import { Badge } from '@/shared/ui/badge'
@@ -10,6 +12,9 @@ import { ReserveButton } from './ReserveButton'
 /**
  * The price is the one loud element on the page: set in the serif, large, with tabular figures so a
  * column of cards reads like a price list. Everything else stays small and quiet.
+ *
+ * The whole card opens the listing: the title's link is stretched over the card (`after:inset-0`), so
+ * there is one link for keyboard and screen readers, and the Reserve button sits above it (`z-10`).
  */
 export function ListingCard({ listing }: { listing: ListingSummary }) {
   const price = moneyParts(listing.price, listing.currency)
@@ -18,7 +23,8 @@ export function ListingCard({ listing }: { listing: ListingSummary }) {
 
   return (
     <Card
-      className="h-full gap-0 px-5 py-5"
+      interactive
+      className="relative h-full gap-0 px-5 py-5"
       aria-labelledby={`listing-${listing.id}`}
       role="article"
     >
@@ -28,7 +34,12 @@ export function ListingCard({ listing }: { listing: ListingSummary }) {
       </div>
 
       <h2 id={`listing-${listing.id}`} className="mt-2 text-base leading-snug font-semibold text-balance">
-        {listing.title}
+        <Link
+          to={`/listings/${listing.id}`}
+          className="outline-none after:absolute after:inset-0 after:content-['']"
+        >
+          {listing.title}
+        </Link>
       </h2>
       <p className="mt-1 text-sm text-muted-foreground">{conditionLabel[listing.condition]}</p>
 
@@ -37,7 +48,9 @@ export function ListingCard({ listing }: { listing: ListingSummary }) {
           <span className="tabular font-display text-[2rem] leading-none">{price.amount}</span>
           <span className="ml-1.5 text-sm text-muted-foreground">{price.currency}</span>
         </p>
-        <ReserveButton listing={listing} />
+        <div className="relative z-10">
+          <ReserveButton listing={listing} />
+        </div>
       </div>
     </Card>
   )

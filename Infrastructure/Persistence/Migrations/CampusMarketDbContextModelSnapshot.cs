@@ -41,7 +41,13 @@ namespace CampusMarket.Infrastructure.Persistence.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("TEXT");
 
+                    b.Property<DateOnly?>("PurchasedOn")
+                        .HasColumnType("TEXT");
+
                     b.Property<Guid>("SellerId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset?>("SoldAt")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Status")
@@ -62,6 +68,28 @@ namespace CampusMarket.Infrastructure.Persistence.Migrations
                         {
                             b1.IsRequired();
 
+                            b1.Property<double>("Amount")
+                                .HasColumnType("REAL");
+
+                            b1.Property<string>("Currency")
+                                .IsRequired()
+                                .HasMaxLength(3)
+                                .HasColumnType("TEXT");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "OriginalPrice", "CampusMarket.Domain.Listings.Listing.OriginalPrice#Money", b1 =>
+                        {
+                            b1.Property<double>("Amount")
+                                .HasColumnType("REAL");
+
+                            b1.Property<string>("Currency")
+                                .IsRequired()
+                                .HasMaxLength(3)
+                                .HasColumnType("TEXT");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "SoldPrice", "CampusMarket.Domain.Listings.Listing.SoldPrice#Money", b1 =>
+                        {
                             b1.Property<double>("Amount")
                                 .HasColumnType("REAL");
 

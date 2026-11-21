@@ -21,20 +21,21 @@ public static class DevelopmentSeeder
             return;
 
         var now = clock.GetUtcNow();
+        var today = DateOnly.FromDateTime(now.UtcDateTime);
         var hash = passwords.Hash(Domain.Members.Password.Create(Password).Value);
 
         var seller = Member.Create("Ana Pop", Email.Create("ana.pop@campus.ro").Value, hash, now).Value;
         var buyer = Member.Create("Ion Rusu", Email.Create("ion.rusu@campus.ro").Value, hash, now).Value;
 
         var calculus = NewListing(seller, "Calculus I", "Barely used, no notes inside.",
-            ListingCategory.Textbook, ItemCondition.Good, 45m, now);
+            ListingCategory.Textbook, ItemCondition.Good, 45m, now, 90m, today.AddMonths(-8));
         var laptop = NewListing(seller, "ThinkPad X1", "8 GB RAM, new battery.",
-            ListingCategory.Laptop, ItemCondition.Worn, 1500m, now);
+            ListingCategory.Laptop, ItemCondition.Worn, 1500m, now, 4200m, today.AddMonths(-30));
         var problemSet = NewListing(seller, "Physics II problem set", "Solved exercises for the midterm.",
-            ListingCategory.ProblemSet, ItemCondition.New, 20m, now);
+            ListingCategory.ProblemSet, ItemCondition.New, 20m, now, 20m, today.AddMonths(-1));
 
-        _ = calculus.Publish();   // Cannot fail: a new listing is a Draft.
-        _ = laptop.Publish();     // problemSet stays a Draft on purpose.
+        _ = calculus.Publish();  
+        _ = laptop.Publish();     
 
         db.Members.AddRange(seller, buyer);
         db.Listings.AddRange(calculus, laptop, problemSet);
@@ -43,6 +44,8 @@ public static class DevelopmentSeeder
 
     private static Listing NewListing(
         Member seller, string title, string description,
-        ListingCategory category, ItemCondition condition, decimal price, DateTimeOffset now) =>
-        Listing.Create(seller.Id, title, description, category, condition, Money.Create(price).Value, now).Value;
+        ListingCategory category, ItemCondition condition, decimal price, DateTimeOffset now,
+        decimal originalPrice, DateOnly purchasedOn) =>
+        Listing.Create(seller.Id, title, description, category, condition, Money.Create(price).Value, now,
+            originalPrice: Money.Create(originalPrice).Value, purchasedOn: purchasedOn).Value;
 }

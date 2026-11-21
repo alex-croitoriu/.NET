@@ -16,7 +16,8 @@ public static class UpdateListingEndpoint
     {
         var result = await handler.HandleAsync(new UpdateListingCommand(
             id, currentUser.MemberId, request.Title, request.Description,
-            request.Category, request.Condition, request.Price, request.Currency), cancellationToken);
+            request.Category, request.Condition, request.Price, request.Currency,
+            request.OriginalPrice, request.PurchasedOn), cancellationToken);
 
         if (result.IsFailure)
             return result.Error.ToProblem();

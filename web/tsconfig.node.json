@@ -19,5 +19,7 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["vite.config.ts"]
+  // "files", not "include": TypeScript 7 finds "include" entries by listing the folder, and that listing
+  // can come back empty while OneDrive (or another sync tool) is syncing it ("TS18003: No inputs were found").
+  "files": ["vite.config.ts"]
 }

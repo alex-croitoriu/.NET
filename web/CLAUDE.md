@@ -32,6 +32,8 @@ npm run build
 
 **`npm run check` must pass before a change is done.** A Claude Code Stop hook (`../.claude/hooks/check-web.mjs`, configured in `../.claude/settings.json`) runs it automatically whenever `web/` has uncommitted changes, and hands failures back to Claude to fix.
 
+`tsconfig.node.json` lists `vite.config.ts` under `"files"`, not `"include"`: TypeScript 7 resolves `include` by listing the folder, and while OneDrive syncs `web/` that listing can come back empty (`TS18003: No inputs were found`). Name single files in `"files"`.
+
 `gen:api` reads `http://localhost:5080/openapi/v1.json`, which the API serves in Development only. Start the API first (`dotnet run` from the repo root), or point at another instance with `OPENAPI_URL=… npm run gen:api`.
 
 **Run `gen:api` after every backend change to an endpoint, request or response**, then fix the type errors it surfaces. Commit the generated files. Never edit them by hand.

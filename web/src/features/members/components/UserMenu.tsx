@@ -1,4 +1,4 @@
-import { CalendarClockIcon, LogOutIcon } from 'lucide-react'
+import { CalendarClockIcon, FilePenLineIcon, LogOutIcon } from 'lucide-react'
 import { Link, useLocation, useNavigate } from 'react-router'
 
 import { useSession } from '../hooks/use-session'
@@ -70,6 +70,12 @@ export function UserMenu() {
           <Link to="/reservations">
             <CalendarClockIcon />
             My reservations
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to="/drafts">
+            <FilePenLineIcon />
+            My drafts
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem

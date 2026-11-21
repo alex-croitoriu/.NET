@@ -10,6 +10,7 @@ import type { ListingStatus } from './listingStatus';
 
 export interface ListingSummary {
   id: string;
+  sellerId: string;
   title: string;
   category: ListingCategory;
   condition: ItemCondition;

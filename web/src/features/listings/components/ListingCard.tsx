@@ -1,8 +1,12 @@
+import { PencilIcon } from 'lucide-react'
 import { Link } from 'react-router'
+
+import { useSession } from '@/features/members'
 
 import type { ListingSummary } from '@/shared/api/generated/model'
 import { moneyParts } from '@/shared/lib/format'
 import { Badge } from '@/shared/ui/badge'
+import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { Skeleton } from '@/shared/ui/skeleton'
 
@@ -20,6 +24,10 @@ export function ListingCard({ listing }: { listing: ListingSummary }) {
   const price = moneyParts(listing.price, listing.currency)
   const status = statusBadge[listing.status]
   const dimmed = listing.status === 'Sold' || listing.status === 'Draft'
+  const { member } = useSession()
+  // Your own listing: Edit instead of Reserve (the API refuses to let sellers reserve their own).
+  const isOwn = member?.id === listing.sellerId
+  const editable = listing.status === 'Active' || listing.status === 'Draft'
 
   return (
     <Card
@@ -49,7 +57,18 @@ export function ListingCard({ listing }: { listing: ListingSummary }) {
           <span className="ml-1.5 text-sm text-muted-foreground">{price.currency}</span>
         </p>
         <div className="relative z-10">
-          <ReserveButton listing={listing} />
+          {isOwn ? (
+            editable && (
+              <Button asChild size="sm" variant="outline">
+                <Link to={`/listings/${listing.id}/edit`} aria-label={`Edit ${listing.title}`}>
+                  <PencilIcon />
+                  Edit
+                </Link>
+              </Button>
+            )
+          ) : (
+            <ReserveButton listing={listing} />
+          )}
         </div>
       </div>
     </Card>

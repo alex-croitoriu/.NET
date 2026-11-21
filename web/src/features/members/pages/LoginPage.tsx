@@ -2,12 +2,13 @@ import { type FormEvent, useState } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 
 import { safeRedirect } from '../components/safe-redirect'
-import { AuthCard, Field } from '../components/AuthCard'
+import { AuthCard } from '../components/AuthCard'
 import { useSession } from '../hooks/use-session'
 import { useLogin } from '@/shared/api/generated/auth/auth'
 import { useIsCurrentPage } from '@/shared/lib/use-is-current-page'
 import { problemMessage, problemStatus } from '@/shared/api/problem'
 import { Button } from '@/shared/ui/button'
+import { Field } from '@/shared/ui/field'
 import { Input } from '@/shared/ui/input'
 
 export function LoginPage() {

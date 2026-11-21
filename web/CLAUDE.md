@@ -51,14 +51,14 @@ src/
     index.ts                the feature's public API: the only file other code may import
   shared/
     ui/                     shadcn components (button, card, input, label, dialog, dropdown-menu, tabs, sonner, skeleton, badge)
-                            + reveal.tsx (PageTransition, Reveal, RevealGroup, ContentSwap)
+                            + reveal.tsx (PageTransition, Reveal, RevealGroup, ContentSwap), field.tsx (Field)
     lib/                    utils (cn), motion presets, theme, auth token, formatters
     api/                    http.ts (axios + orval mutator), problem.ts, generated/
 ```
 
 Current features:
 - `landing`: the home page at `/`, full-bleed.
-- `listings`: browse, a page per listing at `/listings/:id` (all details, reserve), and sell at `/listings/new`.
+- `listings`: browse, a page per listing at `/listings/:id` (all details, reserve; the seller gets Edit and, for drafts, Publish), sell at `/listings/new` (publish or save as draft), edit at `/listings/:id/edit` (one `ListingForm` for both), and the seller's drafts at `/drafts`.
 - `members`: sign in, register, my reservations, session, `ProtectedRoute` and `UserMenu`.
 - `styleguide`.
 
@@ -105,7 +105,9 @@ To add a feature, create `src/features/<name>/` with the folders above, export i
 
 Async actions show a spinner with `<Button loading>` (it disables the button and sets `aria-busy`), and the label changes to the ongoing form ("Reserving…"). Clickable cards use `<Card interactive>` and need keyboard support (Enter/Space) when they aren't links. A card that opens a page **and** has its own buttons (`ListingCard`) can't be wrapped in a link: give the card `relative`, stretch the title's link over it (`after:absolute after:inset-0 after:content-['']`, `outline-none` since the card shows the focus ring), and wrap each button in `relative z-10` (see `/styleguide`, Cards).
 
-**Field validation** (see `RegisterPage` and `Field` in `features/members/components/AuthCard.tsx`): put the message under the field via `<Field error>` and set `aria-invalid` and `aria-describedby="<id>-error"` on the control. Show it only after the user leaves the field or submits, never on the first keystroke, then update it live until it's fixed. A submit that fails client-side validation doesn't call the API; it focuses the first invalid field. Server errors (ProblemDetails) go in the form-level alert, not under a field.
+**Field validation** (see `RegisterPage`, `ListingForm` and `Field` in `src/shared/ui/field.tsx`): put the message under the field via `<Field error>` and set `aria-invalid` and `aria-describedby="<id>-error"` on the control. Show it only after the user leaves the field or submits, never on the first keystroke, then update it live until it's fixed. A submit that fails client-side validation doesn't call the API; it focuses the first invalid field. Server errors (ProblemDetails) go in the form-level alert, not under a field. Forms that validate themselves set `noValidate`, so browser bubbles don't run before your own messages.
+
+**Several submit buttons** (Publish listing / Save as draft): each is `type="submit" name="intent" value="…"`, read from `event.nativeEvent.submitter`. Put the main action first in the DOM, so Enter triggers it, and lay the footer out with `flex-col sm:flex-row-reverse sm:justify-start` (Cancel last, `sm:mr-auto`). Only the button that was pressed shows `loading`; the others are `disabled` meanwhile.
 
 ## Motion
 
@@ -148,6 +150,7 @@ Async actions show a spinner with `<Button loading>` (it disables the button and
 - **Errors:** query and mutation errors become a toast automatically (`src/app/query-client.ts`), using the ProblemDetails `detail` from the API. To show an error inline instead (forms), pass `meta: { errorToast: false }` and render it with `problemMessage(error)`.
 - **Mutations:** default to pessimistic updates with a `loading` button, then invalidate the affected queries (see `ReserveButton`). Use an optimistic update only when the server can't reasonably reject the change (toggles, reordering). Then snapshot with `getQueryData`, update with `setQueryData` in `onMutate`, roll back in `onError`, and invalidate in `onSettled`.
 - Retries cover network errors and 5xx only. 4xx errors are final.
+- After creating, editing or publishing a listing, call `useRefreshListings()` (`features/listings/hooks`). It invalidates every query that shows listings (the public list, one listing, and the seller's own listings at `/v1/members/{id}/listings`), so nothing shows a stale draft or status.
 
 ## Auth
 

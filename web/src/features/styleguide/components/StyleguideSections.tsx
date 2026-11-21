@@ -24,6 +24,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/shared/ui/dropdown-menu'
+import { Field } from '@/shared/ui/field'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { PageTransition, Reveal } from '@/shared/ui/reveal'
@@ -190,7 +191,7 @@ export function StyleguideSections({ scope }: { scope: 'light' | 'dark' }) {
         </div>
       </Section>
 
-      <Section title="Inputs" description="Labels sit above fields. Errors use aria-invalid so the outline and the screen reader agree.">
+      <Section title="Inputs" description="Labels sit above fields. Errors use aria-invalid so the outline and the screen reader agree. Forms use <Field>; a form with several submit buttons puts the main one first.">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-2">
             <Label htmlFor={id('in-default')}>Default</Label>
@@ -219,6 +220,25 @@ export function StyleguideSections({ scope }: { scope: 'light' | 'dark' }) {
             <Label htmlFor={id('in-password')}>Password</Label>
             <Input id={id('in-password')} type="password" defaultValue="campus-pass-123" />
           </div>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {/* <Field> from shared/ui/field: label, control, then a hint that an error replaces. */}
+          <Field id={id('field-hint')} label="Original price" hint="Optional. What you paid new.">
+            <Input id={id('field-hint')} placeholder="120" aria-describedby={`${id('field-hint')}-hint`} />
+          </Field>
+          <Field id={id('field-error')} label="Price" error="The price must be more than 0.">
+            <Input id={id('field-error')} defaultValue="0" aria-invalid aria-describedby={`${id('field-error')}-error`} />
+          </Field>
+        </div>
+        {/* Form footer: primary first in the DOM (Enter submits it), flex-row-reverse puts it on the right. */}
+        <div className="flex flex-col gap-3 sm:flex-row-reverse sm:justify-start">
+          <Button onClick={() => toast.success('Published “Calculus I”')}>Publish listing</Button>
+          <Button variant="outline" onClick={() => toast.success('Saved “Calculus I” as a draft')}>
+            Save as draft
+          </Button>
+          <Button variant="ghost" className="sm:mr-auto">
+            Cancel
+          </Button>
         </div>
       </Section>
 

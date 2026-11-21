@@ -58,7 +58,7 @@ public sealed class GetListingsHandlerTests
 
         var result = await _handler.HandleAsync(Query(), CancellationToken.None);
 
-        result.Value.Items.Should().BeEquivalentTo([new ListingSummary(_laptop.Id, "Calculus I",
+        result.Value.Items.Should().BeEquivalentTo([new ListingSummary(_laptop.Id, TestIds.SellerId, "Calculus I",
             ListingCategory.Laptop, ItemCondition.Good, 100m, "RON", ListingStatus.Draft)]);
     }
 

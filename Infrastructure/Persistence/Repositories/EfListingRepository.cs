@@ -18,6 +18,12 @@ public sealed class EfListingRepository(CampusMarketDbContext db) : IListingRepo
     public async Task<IReadOnlyList<Listing>> GetAllAsync(CancellationToken cancellationToken = default) =>
         await db.Listings.AsNoTracking().ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<Listing>> GetBySellerIdAsync(Guid sellerId, CancellationToken cancellationToken = default) =>
+        await db.Listings
+            .AsNoTracking()
+            .Where(l => l.SellerId == sellerId)
+            .ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<Listing>> GetByBuyerIdAsync(Guid buyerId, CancellationToken cancellationToken = default) =>
         await db.Listings
             .AsNoTracking()

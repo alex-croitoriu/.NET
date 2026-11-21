@@ -29,6 +29,8 @@ import type {
   GetMemberByIdResponse,
   GetMembersParams,
   GetMembersResponse,
+  GetMyListingsParams,
+  GetMyListingsResponse,
   GetMyReservationsResponse,
   UpdateMemberRequest,
   UpdateMemberResponse
@@ -484,6 +486,99 @@ export function useGetMyReservations<TData = Awaited<ReturnType<typeof getMyRese
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetMyReservationsQueryOptions(memberId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getMyListings = (
+    memberId: string,
+    params?: GetMyListingsParams,
+ options?: SecondParameter<typeof http>,signal?: AbortSignal
+) => {
+
+
+      return http<GetMyListingsResponse>(
+      {url: `/v1/members/${memberId}/listings`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getGetMyListingsQueryKey = (memberId: string,
+    params?: GetMyListingsParams,) => {
+    return [
+    `/v1/members/${memberId}/listings`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetMyListingsQueryOptions = <TData = Awaited<ReturnType<typeof getMyListings>>, TError = ErrorType<unknown>>(memberId: string,
+    params?: GetMyListingsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyListings>>, TError, TData>>, request?: SecondParameter<typeof http>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMyListingsQueryKey(memberId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyListings>>> = ({ signal }) => getMyListings(memberId,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: memberId !== null && memberId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMyListings>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMyListingsQueryResult = NonNullable<Awaited<ReturnType<typeof getMyListings>>>
+export type GetMyListingsQueryError = ErrorType<unknown>
+
+
+export function useGetMyListings<TData = Awaited<ReturnType<typeof getMyListings>>, TError = ErrorType<unknown>>(
+ memberId: string,
+    params: undefined |  GetMyListingsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyListings>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyListings>>,
+          TError,
+          Awaited<ReturnType<typeof getMyListings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof http>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMyListings<TData = Awaited<ReturnType<typeof getMyListings>>, TError = ErrorType<unknown>>(
+ memberId: string,
+    params?: GetMyListingsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyListings>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyListings>>,
+          TError,
+          Awaited<ReturnType<typeof getMyListings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof http>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMyListings<TData = Awaited<ReturnType<typeof getMyListings>>, TError = ErrorType<unknown>>(
+ memberId: string,
+    params?: GetMyListingsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyListings>>, TError, TData>>, request?: SecondParameter<typeof http>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMyListings<TData = Awaited<ReturnType<typeof getMyListings>>, TError = ErrorType<unknown>>(
+ memberId: string,
+    params?: GetMyListingsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyListings>>, TError, TData>>, request?: SecondParameter<typeof http>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMyListingsQueryOptions(memberId,params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

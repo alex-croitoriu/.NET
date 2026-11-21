@@ -29,8 +29,8 @@ public sealed class GetListingsTests : IntegrationTestBase
         Assert.Equal(
             new[]
             {
-                new ListingSummary(calculus.Id, "Calculus I", ListingCategory.Textbook, ItemCondition.Good, 45m, "RON", ListingStatus.Draft),
-                new ListingSummary(physics.Id, "Physics II", ListingCategory.Textbook, ItemCondition.Good, 30m, "RON", ListingStatus.Active)
+                new ListingSummary(calculus.Id, TestIds.SellerId, "Calculus I", ListingCategory.Textbook, ItemCondition.Good, 45m, "RON", ListingStatus.Draft),
+                new ListingSummary(physics.Id, TestIds.SellerId, "Physics II", ListingCategory.Textbook, ItemCondition.Good, 30m, "RON", ListingStatus.Active)
             },
             body.Items);
 

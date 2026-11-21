@@ -1,11 +1,13 @@
-import { ChevronLeftIcon, PackageOpenIcon, RotateCwIcon } from 'lucide-react'
+import { ChevronLeftIcon, PackageOpenIcon, PencilIcon, RotateCwIcon } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { Link, useParams } from 'react-router'
+import { toast } from 'sonner'
 
 import { categorySingular, conditionLabel, reservationBadge, statusBadge } from '../components/labels'
 import { ReserveButton } from '../components/ReserveButton'
+import { useRefreshListings } from '../hooks/use-refresh-listings'
 import { useSession } from '@/features/members'
-import { useGetListingById } from '@/shared/api/generated/listings/listings'
+import { useGetListingById, usePublishListing } from '@/shared/api/generated/listings/listings'
 import type { GetListingByIdResponse, ReservationResponse } from '@/shared/api/generated/model'
 import { problemStatus } from '@/shared/api/problem'
 import { formatAge, formatDate, formatDateTime, formatMoney, formatMonthYear, moneyParts } from '@/shared/lib/format'
@@ -204,11 +206,7 @@ function PricePanel({
       </div>
 
       {isSeller ? (
-        <p className="text-sm text-pretty text-muted-foreground">
-          {effectiveStatus === 'Draft'
-            ? 'This is your listing. It’s a draft, so nobody else can see it yet.'
-            : 'This is your listing.'}
-        </p>
+        <SellerActions listing={listing} />
       ) : effectiveStatus === 'Active' ? (
         <div className="flex flex-col gap-3">
           <ReserveButton listing={{ ...listing, status: 'Active' }} size="lg" className="w-full" />
@@ -245,6 +243,55 @@ function PricePanel({
         <p className="text-sm text-muted-foreground">This listing isn’t published yet.</p>
       )}
     </Card>
+  )
+}
+
+/** The seller's own listing: edit it while it can still change, publish it while it's a draft. */
+function SellerActions({ listing }: { listing: GetListingByIdResponse }) {
+  const refreshListings = useRefreshListings()
+  const publish = usePublishListing({
+    mutation: {
+      onSuccess: () => {
+        toast.success(`Published “${listing.title}”`, { description: 'It’s on sale now.' })
+        return refreshListings()
+      },
+    },
+  })
+
+  // The real status, not the lapsed-hold one: the API refuses edits while a listing is Reserved.
+  if (listing.status === 'Reserved' || listing.status === 'Sold') {
+    return (
+      <p className="text-sm text-pretty text-muted-foreground">
+        {listing.status === 'Sold'
+          ? 'This is your listing. It’s sold, so it can’t be edited.'
+          : 'This is your listing. It can’t be edited while a buyer is holding it.'}
+      </p>
+    )
+  }
+
+  const edit = (
+    <Button asChild variant={listing.status === 'Draft' ? 'outline' : 'default'} size="lg" className="w-full">
+      <Link to={`/listings/${listing.id}/edit`}>
+        <PencilIcon />
+        Edit listing
+      </Link>
+    </Button>
+  )
+
+  return (
+    <div className="flex flex-col gap-3">
+      {listing.status === 'Draft' && (
+        <Button size="lg" className="w-full" loading={publish.isPending} onClick={() => publish.mutate({ id: listing.id })}>
+          {publish.isPending ? 'Publishing…' : 'Publish listing'}
+        </Button>
+      )}
+      {edit}
+      <p className="text-sm text-pretty text-muted-foreground">
+        {listing.status === 'Draft'
+          ? 'This is your draft. Nobody else can see it until you publish it.'
+          : 'This is your listing. Changes show up for everyone as soon as you save.'}
+      </p>
+    </div>
   )
 }
 

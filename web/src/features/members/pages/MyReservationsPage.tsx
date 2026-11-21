@@ -1,6 +1,8 @@
 import { CalendarClockIcon } from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 
+import { CancelReservationButton } from '../components/CancelReservationButton'
 import { useSession } from '../hooks/use-session'
 import { useGetMyReservations } from '@/shared/api/generated/members/members'
 import type { MyReservationItem, ReservationStatus } from '@/shared/api/generated/model'
@@ -22,6 +24,9 @@ export function MyReservationsPage() {
   const { member } = useSession()
   const reservations = useGetMyReservations(member?.id ?? '', { query: { enabled: !!member } })
   const items = reservations.data?.items
+  // Read once when the page opens (render must stay pure). If a hold lapses while the page stays open,
+  // the server refuses the cancel and the error toast explains.
+  const [now] = useState(Date.now)
 
   return (
     <PageTransition as="section" className="mx-auto flex w-full max-w-2xl flex-col gap-6">
@@ -59,7 +64,7 @@ export function MyReservationsPage() {
           <RevealGroup as="ul" className="flex flex-col gap-3">
             {items?.map((item) => (
               <Reveal as="li" key={item.reservationId}>
-                <ReservationRow item={item} />
+                <ReservationRow item={item} now={now} />
               </Reveal>
             ))}
           </RevealGroup>
@@ -69,24 +74,37 @@ export function MyReservationsPage() {
   )
 }
 
-function ReservationRow({ item }: { item: MyReservationItem }) {
-  const badge = statusBadge[item.status]
-  const active = item.status === 'Active'
+function ReservationRow({ item, now }: { item: MyReservationItem; now: number }) {
+  // The server marks a hold Expired lazily, so an "Active" reservation can already be past its time.
+  const lapsed = item.status === 'Active' && Date.parse(item.expiresAt) <= now
+  const status: ReservationStatus = lapsed ? 'Expired' : item.status
+  const badge = statusBadge[status]
+  const active = status === 'Active'
+
   return (
-    <Card className="flex-row items-center justify-between gap-4 px-5 py-4">
+    <Card className="flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
       <div className="flex min-w-0 flex-col gap-1">
         <p className="truncate font-medium">{item.listingTitle}</p>
         <p className="text-sm text-muted-foreground">
-          {active ? (
+          {/* The API returns when a hold expires, not when it was cancelled or confirmed, so only
+              active and expired holds show a time. */}
+          {status === 'Active' ? (
             <time dateTime={item.expiresAt} title={formatDateTime(item.expiresAt)}>
               Held until {formatDateTime(item.expiresAt)} ({formatRelative(item.expiresAt)})
             </time>
-          ) : (
+          ) : status === 'Expired' ? (
             <time dateTime={item.expiresAt}>Hold ended {formatDateTime(item.expiresAt)}</time>
+          ) : status === 'Cancelled' ? (
+            'You cancelled this reservation.'
+          ) : (
+            'The seller confirmed the sale.'
           )}
         </p>
       </div>
-      <Badge variant={badge.variant}>{badge.label}</Badge>
+      <div className="flex shrink-0 items-center justify-between gap-3 sm:justify-end">
+        <Badge variant={badge.variant}>{badge.label}</Badge>
+        {active && <CancelReservationButton item={item} />}
+      </div>
     </Card>
   )
 }

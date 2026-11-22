@@ -82,9 +82,17 @@ function ReservationRow({ item, now }: { item: MyReservationItem; now: number })
   const active = status === 'Active'
 
   return (
-    <Card className="flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+    // The title's link covers the row and opens the listing; the Cancel button sits above it.
+    <Card
+      interactive
+      className="relative flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+    >
       <div className="flex min-w-0 flex-col gap-1">
-        <p className="truncate font-medium">{item.listingTitle}</p>
+        <p className="truncate font-medium">
+          <Link to={`/listings/${item.listingId}`} className="outline-none after:absolute after:inset-0 after:content-['']">
+            {item.listingTitle}
+          </Link>
+        </p>
         <p className="text-sm text-muted-foreground">
           {/* The API returns when a hold expires, not when it was cancelled or confirmed, so only
               active and expired holds show a time. */}
@@ -103,7 +111,11 @@ function ReservationRow({ item, now }: { item: MyReservationItem; now: number })
       </div>
       <div className="flex shrink-0 items-center justify-between gap-3 sm:justify-end">
         <Badge variant={badge.variant}>{badge.label}</Badge>
-        {active && <CancelReservationButton item={item} />}
+        {active && (
+          <div className="relative z-10">
+            <CancelReservationButton item={item} />
+          </div>
+        )}
       </div>
     </Card>
   )

@@ -143,38 +143,48 @@ export function StyleguideSections({ scope }: { scope: 'light' | 'dark' }) {
         description="Hover, focus and pressed are shown statically here. Live buttons below them respond for real. On touch screens buttons grow to 44px."
       >
         <div className="@container flex flex-col gap-6">
-          {buttonVariantsList.map((variant) => (
-            <div key={variant} className="grid grid-cols-3 items-end gap-3 @3xl:grid-cols-6">
-              <StateCell label={variant}>
-                <Button variant={variant}>Reserve</Button>
-              </StateCell>
-              <StateCell label="Hover">
-                <Button variant={variant} className={simulatedHover[variant]} tabIndex={-1}>
-                  Reserve
-                </Button>
-              </StateCell>
-              <StateCell label="Focus">
-                <Button variant={variant} className={simulatedFocus} tabIndex={-1}>
-                  Reserve
-                </Button>
-              </StateCell>
-              <StateCell label="Pressed">
-                <Button variant={variant} className={cn(simulatedHover[variant], simulatedPress)} tabIndex={-1}>
-                  Reserve
-                </Button>
-              </StateCell>
-              <StateCell label="Disabled">
-                <Button variant={variant} disabled>
-                  Reserve
-                </Button>
-              </StateCell>
-              <StateCell label="Loading">
-                <Button variant={variant} loading>
-                  Reserving…
-                </Button>
-              </StateCell>
-            </div>
-          ))}
+          {buttonVariantsList.map((variant) => {
+            // `inverse` is for primary-coloured surfaces, so its row sits on one (like the landing page's CTA band).
+            const onPrimary = variant === 'inverse'
+            return (
+              <div
+                key={variant}
+                className={cn(
+                  'grid grid-cols-3 items-end gap-3 @3xl:grid-cols-6',
+                  onPrimary && 'squircle -mx-3 rounded-lg bg-primary p-3',
+                )}
+              >
+                <StateCell label={variant} onPrimary={onPrimary}>
+                  <Button variant={variant}>Reserve</Button>
+                </StateCell>
+                <StateCell label="Hover" onPrimary={onPrimary}>
+                  <Button variant={variant} className={simulatedHover[variant]} tabIndex={-1}>
+                    Reserve
+                  </Button>
+                </StateCell>
+                <StateCell label="Focus" onPrimary={onPrimary}>
+                  <Button variant={variant} className={cn(simulatedFocus, onPrimary && 'ring-primary-foreground/50')} tabIndex={-1}>
+                    Reserve
+                  </Button>
+                </StateCell>
+                <StateCell label="Pressed" onPrimary={onPrimary}>
+                  <Button variant={variant} className={cn(simulatedHover[variant], simulatedPress)} tabIndex={-1}>
+                    Reserve
+                  </Button>
+                </StateCell>
+                <StateCell label="Disabled" onPrimary={onPrimary}>
+                  <Button variant={variant} disabled>
+                    Reserve
+                  </Button>
+                </StateCell>
+                <StateCell label="Loading" onPrimary={onPrimary}>
+                  <Button variant={variant} loading>
+                    Reserving…
+                  </Button>
+                </StateCell>
+              </div>
+            )
+          })}
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <Button size="xs">Extra small</Button>

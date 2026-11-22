@@ -24,6 +24,9 @@ const buttonVariants = cva(
         ghost:
           "hover:bg-accent hover:text-accent-foreground active:bg-accent dark:hover:bg-accent/50",
         link: "text-primary underline-offset-4 hover:underline",
+        // For a button on a primary-coloured surface (the landing page's CTA band): the colours swap.
+        inverse:
+          "bg-primary-foreground text-primary hover:bg-primary-foreground/90 active:bg-primary-foreground/85 focus-visible:ring-primary-foreground/50",
       },
       size: {
         default: "h-9 px-4 py-2 has-[>svg]:px-3 pointer-coarse:h-11",

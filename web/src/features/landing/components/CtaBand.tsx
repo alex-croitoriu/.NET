@@ -19,11 +19,7 @@ export function CtaBand() {
               Someone in the year below needs them. Listing takes a minute.
             </p>
           </div>
-          <Button
-            asChild
-            size="lg"
-            className="w-full bg-primary-foreground text-primary hover:bg-primary-foreground/90 active:bg-primary-foreground/85 focus-visible:ring-primary-foreground/50 sm:w-auto"
-          >
+          <Button asChild variant="inverse" size="lg" className="w-full sm:w-auto">
             <Link to="/listings/new">Sell something</Link>
           </Button>
         </div>

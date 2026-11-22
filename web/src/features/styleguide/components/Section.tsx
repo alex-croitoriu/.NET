@@ -13,10 +13,10 @@ export function Section({ title, description, children }: { title: string; descr
 }
 
 /** A labelled cell in a state matrix. */
-export function StateCell({ label, children }: { label: string; children: ReactNode }) {
+export function StateCell({ label, onPrimary = false, children }: { label: string; onPrimary?: boolean; children: ReactNode }) {
   return (
     <div className="flex flex-col items-start gap-2">
-      <span className="text-xs text-muted-foreground">{label}</span>
+      <span className={onPrimary ? 'text-xs text-primary-foreground/80' : 'text-xs text-muted-foreground'}>{label}</span>
       {children}
     </div>
   )

@@ -16,7 +16,7 @@ public sealed class CreateListingHandler(
         CancellationToken cancellationToken)
     {
         if (await members.GetByIdAsync(command.SellerId, cancellationToken) is null)
-            return Error.Validation($"Seller {command.SellerId} does not exist.");
+            return MemberErrors.SellerNotFound(command.SellerId);
 
         var price = Money.Create(command.Price, command.Currency ?? Money.DefaultCurrency);
         if (price.IsFailure)

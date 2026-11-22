@@ -13,12 +13,14 @@ public static class GetListingsEndpoint
         ListingCategory? category,
         decimal? minPrice,
         decimal? maxPrice,
+        ListingStatus? status,
+        ListingSort sort = ListingSort.Oldest,
         int page = 1,
         int pageSize = Paging.DefaultPageSize,
         CancellationToken cancellationToken = default)
     {
         var result = await handler.HandleAsync(
-            new GetListingsQuery(category, minPrice, maxPrice, page, pageSize), cancellationToken);
+            new GetListingsQuery(category, minPrice, maxPrice, page, pageSize, status, sort), cancellationToken);
 
         if (result.IsFailure)
             return result.Error.ToProblem();

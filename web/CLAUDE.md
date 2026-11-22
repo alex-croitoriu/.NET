@@ -1,0 +1,169 @@
+# CampusMarket web
+
+React client for the CampusMarket API (the .NET project at the repo root). Read this before changing anything in `web/`. It's shared by every collaborator's Claude session, so these rules are the project's rules. Repo-wide rules are in [`../CLAUDE.md`](../CLAUDE.md).
+
+## Fixed stack
+
+Don't add alternatives to these. Ask first if something seems missing.
+
+| Concern | Use |
+| --- | --- |
+| UI | React 19 + TypeScript, Vite |
+| Styling | Tailwind CSS v4 (CSS-first config in `src/index.css`, no `tailwind.config`) |
+| Components | shadcn/ui (Radix), installed into `src/shared/ui` |
+| Animation | `motion` (`motion/react`), only through `src/shared/lib/motion.ts` |
+| HTTP | axios, one instance in `src/shared/api/http.ts` |
+| API client | orval-generated axios functions and TanStack Query hooks in `src/shared/api/generated` |
+| Server state | TanStack Query |
+| Routing | React Router (data router, `src/app/router.tsx`) |
+| Toasts | sonner, through `src/shared/ui/sonner.tsx` |
+
+## Commands
+
+```bash
+npm run dev        # http://localhost:5173, proxies /api → http://localhost:5080 (override with API_URL)
+npm run gen:api    # regenerate src/shared/api/generated from the running API's OpenAPI document
+npm run check      # typecheck + lint + lint:tailwind: run before finishing any change (see below)
+npm run lint       # oxlint, including the import-boundary rules below (warnings fail)
+npm run lint:tailwind      # fails on non-canonical Tailwind classes; lint:tailwind:fix rewrites them
+npm run typecheck
+npm run build
+```
+
+**`npm run check` must pass before a change is done.** A Claude Code Stop hook (`../.claude/hooks/check-web.mjs`, configured in `../.claude/settings.json`) runs it automatically whenever `web/` has uncommitted changes, and hands failures back to Claude to fix.
+
+`tsconfig.node.json` lists `vite.config.ts` under `"files"`, not `"include"`: TypeScript 7 resolves `include` by listing the folder, and while OneDrive syncs `web/` that listing can come back empty (`TS18003: No inputs were found`). Name single files in `"files"`.
+
+`gen:api` reads `http://localhost:5080/openapi/v1.json`, which the API serves in Development only. Start the API first (`dotnet run` from the repo root), or point at another instance with `OPENAPI_URL=… npm run gen:api`.
+
+**Run `gen:api` after every backend change to an endpoint, request or response**, then fix the type errors it surfaces. Commit the generated files. Never edit them by hand.
+
+## Folder structure
+
+The layout mirrors the backend's `Features/` folder: one vertical slice per feature.
+
+```
+src/
+  app/                      router.tsx, providers.tsx, query-client.ts, layout/ (shell, header, auth redirect)
+  features/<feature>/
+    components/             components used only by this feature
+    pages/                  route components
+    hooks/                  (optional) feature hooks
+    routes.tsx              RouteObject[] for this feature
+    index.ts                the feature's public API: the only file other code may import
+  shared/
+    ui/                     shadcn components (button, card, input, label, dialog, dropdown-menu, tabs, sonner, skeleton, badge)
+                            + reveal.tsx (PageTransition, Reveal, RevealGroup, ContentSwap), field.tsx (Field)
+    lib/                    utils (cn), motion presets, theme, auth token, formatters
+    api/                    http.ts (axios + orval mutator), problem.ts, generated/
+```
+
+Current features:
+- `landing`: the home page at `/`, full-bleed.
+- `listings`: browse, a page per listing at `/listings/:id` (all details, reserve; the seller gets Edit and, for drafts, Publish), sell at `/listings/new` (publish or save as draft), edit at `/listings/:id/edit` (one `ListingForm` for both), and the seller's drafts at `/drafts`.
+- `members`: sign in, register, my reservations, session, `ProtectedRoute` and `UserMenu`.
+- `styleguide`.
+
+**Page width:** routes render inside a centred `max-w-6xl` container. A route that needs the full viewport width (backgrounds, bands) sets `handle: { fullBleed: true } satisfies RouteHandle` (`src/shared/lib/route-handle.ts`) and gives each of its sections its own `mx-auto max-w-6xl px-4 sm:px-6`.
+
+### Import rules (enforced by `npm run lint`)
+
+- Code outside a feature imports it **only through its `index.ts`**: `import { UserMenu } from '@/features/members'`. Deep imports like `@/features/members/components/...` are lint errors.
+- Inside a feature, use **relative imports** (`./components/X`, `../hooks/use-session`).
+- `shared/` never imports from `features/` or `app/`.
+- `app/` composes features (via their `index.ts`) and `shared/`.
+- Only `src/shared/api/**` may import `axios`. `fetch` is banned everywhere.
+
+To add a feature, create `src/features/<name>/` with the folders above, export its routes from `index.ts`, and spread them into `src/app/router.tsx`. Name it after the backend feature it talks to.
+
+## Styling rules
+
+- **Theme tokens only.** Colours, radii, shadows, fonts and tracking come from the tokens in `src/index.css`: `bg-primary`, `text-muted-foreground`, `border-border`, `rounded-lg`, `shadow-sm`, `font-display`, etc. No hex, rgb or oklch values and no arbitrary colours (`bg-[#…]`) in components. To change the look, edit the tokens.
+- **Canonical Tailwind classes.** Prefer the canonical form of each class: scale values (`size-104`, not `size-[26rem]`; `min-w-32`, not `min-w-[8rem]`), fractions (`aspect-4/3`), named utilities (`scrollbar-none`, not `[scrollbar-width:none]`), bare variants (`data-disabled:`, `supports-backdrop-filter:`) and the CSS-variable shorthand (`h-(--radix-select-trigger-height)`, not `h-[var(--…)]`). Use arbitrary values `[...]` only when no scale value exists (`text-[0.6875rem]`, `leading-[1.02]`, `w-[200%]`, `top-[50%]`). Enforced by `npm run lint:tailwind` (`scripts/lint-tailwind.mjs`, the same canonicalization as Tailwind IntelliSense's `suggestCanonicalClasses`); `npm run lint:tailwind:fix` rewrites violations.
+- Fonts are loaded by the `@import` at the top of `src/index.css` and nowhere else. To change a font, edit that import and `--font-*` there.
+- **No Tailwind directives in `index.css` comments.** Write "inline theme block", not "`@theme inline`" (same for `@utility`, `@apply`, `@custom-variant`…). The Tailwind VS Code extension parses them as real at-rules and reports a false "at-rule or selector expected" further down the file. Enforced by `npm run lint:tailwind`.
+- **Type:** Outfit (`font-display`) for page, section and card headings and for prices. It defaults to weight 500 and tracking -0.02em. Figtree (`font-sans`, the default) is for everything else: body, labels, buttons, inputs. DM Mono (`font-mono`) is only for codes and emails in help text. Don't use `font-serif` (Georgia, kept from the theme). Use sentence case and no all-caps labels.
+- Prices use `tabular`. Neither Figtree nor Outfit has tabular figures, so it's a no-op today; keep it so a future font with them aligns automatically.
+- **Squircle surfaces.** Every new rounded surface (cards, buttons, inputs, popovers, dialogs, badges, panels) gets the `squircle` utility next to its `rounded-*` class. Never put it on `rounded-full` elements (avatars, dots, pills). It applies `corner-shape: squircle` and scales the radius, only where the browser supports it.
+- **Bands and waves.** Alternate sections use `bg-band` (`--band`, the secondary colour mixed into the background, defined for both themes). Edges between sections are `<WaveDivider>` (`src/shared/ui/wave.tsx`), painted with the colour of the section they lead into (`text-band` going in, `<WaveDivider flip className="text-band">` coming out). Decorative waves are `<WaveLayer>` with a token colour at low opacity (`text-secondary/15`, `text-accent/70`). The front layer is `text-background`, so the hills sink into the next section. Anchor layers to the bottom of their section.
+- **Images.** Every `<img>` has `width`, `height` and `alt`. Use `loading="lazy"` except for the largest image above the fold (the hero gets `fetchPriority="high"`). Put images inside a `squircle rounded-*` container with `overflow-hidden` and use `object-cover` (plus `object-left` etc. when the subject isn't centred). Illustrations with a light background baked in get `dark:brightness-90`. Feature images live in `src/features/<feature>/assets/` and are imported, never referenced by URL string.
+- Dark mode is the `.dark` class on `<html>`, set by `ThemeProvider` (`src/shared/lib/theme.tsx`). `.light` re-scopes a subtree back to light (used by `/styleguide`); never put it on `<html>`.
+
+## Components
+
+- **UI components come only from `src/shared/ui`.** Add new primitives with `npx shadcn@latest add <name>`. They install into `src/shared/ui` (see `components.json`). Afterwards, check that the generated imports use `@/shared/lib/utils`, add `squircle` to rounded surfaces, switch generated classes to their canonical forms (shadcn still emits `data-[disabled]:`, `min-w-[8rem]` and similar), and use the motion/timing rules below.
+- Features compose these primitives. Don't restyle a primitive from a feature with one-off classes when a variant belongs in the primitive itself.
+- Add every new component, variant and state to `/styleguide` (`src/features/styleguide`).
+
+### Every interactive element has all of these states
+
+| State | How |
+| --- | --- |
+| hover | Tailwind `hover:` (only applies on devices that can hover) |
+| focus | `focus-visible:ring-[3px] focus-visible:ring-ring/50` (+ `border-ring` on bordered controls) |
+| active | `pressShrink` / `liftAndPress` from motion presets, or an `active:` colour |
+| disabled | `disabled:` / `data-[disabled]:` → `opacity-50`, no pointer events, no motion |
+| mobile | `pointer-coarse:` sizes for ≥ 40–44px touch targets, `touch-manipulation`, inputs at `text-base` on mobile (prevents iOS zoom), layouts that work at 360px wide |
+
+Async actions show a spinner with `<Button loading>` (it disables the button and sets `aria-busy`), and the label changes to the ongoing form ("Reserving…"). Clickable cards use `<Card interactive>` and need keyboard support (Enter/Space) when they aren't links. A card that opens a page **and** has its own buttons (`ListingCard`) can't be wrapped in a link: give the card `relative`, stretch the title's link over it (`after:absolute after:inset-0 after:content-['']`, `outline-none` since the card shows the focus ring), and wrap each button in `relative z-10` (see `/styleguide`, Cards).
+
+**Field validation** (see `RegisterPage`, `ListingForm` and `Field` in `src/shared/ui/field.tsx`): put the message under the field via `<Field error>` and set `aria-invalid` and `aria-describedby="<id>-error"` on the control. Show it only after the user leaves the field or submits, never on the first keystroke, then update it live until it's fixed. A submit that fails client-side validation doesn't call the API; it focuses the first invalid field. Server errors (ProblemDetails) go in the form-level alert, not under a field. Forms that validate themselves set `noValidate`, so browser bubbles don't run before your own messages.
+
+**Several submit buttons** (Publish listing / Save as draft): each is `type="submit" name="intent" value="…"`, read from `event.nativeEvent.submitter`. Put the main action first in the DOM, so Enter triggers it, and lay the footer out with `flex-col sm:flex-row-reverse sm:justify-start` (Cancel last, `sm:mr-auto`). Only the button that was pressed shows `loading`; the others are `disabled` meanwhile.
+
+## Motion
+
+### Pages and content blocks
+
+- **Every new page uses `<PageTransition>`** (from `@/shared/ui/reveal`) as its outermost element. It staggers its direct children about 60 ms apart. Children after the 6th arrive together, so long pages never make people wait.
+- **Every content block on a page uses `<Reveal>`**: the page header, a card, a form, a section, each list item. Reveal enters with `blurIn` (opacity 0 → 1, blur 10px → 0, y 8 → 0, scale 0.98 → 1, on a spring).
+- **Lists and grids use `<RevealGroup>`** with a `<Reveal as="li">` per item, so the items cascade. The group itself doesn't animate.
+- **Data that loads uses `<ContentSwap loading skeleton>`.** The skeleton fades out (150 ms) while the content blurs in over it, with no hard swap. Content that is already cached on mount takes part in the page entrance instead.
+- **Below the fold, reveal on scroll.** Sections use `<RevealGroup inView>` (and `<ContentSwap inView>` for data). They run once, when a quarter is visible (`inViewOnce`). Items that should arrive one at a time as you scroll (timeline steps) use `<Reveal inView viewport={inViewStep}>`.
+- **Scroll-linked motion** uses `useScroll` + `useTransform` on transform or opacity only (hero image scale, headline fade, timeline rail `scaleY`).
+  - Background parallax goes through `useParallax(scrollY, distance)`: 35% intensity under 640 px, off with reduced motion.
+  - Ambient drift goes through `drift(seconds)`, 20–30 s, linear, off with reduced motion (`<WaveLayer>` already does this).
+- **A page that is leaving must never navigate.** While it fades out it still renders, and when the URL has just changed it can still render once against the old route (for example, right after "Log out"). Guard every render-time `<Navigate>` with `useIsCurrentPage()` (`src/shared/lib/use-is-current-page.ts`; see `ProtectedRoute` and `LoginPage`). When an action both navigates and changes auth state, navigate first.
+- Route changes are handled once in `src/app/layout/AppLayout.tsx`. `AnimatePresence mode="wait"` is keyed by pathname: the old page fades out in 150 ms (opacity only), then the new page's `<PageTransition>` runs. Search-param changes (tabs, pagination) don't trigger it.
+- Things that change tens of times a session don't get an entrance. For example, cards that appear after switching a category tab or page show with `<Reveal initial={false}>` (see `ListingsPage`).
+
+### Performance
+
+- Animate only `transform`, `opacity` and `filter`.
+- `filter` (blur) goes only on individual cards and sections. Never put it on the page container or on anything taller than the viewport; use `<Reveal blur={false}>` there (fade only, see the styleguide panes). Never nest a blurring `<Reveal>` inside another blurring `<Reveal>`.
+- `blurIn` removes the filter when it finishes (`transitionEnd: { filter: 'none' }`). Don't leave `blur(0px)` on resting elements.
+
+### Rules
+
+- **Animations come only from `src/shared/lib/motion.ts`**: `blurIn`, `fadeIn`, `staggerChildren`, `pageFrame`, `fadeUp` (small inline elements such as an error message), `spring.*`, `hoverLift`, `pressShrink`, `liftAndPress`, `ease`, `duration`. Prefer the components in `shared/ui/reveal.tsx` over using these variants directly. Never inline durations, curves or springs. CSS transitions use `ease-out` / `ease-in-out` (overridden in `index.css` with the same curves) and `duration-150`–`duration-200`.
+- Follow the emil-design-eng rules:
+  - Use ease-out to enter and exit, and never ease-in.
+  - Keep feedback under 300 ms. Exits (150 ms) are faster than entrances (~400 ms spring).
+  - Press scale is 0.97. Nothing scales from 0.
+  - Popovers scale from their trigger; modals stay centred.
+  - Nothing animates on keyboard-driven or very frequent actions.
+- **Reduced motion means opacity only.** `<MotionConfig reducedMotion="user">` drops transforms. Filter isn't a transform, so `<Reveal>` switches to `fadeIn` through `useRevealVariants()`. `index.css` neutralises the tw-animate zoom and slide. Anything that animates filter outside `<Reveal>` must use `useRevealVariants()` too.
+
+## Data and API
+
+- **All API access goes through the generated hooks** (`useGetListings`, `useReserveListing`, `useLogin`, …) in `src/shared/api/generated/<tag>/`. There is one file per backend feature tag (Auth, Listings, Members, Reservations), and operation names match the backend slices (`GetListingsEndpoint` → `getListings` / `useGetListings`). Don't write request code by hand.
+- `http.ts` sets `baseURL: '/api'` and attaches `Authorization: Bearer <token>`. On a 401 for a request that carried a token, it clears the token, and `AuthRedirect` sends the user to `/login?redirect=…`.
+- **Loading:** use skeletons shaped like the content they replace (see `ListingCardSkeleton`), swapped in and out with `<ContentSwap>`, not spinners on whole pages.
+- **Errors:** query and mutation errors become a toast automatically (`src/app/query-client.ts`), using the ProblemDetails `detail` from the API. To show an error inline instead (forms), pass `meta: { errorToast: false }` and render it with `problemMessage(error)`.
+- **Mutations:** default to pessimistic updates with a `loading` button, then invalidate the affected queries (see `ReserveButton`). Use an optimistic update only when the server can't reasonably reject the change (toggles, reordering). Then snapshot with `getQueryData`, update with `setQueryData` in `onMutate`, roll back in `onError`, and invalidate in `onSettled`.
+- Retries cover network errors and 5xx only. 4xx errors are final.
+- After creating, editing or publishing a listing, call `useRefreshListings()` (`features/listings/hooks`). It invalidates every query that shows listings (the public list, one listing, and the seller's own listings at `/v1/members/{id}/listings`), so nothing shows a stale draft or status.
+
+## Auth
+
+The API uses JWT bearer auth only (no cookies or refresh tokens):
+- `POST /v1/auth/login` returns `{ accessToken, expiresAt }`, valid for 60 minutes.
+- `GET /v1/auth/me` returns the signed-in member.
+- Registration is `POST /v1/members`, which returns no token, so the client signs in right after.
+
+The token lives in `localStorage` (`src/shared/lib/auth-token.ts`) and is cleared at `expiresAt`. Use `useSession()` / `useAuthToken()` from `@/features/members`. Wrap pages that need sign-in in the `ProtectedRoute` layout route.
+
+## Keeping these rules current
+
+- When the user corrects a pattern or a new frontend convention is agreed, update this file in the same change and say which rule changed. Don't keep project conventions only in personal memory: collaborators' sessions would never see them.
+- Prefer enforcing a rule (an oxlint rule in `.oxlintrc.json`, a check in `scripts/`, part of `npm run check`) over describing it. When you add a check, document it here.

@@ -37,6 +37,9 @@ public sealed class FakeListingRepository : IListingRepository
     public Task<IReadOnlyList<Listing>> GetAllAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<Listing>>(_items.Values.ToList());
 
+    public Task<IReadOnlyList<Listing>> GetBySellerIdAsync(Guid sellerId, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<Listing>>(_items.Values.Where(l => l.SellerId == sellerId).ToList());
+
     public Task<IReadOnlyList<Listing>> GetByBuyerIdAsync(Guid buyerId, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<Listing>>(
             _items.Values.Where(l => l.Reservations.Any(r => r.BuyerId == buyerId)).ToList());

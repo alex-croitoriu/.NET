@@ -13,7 +13,7 @@ public sealed class GetListingByIdHandler(IListingRepository listings)
     {
         var listing = await listings.GetByIdReadOnlyAsync(query.Id, cancellationToken);
         if (listing is null)
-            return Error.NotFound($"Listing {query.Id} was not found.");
+            return ListingErrors.NotFound(query.Id);
 
         return GetListingByIdResponse.From(listing);
     }

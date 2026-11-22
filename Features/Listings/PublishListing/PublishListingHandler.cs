@@ -13,10 +13,10 @@ public sealed class PublishListingHandler(IListingRepository listings, IUnitOfWo
     {
         var listing = await listings.GetByIdAsync(command.Id, cancellationToken);
         if (listing is null)
-            return Error.NotFound($"Listing {command.Id} was not found.");
+            return ListingErrors.NotFound(command.Id);
 
         if (command.CallerId != listing.SellerId)
-            return Error.Forbidden("Only the seller can publish this listing.");
+            return ListingErrors.NotSellerToPublish;
 
         var publish = listing.Publish();
         if (publish.IsFailure)

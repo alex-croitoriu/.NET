@@ -6,6 +6,7 @@ using CampusMarket.Features.Common;
 using CampusMarket.Features.Listings;
 using CampusMarket.Features.Members;
 using CampusMarket.Infrastructure.Authentication;
+using CampusMarket.Infrastructure.OpenApi;
 using CampusMarket.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using CampusMarket.Features.Reservations;
@@ -20,7 +21,16 @@ builder.Services.AddApiVersioning(options =>
     options.DefaultApiVersion = new ApiVersion(1, 0);
     options.ReportApiVersions = true;
     options.ApiVersionReader = new UrlSegmentApiVersionReader();
+})
+.AddApiExplorer(options =>
+{
+    // Substitute the version into the route so the OpenAPI paths read /api/v1/... instead of
+    // carrying a {version} parameter on every operation.
+    options.GroupNameFormat = "'v'VVV";
+    options.SubstituteApiVersionInUrl = true;
 });
+
+builder.Services.AddCampusMarketOpenApi();
 
 builder.Services.AddSingleton(TimeProvider.System);
 
@@ -58,5 +68,8 @@ app.MapAuthEndpoints(apiVersionSet);
 app.MapMembersEndpoints(apiVersionSet);
 app.MapListingsEndpoints(apiVersionSet);
 app.MapReservationsEndpoints(apiVersionSet);
+
+if (app.Environment.IsDevelopment())
+    app.MapOpenApi();
 
 app.Run();

@@ -15,6 +15,9 @@ public interface IListingRepository
 
     Task<IReadOnlyList<Listing>> GetAllAsync(CancellationToken cancellationToken = default);
 
+    // Not tracked: every listing the member is selling, in any status.
+    Task<IReadOnlyList<Listing>> GetBySellerIdAsync(Guid sellerId, CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<Listing>> GetByBuyerIdAsync(Guid buyerId, CancellationToken cancellationToken = default);
 
     Task<Listing?> GetByReservationIdAsync(Guid reservationId, CancellationToken cancellationToken = default);

@@ -15,7 +15,7 @@ public sealed class ConfirmSaleHandler(
     {
         var listing = await listings.GetByIdAsync(command.ListingId, cancellationToken);
         if (listing is null)
-            return Error.NotFound($"Listing {command.ListingId} was not found.");
+            return ListingErrors.NotFound(command.ListingId);
 
         if (command.SellerId != listing.SellerId)
             return ListingErrors.NotSeller;

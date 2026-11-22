@@ -1,0 +1,51 @@
+# CampusMarket
+
+A second-hand marketplace for students. Read this file first in every session; it is shared by everyone who works on the repo with Claude, so its rules apply to all of us.
+
+## Layout
+
+| Path | What |
+| --- | --- |
+| `Features/`, `Domain/`, `Infrastructure/`, `Program.cs` | ASP.NET Core 10 API, vertical slices (CQRS handlers, `Result`, one `ToProblem()` mapping, JWT auth, EF Core + SQLite) |
+| `tests/` | `CampusMarket.UnitTests` (100% coverage of Domain + handlers, enforced) and `CampusMarket.IntegrationTests` (HTTP + SQLite) |
+| `web/` | React client. **Its own rules are in [`web/CLAUDE.md`](web/CLAUDE.md).** |
+| `.claude/skills/` | Project skills (see below) |
+
+## Frontend work (anything under `web/`)
+
+1. **Read `web/CLAUDE.md` completely before changing anything in `web/`**, even for a "small" change. It fixes the stack, folder structure and import rules, theme tokens, fonts, squircle surfaces, motion presets, canonical Tailwind classes, data fetching, auth and page patterns. Everything must look and behave like the existing pages.
+2. **For any UI work, use both design skills:** `frontend-design` (plugin, enabled for this project in `.claude/settings.json`) and `emil-design-eng` (in `.claude/skills/`). If `frontend-design` isn't available, ask the user to accept the plugin prompt or run `/plugin install frontend-design@claude-code-plugins`. Don't proceed without it on design work.
+3. **Check new components against `/styleguide`** (`web/src/features/styleguide`): reuse what's there. A new pattern gets added to the styleguide in the same change.
+4. **Finish with `npm run check` in `web/`** (typecheck, oxlint import and boundary rules, canonical Tailwind classes). A Stop hook (`.claude/hooks/check-web.mjs`) runs it automatically when `web/` has uncommitted changes, and sends failures back for fixing.
+
+## Backend work
+
+- Follow the existing slice pattern in `Features/<Feature>/<UseCase>/`: endpoint, command/query, handler returning `Result`, `TypedResults`, errors only through `ToProblem()`.
+- Use the matching project skill: `cqrs` (new or reshaped use cases), `efcore-sqlite-repositories` (persistence), `unit-testing`, `integration-testing`, and `code-review-c` (review).
+- New behaviour gets unit and integration tests in the same change. `dotnet test tests/CampusMarket.UnitTests` fails below 100% coverage of Domain + handlers.
+- **After changing an endpoint, request or response:** run the API (`dotnet run`, Development) and `npm run gen:api` in `web/`, then fix the type errors it surfaces. Commit the regenerated client.
+- Secrets (the JWT signing key) live in user secrets, never in the repo.
+
+## Commands
+
+```bash
+dotnet build
+dotnet test tests/CampusMarket.UnitTests
+dotnet test tests/CampusMarket.IntegrationTests
+dotnet run                      # API on http://localhost:5080, OpenAPI at /openapi/v1.json (Development)
+
+cd web
+npm install
+npm run dev                     # http://localhost:5173, /api proxied to the API
+npm run gen:api                 # regenerate the API client (API must be running)
+npm run check                   # typecheck + lint + Tailwind classes (required before finishing)
+npm run lint:tailwind:fix       # rewrite non-canonical Tailwind classes
+```
+
+## Keeping these rules current
+
+The rules live in the repo, not in anyone's personal memory or `~/.claude` settings, so every collaborator's session gets the same ones.
+
+- **When the user corrects how something should be done** (a pattern, a visual rule, a naming convention), or a new convention is agreed, update the relevant file in the same change: `web/CLAUDE.md` for frontend, this file for repo-wide or backend rules. Say in your reply which rule you added or changed.
+- **Prefer a check over a sentence.** If a rule can be enforced mechanically (oxlint rule, `lint-tailwind.mjs`, a test), add the check and mention it in the docs.
+- Don't save project conventions only to personal memory: collaborators would never see them.

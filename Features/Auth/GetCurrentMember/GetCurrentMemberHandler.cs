@@ -13,7 +13,7 @@ public sealed class GetCurrentMemberHandler(IMemberRepository members)
     {
         var member = await members.GetByIdReadOnlyAsync(query.MemberId, cancellationToken);
         if (member is null)
-            return Error.NotFound($"Member {query.MemberId} was not found.");
+            return MemberErrors.NotFound(query.MemberId);
 
         return GetCurrentMemberResponse.From(member);
     }

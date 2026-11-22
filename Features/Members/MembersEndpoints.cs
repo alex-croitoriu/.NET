@@ -4,6 +4,7 @@ using CampusMarket.Features.Members.DeleteMember;
 using CampusMarket.Features.Members.GetMemberById;
 using CampusMarket.Features.Members.GetMembers;
 using CampusMarket.Features.Members.UpdateMember;
+using CampusMarket.Features.Members.GetMyListings;
 using CampusMarket.Features.Members.GetMyReservations;
 
 namespace CampusMarket.Features.Members;
@@ -23,6 +24,7 @@ public static class MembersEndpoints
         UpdateMemberEndpoint.Map(group);
         DeleteMemberEndpoint.Map(group);
         GetMyReservationsEndpoint.Map(group);
+        GetMyListingsEndpoint.Map(group);
 
         return app;
     }

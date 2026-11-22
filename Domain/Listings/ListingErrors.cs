@@ -26,6 +26,14 @@ public static class ListingErrors
 
     public static readonly Error NotSeller = Error.Forbidden("Only the seller can confirm the sale.");
 
+    public static readonly Error NotSellerToUpdate = Error.Forbidden("Only the seller can update this listing.");
+
+    public static readonly Error NotSellerToPublish = Error.Forbidden("Only the seller can publish this listing.");
+
+    public static readonly Error NotSellerToDelete = Error.Forbidden("Only the seller can delete this listing.");
+
+    public static Error NotFound(Guid id) => Error.NotFound($"Listing {id} was not found.");
+
     // Validation (400), not Conflict: editing a Reserved/Sold listing is reported as bad input by the API contract.
     public static Error CannotEdit(ListingStatus status) => Error.Validation($"A {status} listing cannot be edited.");
 

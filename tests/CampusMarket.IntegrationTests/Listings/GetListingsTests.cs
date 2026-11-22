@@ -29,10 +29,34 @@ public sealed class GetListingsTests : IntegrationTestBase
         Assert.Equal(
             new[]
             {
-                new ListingSummary(calculus.Id, "Calculus I", ListingCategory.Textbook, ItemCondition.Good, 45m, "RON", ListingStatus.Draft),
-                new ListingSummary(physics.Id, "Physics II", ListingCategory.Textbook, ItemCondition.Good, 30m, "RON", ListingStatus.Active)
+                new ListingSummary(calculus.Id, TestIds.SellerId, "Calculus I", ListingCategory.Textbook, ItemCondition.Good, 45m, "RON", ListingStatus.Draft),
+                new ListingSummary(physics.Id, TestIds.SellerId, "Physics II", ListingCategory.Textbook, ItemCondition.Good, 30m, "RON", ListingStatus.Active)
             },
             body.Items);
+
+        Assert.Equal(3, await QueryDbAsync(db => db.Listings.CountAsync()));
+    }
+
+    [Fact]
+    public async Task Given_DraftAndPublishedListings_When_GettingNewestActive_Then_Returns200WithPublishedListingsNewestFirst()
+    {
+        var calculus = NewListing(TestIds.ListingId, "Calculus I", ListingCategory.Textbook, 45m);
+        calculus.Publish();
+        Factory.Clock.Advance(TimeSpan.FromMinutes(1));
+        var draft = NewListing(TestIds.SecondListingId, "Physics II", ListingCategory.Textbook, 30m);
+        Factory.Clock.Advance(TimeSpan.FromMinutes(1));
+        var laptop = NewListing(TestIds.ThirdListingId, "ThinkPad X1", ListingCategory.Laptop, 1500m);
+        laptop.Publish();
+        await SeedAsync(calculus, draft, laptop);
+
+        var response = await Client.GetAsync("/api/v1/listings?status=Active&sort=Newest&pageSize=6");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var body = await ReadBodyAsync<GetListingsResponse>(response);
+        Assert.Equal(2, body.TotalCount);
+        Assert.Equal(new[] { laptop.Id, calculus.Id }, body.Items.Select(i => i.Id));
+        Assert.All(body.Items, item => Assert.Equal(ListingStatus.Active, item.Status));
 
         Assert.Equal(3, await QueryDbAsync(db => db.Listings.CountAsync()));
     }

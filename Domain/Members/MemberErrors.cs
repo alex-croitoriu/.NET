@@ -10,4 +10,18 @@ public static class MemberErrors
 
     public static readonly Error HasListings = Error.Conflict(
         "A member who still has listings cannot be deleted. Delete their listings first.");
+
+    public static Error NotFound(Guid id) => Error.NotFound($"Member {id} was not found.");
+
+    public static Error SellerNotFound(Guid id) => Error.Validation($"Seller {id} does not exist.");
+
+    public static Error BuyerNotFound(Guid id) => Error.Validation($"Buyer {id} does not exist.");
+
+    public static readonly Error NotOwnAccountToUpdate = Error.Forbidden("You can only update your own account.");
+
+    public static readonly Error NotOwnAccountToDelete = Error.Forbidden("You can only delete your own account.");
+
+    public static readonly Error NotOwnListings = Error.Forbidden("You can only view your own listings.");
+
+    public static readonly Error NotOwnReservations = Error.Forbidden("You can only view your own reservations.");
 }

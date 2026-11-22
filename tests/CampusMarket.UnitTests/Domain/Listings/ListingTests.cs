@@ -570,7 +570,7 @@ public sealed class ListingTests
     }
 
     [Fact]
-    public void Given_DraftListing_Then_SoldDataIsEmpty()
+    public void Given_DraftListing_When_Created_Then_SoldDataIsEmpty()
     {
         var listing = Build.DraftListing();
 

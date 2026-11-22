@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using CampusMarket.Domain.Listings;
 using CampusMarket.Domain.Reservations;
 using CampusMarket.Features.Listings.GetListingById;
@@ -44,6 +44,33 @@ public sealed class GetListingByIdTests : IntegrationTestBase
         Assert.Equal(ListingStatus.Reserved, saved.Status);
         Assert.Equal(3, saved.Version);
         Assert.Equal(reservation.Id, Assert.Single(saved.Reservations).Id);
+    }
+
+    [Fact]
+    public async Task Given_SoldListingWithPurchaseDetails_When_GettingById_Then_Returns200WithPurchaseAndSaleDetails()
+    {
+        var listing = Listing.Create(TestIds.SellerId, "Calculus I", "Barely used", ListingCategory.Textbook,
+            ItemCondition.Good, Price(45m), Factory.Clock.GetUtcNow(), TestIds.ListingId,
+            Price(120m), new DateOnly(2025, 9, 1)).Value;
+        listing.Publish();
+        Reserve(listing, TestIds.BuyerId);
+        listing.ConfirmSale(TestIds.SellerId, Factory.Clock.GetUtcNow());
+        await SeedAsync(listing);
+
+        var response = await Client.GetAsync($"/api/v1/listings/{listing.Id}");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var body = await ReadBodyAsync<GetListingByIdResponse>(response);
+        Assert.Equal(ListingStatus.Sold, body.Status);
+        Assert.Equal(120m, body.OriginalPrice);
+        Assert.Equal(new DateOnly(2025, 9, 1), body.PurchasedOn);
+        Assert.Equal(45m, body.SoldPrice);
+        Assert.Equal(Factory.Clock.GetUtcNow(), body.SoldAt);
+
+        var saved = await QueryDbAsync(db => db.Listings.SingleAsync());
+        Assert.Equal(ListingStatus.Sold, saved.Status);
+        Assert.Equal(4, saved.Version);
     }
 
     [Fact]

@@ -7,4 +7,6 @@ public sealed record GetListingsQuery(
     decimal? MinPrice,
     decimal? MaxPrice,
     int Page,
-    int PageSize);
+    int PageSize,
+    ListingStatus? Status = null,
+    ListingSort Sort = ListingSort.Oldest);

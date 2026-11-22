@@ -15,10 +15,10 @@ public sealed class UpdateListingHandler(
     {
         var listing = await listings.GetByIdAsync(command.Id, cancellationToken);
         if (listing is null)
-            return Error.NotFound($"Listing {command.Id} was not found.");
+            return ListingErrors.NotFound(command.Id);
 
         if (command.CallerId != listing.SellerId)
-            return Error.Forbidden("Only the seller can update this listing.");
+            return ListingErrors.NotSellerToUpdate;
 
         var price = Money.Create(command.Price, command.Currency ?? Money.DefaultCurrency);
         if (price.IsFailure)

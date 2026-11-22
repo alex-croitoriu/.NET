@@ -10,10 +10,10 @@ public sealed class DeleteListingHandler(IListingRepository listings, IUnitOfWor
     {
         var listing = await listings.GetByIdAsync(command.Id, cancellationToken);
         if (listing is null)
-            return Error.NotFound($"Listing {command.Id} was not found.");
+            return ListingErrors.NotFound(command.Id);
 
         if (command.CallerId != listing.SellerId)
-            return Error.Forbidden("Only the seller can delete this listing.");
+            return ListingErrors.NotSellerToDelete;
 
         var delete = listing.CheckCanBeDeleted();
         if (delete.IsFailure)

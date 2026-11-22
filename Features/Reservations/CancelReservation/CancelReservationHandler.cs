@@ -1,5 +1,6 @@
 ﻿using CampusMarket.Domain.Common;
 using CampusMarket.Domain.Listings;
+using CampusMarket.Domain.Reservations;
 using CampusMarket.Features.Common;
 
 namespace CampusMarket.Features.Reservations.CancelReservation;
@@ -11,11 +12,11 @@ public sealed class CancelReservationHandler(IListingRepository listings, IUnitO
     {
         var listing = await listings.GetByReservationIdAsync(command.ReservationId, cancellationToken);
         if (listing is null)
-            return Error.NotFound($"Reservation {command.ReservationId} was not found.");
+            return ReservationErrors.NotFound(command.ReservationId);
 
         var reservation = listing.Reservations.First(r => r.Id == command.ReservationId);
         if (reservation.BuyerId != command.BuyerId)
-            return Error.Forbidden("Only the buyer who made the reservation can cancel it.");
+            return ReservationErrors.NotBuyer;
 
         var cancel = listing.CancelReservation(command.ReservationId, clock.GetUtcNow());
         if (cancel.IsFailure)

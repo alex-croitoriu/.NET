@@ -12,11 +12,11 @@ public sealed class UpdateMemberHandler(IMemberRepository members, IUnitOfWork u
         CancellationToken cancellationToken)
     {
         if (command.CallerId != command.Id)
-            return Error.Forbidden("You can only update your own account.");
+            return MemberErrors.NotOwnAccountToUpdate;
 
         var member = await members.GetByIdAsync(command.Id, cancellationToken);
         if (member is null)
-            return Error.NotFound($"Member {command.Id} was not found.");
+            return MemberErrors.NotFound(command.Id);
 
         var email = Email.Create(command.Email);
         if (email.IsFailure)

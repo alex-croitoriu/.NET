@@ -86,7 +86,7 @@ public sealed class PricingFeaturesTests
     }
 
     [Fact]
-    public void Given_ModelUnavailableError_Then_TypeIsUnavailable()
+    public void Given_ModelUnavailableError_When_ReadingType_Then_TypeIsUnavailable()
     {
         PricingErrors.ModelUnavailable.Type.Should().Be(ErrorType.Unavailable);
     }

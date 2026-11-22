@@ -15,10 +15,10 @@ public sealed class GetMyListingsHandler(IMemberRepository members, IListingRepo
         CancellationToken cancellationToken)
     {
         if (query.CallerId != query.MemberId)
-            return Error.Forbidden("You can only view your own listings.");
+            return MemberErrors.NotOwnListings;
 
         if (!await members.ExistsAsync(query.MemberId, cancellationToken))
-            return Error.NotFound($"Member {query.MemberId} was not found.");
+            return MemberErrors.NotFound(query.MemberId);
 
         var sellerListings = await listings.GetBySellerIdAsync(query.MemberId, cancellationToken);
 

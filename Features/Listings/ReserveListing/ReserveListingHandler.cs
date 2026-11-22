@@ -17,10 +17,10 @@ public sealed class ReserveListingHandler(
     {
         var listing = await listings.GetByIdAsync(command.ListingId, cancellationToken);
         if (listing is null)
-            return Error.NotFound($"Listing {command.ListingId} was not found.");
+            return ListingErrors.NotFound(command.ListingId);
 
         if (await members.GetByIdAsync(command.BuyerId, cancellationToken) is null)
-            return Error.Validation($"Buyer {command.BuyerId} does not exist.");
+            return MemberErrors.BuyerNotFound(command.BuyerId);
 
         var now = clock.GetUtcNow();
         var buyerListings = await listings.GetByBuyerIdAsync(command.BuyerId, cancellationToken);

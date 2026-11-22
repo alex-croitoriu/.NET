@@ -34,8 +34,9 @@ public static class DevelopmentSeeder
         var problemSet = NewListing(seller, "Physics II problem set", "Solved exercises for the midterm.",
             ListingCategory.ProblemSet, ItemCondition.New, 20m, now, 20m, today.AddMonths(-1));
 
-        _ = calculus.Publish();  
-        _ = laptop.Publish();     
+        // Cannot fail: both listings were just created by Listing.Create, so they are Drafts.
+        _ = calculus.Publish();
+        _ = laptop.Publish();
 
         db.Members.AddRange(seller, buyer);
         db.Listings.AddRange(calculus, laptop, problemSet);

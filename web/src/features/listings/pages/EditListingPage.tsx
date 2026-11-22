@@ -27,7 +27,7 @@ export function EditListingPage() {
     <PageTransition className="mx-auto flex w-full max-w-xl flex-col gap-6">
       <Reveal as="header" className="flex flex-col gap-3">
         <Button asChild variant="ghost" size="sm" className="-ml-3 self-start">
-          <Link to={listing.data?.status === 'Draft' ? '/drafts' : `/listings/${id}`}>
+          <Link to={listing.data?.status === 'Draft' ? '/my-listings?tab=drafts' : `/listings/${id}`}>
             <ChevronLeftIcon />
             {listing.data?.status === 'Draft' ? 'My drafts' : 'Back to listing'}
           </Link>
@@ -97,7 +97,7 @@ function EditForm({ listing }: { listing: GetListingByIdResponse }) {
         navigate(`/listings/${listing.id}`)
       } else {
         toast.success(`Saved changes to “${saved.title}”`)
-        navigate(isDraft ? '/drafts' : `/listings/${listing.id}`)
+        navigate(isDraft ? '/my-listings?tab=drafts' : `/listings/${listing.id}`)
       }
     } catch (err) {
       setPending(null)
@@ -136,7 +136,7 @@ function EditForm({ listing }: { listing: GetListingByIdResponse }) {
                 {pending === 'save' ? 'Saving…' : isDraft ? 'Save draft' : 'Save changes'}
               </Button>
               <Button asChild variant="ghost" className="sm:mr-auto">
-                <Link to={isDraft ? '/drafts' : `/listings/${listing.id}`}>Cancel</Link>
+                <Link to={isDraft ? '/my-listings?tab=drafts' : `/listings/${listing.id}`}>Cancel</Link>
               </Button>
             </>
           }

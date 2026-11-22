@@ -60,7 +60,7 @@ src/
 
 Current features:
 - `landing`: the home page at `/`, full-bleed.
-- `listings`: browse, a page per listing at `/listings/:id` (all details, reserve; the seller gets Edit and, for drafts, Publish), sell at `/listings/new` (publish or save as draft), edit at `/listings/:id/edit` (one `ListingForm` for both), and the seller's drafts at `/drafts`.
+- `listings`: browse, a page per listing at `/listings/:id` (all details, reserve; the seller gets Edit and, for drafts, Publish), sell at `/listings/new` (publish or save as draft), edit at `/listings/:id/edit` (one `ListingForm` for both), and the seller's own listings at `/my-listings` (tabs Drafts / On sale / Reserved / Sold from `GET /v1/members/{id}/listings`; Publish on drafts, `ConfirmSaleButton` on held listings, the buyer's name and email via `HoldNote`). `/drafts` redirects to its Drafts tab. **Buyer names and emails appear only in the seller's views** (`useBuyer`, `GET /v1/members/{id}`), never on the public listing page, where other visitors see "Another student".
 - `members`: sign in, register, my reservations, session, `ProtectedRoute` and `UserMenu`.
 - `styleguide`.
 

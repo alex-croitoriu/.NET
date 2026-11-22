@@ -4,7 +4,10 @@ import { Link, useParams } from 'react-router'
 import { toast } from 'sonner'
 
 import { categorySingular, conditionLabel, reservationBadge, statusBadge } from '../components/labels'
+import { ConfirmSaleButton } from '../components/ConfirmSaleButton'
+import { HoldNote } from '../components/HoldNote'
 import { ReserveButton } from '../components/ReserveButton'
+import { useBuyer } from '../hooks/use-buyer'
 import { useRefreshListings } from '../hooks/use-refresh-listings'
 import { useSession } from '@/features/members'
 import { useGetListingById, usePublishListing } from '@/shared/api/generated/listings/listings'
@@ -100,6 +103,7 @@ function ListingDetail({ listing, now }: { listing: GetListingByIdResponse; now:
           hold={hold}
           isSeller={member?.id === listing.sellerId}
           isHolder={!!hold && member?.id === hold.buyerId}
+          now={now}
         />
       </Reveal>
 
@@ -164,6 +168,8 @@ function ListingDetail({ listing, now }: { listing: GetListingByIdResponse; now:
                     key={reservation.id}
                     reservation={reservation}
                     isYou={member?.id === reservation.buyerId}
+                    // Buyer names are for the seller only; everyone else sees "Another student".
+                    showBuyer={member?.id === listing.sellerId}
                     now={now}
                   />
                 ))}
@@ -181,12 +187,14 @@ function PricePanel({
   hold,
   isSeller,
   isHolder,
+  now,
 }: {
   listing: GetListingByIdResponse
   effectiveStatus: GetListingByIdResponse['status']
   hold: ReservationResponse | undefined
   isSeller: boolean
   isHolder: boolean
+  now: number
 }) {
   const price = moneyParts(listing.price, listing.currency)
   const dimmed = effectiveStatus === 'Sold' || effectiveStatus === 'Draft'
@@ -206,7 +214,7 @@ function PricePanel({
       </div>
 
       {isSeller ? (
-        <SellerActions listing={listing} />
+        <SellerActions listing={listing} hold={hold} now={now} />
       ) : effectiveStatus === 'Active' ? (
         <div className="flex flex-col gap-3">
           <ReserveButton listing={{ ...listing, status: 'Active' }} size="lg" className="w-full" />
@@ -246,8 +254,16 @@ function PricePanel({
   )
 }
 
-/** The seller's own listing: edit it while it can still change, publish it while it's a draft. */
-function SellerActions({ listing }: { listing: GetListingByIdResponse }) {
+/** The seller's own listing: edit it while it can still change, publish a draft, confirm a held sale. */
+function SellerActions({
+  listing,
+  hold,
+  now,
+}: {
+  listing: GetListingByIdResponse
+  hold: ReservationResponse | undefined
+  now: number
+}) {
   const refreshListings = useRefreshListings()
   const publish = usePublishListing({
     mutation: {
@@ -259,12 +275,21 @@ function SellerActions({ listing }: { listing: GetListingByIdResponse }) {
   })
 
   // The real status, not the lapsed-hold one: the API refuses edits while a listing is Reserved.
+  if (listing.status === 'Reserved' && hold) {
+    return (
+      <div className="flex flex-col gap-3">
+        <ConfirmSaleButton listing={listing} size="lg" className="w-full" />
+        <HoldNote hold={hold} now={now} />
+        <p className="text-sm text-pretty text-muted-foreground">Confirm the sale once you’ve handed it over and been paid.</p>
+      </div>
+    )
+  }
   if (listing.status === 'Reserved' || listing.status === 'Sold') {
     return (
       <p className="text-sm text-pretty text-muted-foreground">
         {listing.status === 'Sold'
           ? 'This is your listing. It’s sold, so it can’t be edited.'
-          : 'This is your listing. It can’t be edited while a buyer is holding it.'}
+          : 'This is your listing. The buyer’s hold ended, so anyone can reserve it again.'}
       </p>
     )
   }
@@ -307,12 +332,15 @@ function Fact({ term, children }: { term: string; children: ReactNode }) {
 function ReservationRow({
   reservation,
   isYou,
+  showBuyer,
   now,
 }: {
   reservation: ReservationResponse
   isYou: boolean
+  showBuyer: boolean
   now: number
 }) {
+  const buyer = useBuyer(showBuyer ? reservation.buyerId : undefined)
   // Same lazy-expiry rule as the panel: an "Active" hold past its time has ended.
   const lapsed = reservation.status === 'Active' && Date.parse(reservation.expiresAt) <= now
   const badge = reservationBadge[lapsed ? 'Expired' : reservation.status]
@@ -320,7 +348,11 @@ function ReservationRow({
   return (
     <li className="flex items-center justify-between gap-4 py-3">
       <div className="flex min-w-0 flex-col gap-0.5">
-        <p className="font-medium">{isYou ? 'You' : 'Another student'}</p>
+        {buyer.isLoading ? (
+          <Skeleton className="my-1 h-4 w-28" aria-label="Loading the buyer" />
+        ) : (
+          <p className="font-medium">{isYou ? 'You' : (buyer.data?.displayName ?? 'Another student')}</p>
+        )}
         <p className="text-sm text-muted-foreground">
           Reserved <time dateTime={reservation.createdAt}>{formatDateTime(reservation.createdAt)}</time>
         </p>

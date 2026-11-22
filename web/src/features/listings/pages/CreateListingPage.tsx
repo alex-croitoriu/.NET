@@ -35,7 +35,7 @@ export function CreateListingPage() {
       if (intent === 'draft') {
         await refreshListings()
         toast.success(`Saved “${created.title}” as a draft`, { description: 'Only you can see it until you publish it.' })
-        navigate('/drafts')
+        navigate('/my-listings?tab=drafts')
         return
       }
       await publish.mutateAsync({ id: created.id })

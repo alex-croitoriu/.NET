@@ -20,11 +20,11 @@ public sealed class Listing
     public Money AskingPrice { get; private set; } = null!;
     public ListingStatus Status { get; private set; }
 
-    // Optional data used by the price suggestion module (original retail price and purchase date).
+    
     public Money? OriginalPrice { get; private set; }
     public DateOnly? PurchasedOn { get; private set; }
 
-    // Set only by ConfirmSale: the price and the moment of the sale.
+    
     public Money? SoldPrice { get; private set; }
     public DateTimeOffset? SoldAt { get; private set; }
 

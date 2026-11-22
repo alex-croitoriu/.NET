@@ -1,0 +1,17 @@
+{
+  "TrainedAt": "2026-11-22T12:24:48.8978566+00:00",
+  "DataSource": "synthetic",
+  "RowCount": 1000,
+  "Rmse": 97.55,
+  "Mae": 46.47,
+  "R2": 0.988,
+  "BaselineMae": 202.17,
+  "BaselineR2": 0.7272,
+  "SalesPerCategory": {
+    "Textbook": 170,
+    "ProblemSet": 153,
+    "Laptop": 178,
+    "LabEquipment": 168,
+    "Other": 144
+  }
+}

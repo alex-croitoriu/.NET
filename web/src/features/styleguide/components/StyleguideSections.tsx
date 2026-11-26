@@ -144,7 +144,8 @@ export function StyleguideSections({ scope }: { scope: 'light' | 'dark' }) {
       >
         <div className="@container flex flex-col gap-6">
           {buttonVariantsList.map((variant) => {
-            // `inverse` is for primary-coloured surfaces, so its row sits on one (like the landing page's CTA band).
+            // `inverse` is for primary-coloured surfaces, so its row sits on one (like the landing page's CTA band);
+            // `toolbar` sits on the header bar's muted surface.
             const onPrimary = variant === 'inverse'
             return (
               <div
@@ -152,6 +153,7 @@ export function StyleguideSections({ scope }: { scope: 'light' | 'dark' }) {
                 className={cn(
                   'grid grid-cols-3 items-end gap-3 @3xl:grid-cols-6',
                   onPrimary && 'squircle -mx-3 rounded-lg bg-primary p-3',
+                  variant === 'toolbar' && 'squircle -mx-3 rounded-lg border border-border/70 bg-muted/80 p-3',
                 )}
               >
                 <StateCell label={variant} onPrimary={onPrimary}>

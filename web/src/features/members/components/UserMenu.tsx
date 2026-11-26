@@ -49,7 +49,7 @@ export function UserMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="sm" className="gap-2 pl-1.5" aria-label={`Account menu for ${member.displayName}`}>
+        <Button variant="toolbar" size="sm" className="gap-2 pl-1.5" aria-label={`Account menu for ${member.displayName}`}>
           {/* Avatar: a circle, so no squircle. */}
           <span
             aria-hidden

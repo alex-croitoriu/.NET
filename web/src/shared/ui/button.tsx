@@ -24,6 +24,9 @@ const buttonVariants = cva(
         ghost:
           "hover:bg-accent hover:text-accent-foreground active:bg-accent dark:hover:bg-accent/50",
         link: "text-primary underline-offset-4 hover:underline",
+        // For a button on the header bar (muted, frosted): hover lightens, like the bar's tabs.
+        toolbar:
+          "text-foreground hover:bg-background/60 active:bg-background/70 dark:hover:bg-input/30 dark:active:bg-input/40",
         // For a button on a primary-coloured surface (the landing page's CTA band): the colours swap.
         inverse:
           "bg-primary-foreground text-primary hover:bg-primary-foreground/90 active:bg-primary-foreground/85 focus-visible:ring-primary-foreground/50",

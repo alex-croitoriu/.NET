@@ -22,7 +22,7 @@ export function ThemeToggle() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-sm" aria-label="Change theme">
+        <Button variant="toolbar" size="icon-sm" aria-label="Change theme">
           <Current />
         </Button>
       </DropdownMenuTrigger>

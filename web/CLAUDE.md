@@ -93,6 +93,7 @@ To add a feature, create `src/features/<name>/` with the folders above, export i
 
 - **UI components come only from `src/shared/ui`.** Add new primitives with `npx shadcn@latest add <name>`. They install into `src/shared/ui` (see `components.json`). Afterwards, check that the generated imports use `@/shared/lib/utils`, add `squircle` to rounded surfaces, switch generated classes to their canonical forms (shadcn still emits `data-[disabled]:`, `min-w-[8rem]` and similar), and use the motion/timing rules below.
 - Features compose these primitives. Don't restyle a primitive from a feature with one-off classes when a variant belongs in the primitive itself.
+- **Header** (`src/app/layout/AppHeader.tsx`): a floating, frosted squircle bar (`bg-muted/80 backdrop-blur-md`) that gets a shadow once the page scrolls (`data-scrolled`). The active nav tab sits on a lighter pill that slides between tabs (`layoutId="nav-indicator"`, `spring.snappy`); inactive tabs lighten on hover. Buttons on the bar use `<Button variant="toolbar">`, and a button on a primary-coloured surface uses `variant="inverse"` (CTA band).
 - Add every new component, variant and state to `/styleguide` (`src/features/styleguide`).
 
 ### Every interactive element has all of these states

@@ -5,7 +5,10 @@ namespace CampusMarket.Features.Auth.GetCurrentMember;
 
 public static class GetCurrentMemberEndpoint
 {
-    public static void Map(RouteGroupBuilder group) => group.MapGet("/me", Handle).RequireAuthorization();
+    public static void Map(RouteGroupBuilder group) => group.MapGet("/me", Handle).RequireAuthorization()
+        .WithSummary("Get the logged-in member")
+        .WithDescription("Returns the member identified by the access token.")
+        .ProducesProblem(StatusCodes.Status404NotFound);
 
     private static async Task<Results<Ok<GetCurrentMemberResponse>, ProblemHttpResult>> Handle(
         ICurrentUser currentUser,

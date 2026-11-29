@@ -5,7 +5,10 @@ namespace CampusMarket.Features.Listings.CreateListing;
 
 public static class CreateListingEndpoint
 {
-    public static void Map(RouteGroupBuilder group) => group.MapPost("/", Handle);
+    public static void Map(RouteGroupBuilder group) => group.MapPost("/", Handle)
+        .WithSummary("Create a listing")
+        .WithDescription("Creates a Draft listing with you as the seller. `currency` defaults to RON; `originalPrice` must use the same currency and `purchasedOn` cannot be in the future. Publish it to make it reservable.")
+        .ProducesProblem(StatusCodes.Status400BadRequest);
 
     private static async Task<Results<CreatedAtRoute<CreateListingResponse>, ProblemHttpResult>> Handle(
         CreateListingRequest request,

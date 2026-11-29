@@ -70,6 +70,9 @@ app.MapListingsEndpoints(apiVersionSet);
 app.MapReservationsEndpoints(apiVersionSet);
 
 if (app.Environment.IsDevelopment())
-    app.MapOpenApi();
+{
+    app.MapOpenApi();              // /openapi/v1.json
+    app.UseCampusMarketSwaggerUi(); // /swagger
+}
 
 app.Run();

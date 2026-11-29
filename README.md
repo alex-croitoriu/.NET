@@ -83,7 +83,9 @@ sequenceDiagram
 
 ## 5. Architecture and API
 
-One .NET 10 minimal API organized in vertical slices (request, validation, handler and endpoint per use case). Expected errors are returned as `Result<T>` and mapped to HTTP codes in one place (400, 403, 404, 409, 422).
+One .NET 10 minimal API organized in vertical slices (request, validation, handler and endpoint per use case). Expected errors are returned as `Result<T>` and mapped to problem details in one place, `ToProblem()` (400, 401, 403, 404, 409, 503).
+
+The full, always-current endpoint reference is the Swagger documentation (see [API documentation](#api-documentation-swagger)).
 
 
 | Slice | Endpoint |
@@ -153,6 +155,16 @@ The AI work (step 5) can start in parallel once the skeleton exists, since it on
 1. Install the .NET 10 SDK, then run `dotnet run` in this folder; the API listens on `http://localhost:5080`.
 2. In Postman choose **Import**, select `CampusMarket.postman_collection.json` (the `baseUrl` variable already points to port 5080).
 3. Run the collection top to bottom with the Collection Runner (data lives in memory, so restart the API before running it again).
+
+## API documentation (Swagger)
+
+The API describes itself with OpenAPI 3.1, built at runtime from the endpoint code (`Infrastructure/OpenApi`), so it cannot drift from what the API really does. Both pages are served **in Development only**, which is what `dotnet run` uses (`Properties/launchSettings.json`).
+
+1. Run `dotnet run` in the repository root.
+2. Open **http://localhost:5080/swagger** for the interactive Swagger UI, or **http://localhost:5080/openapi/v1.json** for the raw document (Postman can import it too).
+3. To call a protected route (lock icon): expand `POST /api/v1/auth/login`, choose **Try it out**, log in with a seeded account (`ana.pop@campus.ro` or `ion.rusu@campus.ro`, password `campus-pass-123`), copy `accessToken`, press **Authorize** and paste it. The token stays set across page reloads.
+
+What each operation shows: a summary and description, path and query parameters with their meaning, request and response schemas (enums as strings), every error status the handler can return as `application/problem+json`, and a `401` on every route that needs a token. `tests/CampusMarket.IntegrationTests/OpenApi/OpenApiDocumentTests.cs` fails if a slice is missing from the document, lacks a summary or description, or its lock doesn't match the real authorization rules.
 
 ## Tests and coverage
 

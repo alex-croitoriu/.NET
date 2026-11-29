@@ -5,7 +5,10 @@ namespace CampusMarket.Features.Members.GetMemberById;
 
 public static class GetMemberByIdEndpoint
 {
-    public static void Map(RouteGroupBuilder group) => group.MapGet("/{id:guid}", Handle).WithName("GetMemberById");
+    public static void Map(RouteGroupBuilder group) => group.MapGet("/{id:guid}", Handle).WithName("GetMemberById")
+        .WithSummary("Get a member")
+        .WithDescription("Returns one member's public profile.")
+        .ProducesProblem(StatusCodes.Status404NotFound);
 
     private static async Task<Results<Ok<GetMemberByIdResponse>, ProblemHttpResult>> Handle(
         Guid id,

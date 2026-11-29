@@ -22,6 +22,7 @@ A second-hand marketplace for students. Read this file first in every session; i
 
 - Follow the existing slice pattern in `Features/<Feature>/<UseCase>/`: endpoint, command/query, handler returning `Result`, `TypedResults`, errors only through `ToProblem()`.
 - Use the matching project skill: `cqrs` (new or reshaped use cases), `efcore-sqlite-repositories` (persistence), `unit-testing`, `integration-testing`, and `code-review-c` (review).
+- **Every endpoint documents itself for Swagger** (`/swagger`, Development): `.WithSummary(...)`, `.WithDescription(...)`, and one `.ProducesProblem(status)` per error status its handler can return through `ToProblem()`; describe query parameters with `[Description]`. The 401 and lock for protected routes come from `Infrastructure/OpenApi` automatically. Enforced by `tests/CampusMarket.IntegrationTests/OpenApi/OpenApiDocumentTests.cs` (anonymous routes are listed there).
 - New behaviour gets unit and integration tests in the same change. `dotnet test tests/CampusMarket.UnitTests` fails below 100% coverage of Domain + handlers.
 - **After changing an endpoint, request or response:** run the API (`dotnet run`, Development) and `npm run gen:api` in `web/`, then fix the type errors it surfaces. Commit the regenerated client.
 - Secrets (the JWT signing key) live in user secrets, never in the repo.
@@ -32,7 +33,7 @@ A second-hand marketplace for students. Read this file first in every session; i
 dotnet build
 dotnet test tests/CampusMarket.UnitTests
 dotnet test tests/CampusMarket.IntegrationTests
-dotnet run                      # API on http://localhost:5080, OpenAPI at /openapi/v1.json (Development)
+dotnet run                      # API on http://localhost:5080, Swagger UI at /swagger, OpenAPI at /openapi/v1.json (Development)
 
 cd web
 npm install

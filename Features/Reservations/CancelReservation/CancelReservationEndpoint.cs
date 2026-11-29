@@ -5,7 +5,12 @@ namespace CampusMarket.Features.Reservations.CancelReservation;
 
 public static class CancelReservationEndpoint
 {
-    public static void Map(RouteGroupBuilder group) => group.MapDelete("/{id:guid}", Handle);
+    public static void Map(RouteGroupBuilder group) => group.MapDelete("/{id:guid}", Handle)
+        .WithSummary("Cancel a reservation")
+        .WithDescription("Cancels your active reservation and makes the listing Active again. Only the buyer who made it can cancel it.")
+        .ProducesProblem(StatusCodes.Status403Forbidden)
+        .ProducesProblem(StatusCodes.Status404NotFound)
+        .ProducesProblem(StatusCodes.Status409Conflict);
 
     private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
         Guid id,

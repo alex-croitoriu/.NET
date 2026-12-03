@@ -10,15 +10,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <_ContentIncludedByDefault Remove="CampusMarket\bin\Debug\net10.0\CampusMarket.deps.json" />
-    <_ContentIncludedByDefault Remove="CampusMarket\bin\Debug\net10.0\CampusMarket.postman_collection.json" />
-    <_ContentIncludedByDefault Remove="CampusMarket\bin\Debug\net10.0\CampusMarket.runtimeconfig.json" />
-    <_ContentIncludedByDefault Remove="CampusMarket\bin\Debug\net10.0\CampusMarket.staticwebassets.endpoints.json" />
-  </ItemGroup>
-
-  <ItemGroup>
     <PackageReference Include="Asp.Versioning.Http" Version="10.2.3" />
-    <PackageReference Include="Asp.Versioning.Mvc.ApiExplorer" Version="10.2.1" />
+    <PackageReference Include="Asp.Versioning.OpenApi" Version="10.2.3" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.*" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.*" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.*">
@@ -28,17 +21,6 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.*" />
     <PackageReference Include="Microsoft.ML" Version="6.0.0" />
     <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="11.0.1" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Compile Remove="tests/**" />
-    <Content Remove="tests/**" />
-    <None Remove="tests/**" />
-    <EmbeddedResource Remove="tests/**" />
-    <Compile Remove="tools/**" />
-    <Content Remove="tools/**" />
-    <None Remove="tools/**" />
-    <EmbeddedResource Remove="tools/**" />
   </ItemGroup>
 
 </Project>

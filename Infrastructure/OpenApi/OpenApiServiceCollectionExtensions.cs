@@ -1,4 +1,5 @@
 using System.Reflection;
+using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.OpenApi;
 
@@ -6,8 +7,6 @@ namespace CampusMarket.Infrastructure.OpenApi;
 
 public static class OpenApiServiceCollectionExtensions
 {
-    public const string DocumentName = "v1";
-    public const string DocumentPath = $"/openapi/{DocumentName}.json";
     public const string SwaggerUiRoutePrefix = "swagger";
 
     private const string EndpointSuffix = "Endpoint";
@@ -21,18 +20,21 @@ public static class OpenApiServiceCollectionExtensions
         ["Reservations"] = "Cancel a reservation you made as a buyer."
     };
 
-    // Development-only OpenAPI document. Consumed by Swagger UI (/swagger) and by the web client's
-    // code generator (web/orval.config.ts).
-    public static IServiceCollection AddCampusMarketOpenApi(this IServiceCollection services)
+    // One Development-only OpenAPI document per API version (/openapi/v1.json, ...), named by the
+    // API explorer's GroupNameFormat in Program.cs. Consumed by Swagger UI (/swagger) and by the web
+    // client's code generator (web/orval.config.ts).
+    public static IApiVersioningBuilder AddCampusMarketOpenApi(this IApiVersioningBuilder builder)
     {
-        services.AddOpenApi(DocumentName, options =>
+        builder.AddOpenApi(versioned =>
         {
-            options.AddDocumentTransformer((document, _, _) =>
+            var options = versioned.Document;
+
+            options.AddDocumentTransformer((document, context, _) =>
             {
                 document.Info = new OpenApiInfo
                 {
                     Title = "CampusMarket API",
-                    Version = "v1",
+                    Version = context.DocumentName,
                     Description =
                         "Second-hand marketplace for students. Every route is versioned in the URL (`/api/v1/...`).\n\n" 
                 };
@@ -90,15 +92,20 @@ public static class OpenApiServiceCollectionExtensions
             });
         });
 
-        return services;
+        return builder;
     }
 
     // Swagger UI over the same document, so what it shows is exactly what the API serves.
+    // One entry in the Swagger UI version picker per API version.
     public static WebApplication UseCampusMarketSwaggerUi(this WebApplication app)
     {
+        var versions = app.DescribeApiVersions();
+
         app.UseSwaggerUI(options =>
         {
-            options.SwaggerEndpoint(DocumentPath, "CampusMarket API v1");
+            foreach (var version in versions)
+                options.SwaggerEndpoint($"/openapi/{version.GroupName}.json", $"CampusMarket API {version.GroupName}");
+
             options.RoutePrefix = SwaggerUiRoutePrefix;
             options.DocumentTitle = "CampusMarket API";
             options.EnablePersistAuthorization();

@@ -4,9 +4,7 @@
  * CampusMarket API
  * Second-hand marketplace for students. Every route is versioned in the URL (`/api/v1/...`).
  *
- * **Authentication:** call `POST /api/v1/auth/login`, copy `accessToken` from the response, then press **Authorize** and paste it. Routes marked with a lock need it.
  *
- * **Errors** are returned as RFC 9457 problem details (`application/problem+json`) with `status`, `title` and a human-readable `detail`. A 401 caused by a missing or invalid token has no body.
  * OpenAPI spec version: v1
  */
 import type { ListingSummary } from './listingSummary';

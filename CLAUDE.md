@@ -43,6 +43,14 @@ npm run check                   # typecheck + lint + Tailwind classes (required 
 npm run lint:tailwind:fix       # rewrite non-canonical Tailwind classes
 ```
 
+## CI
+
+`.github/workflows/ci.yml` runs on every push and PR to `master` and `dev`; branch protection requires only the `ci-ok` check.
+
+- **backend:** builds the API, both test projects and `tools/CampusMarket.PriceTrainer` with `-warnaserror` (keep the build warning-free), then runs unit tests (100% coverage gate) and integration tests.
+- **frontend:** `npm ci`, `npm run check`, `npm run build` in `web/`.
+- **api-contract:** starts the API (Development, fresh SQLite, throwaway JWT key), then fails if `npm run gen:api` changes `web/src/shared/api/generated` (so always commit the regenerated client), and runs `CampusMarket.postman_collection.json` with the Postman CLI. A change to an endpoint's behaviour must keep the collection green, or update it in the same change.
+
 ## Keeping these rules current
 
 The rules live in the repo, not in anyone's personal memory or `~/.claude` settings, so every collaborator's session gets the same ones.

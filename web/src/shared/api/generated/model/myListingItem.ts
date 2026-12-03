@@ -20,4 +20,6 @@ export interface MyListingItem {
   currency: string;
   status: ListingStatus;
   createdAt: string;
+  /** @nullable */
+  coverPhotoUrl: string | null;
 }

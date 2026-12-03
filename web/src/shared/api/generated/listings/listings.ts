@@ -27,6 +27,8 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AddListingPhotoBody,
+  AddListingPhotoResponse,
   ConfirmSaleResponse,
   CreateListingRequest,
   CreateListingResponse,
@@ -133,7 +135,7 @@ export const useCreateListing = <TError = ErrorType<ProblemDetails | void>,
       return useMutation(getCreateListingMutationOptions(options), queryClient);
     }
     /**
- * Pages through listings, filtered by category, asking-price range and status (all statuses when `status` is omitted). No token is needed.
+ * Pages through listings, filtered by a free-text search, category, asking-price range and status (Active, Reserved and Sold when `status` is omitted). Drafts are never listed, even for their seller. No token is needed.
  * @summary Browse listings
  */
 export const getListings = (
@@ -182,7 +184,7 @@ export type GetListingsQueryError = ErrorType<ProblemDetails>
 
 
 /**
- * Pages through listings, filtered by category, asking-price range and status (all statuses when `status` is omitted). No token is needed.
+ * Pages through listings, filtered by a free-text search, category, asking-price range and status (Active, Reserved and Sold when `status` is omitted). Drafts are never listed, even for their seller. No token is needed.
  * @summary Browse listings
  */
 export function useGetListings<TData = Awaited<ReturnType<typeof getListings>>, TError = ErrorType<ProblemDetails>>(
@@ -196,7 +198,7 @@ export function useGetListings<TData = Awaited<ReturnType<typeof getListings>>, 
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Pages through listings, filtered by category, asking-price range and status (all statuses when `status` is omitted). No token is needed.
+ * Pages through listings, filtered by a free-text search, category, asking-price range and status (Active, Reserved and Sold when `status` is omitted). Drafts are never listed, even for their seller. No token is needed.
  * @summary Browse listings
  */
 export function useGetListings<TData = Awaited<ReturnType<typeof getListings>>, TError = ErrorType<ProblemDetails>>(
@@ -210,7 +212,7 @@ export function useGetListings<TData = Awaited<ReturnType<typeof getListings>>, 
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Pages through listings, filtered by category, asking-price range and status (all statuses when `status` is omitted). No token is needed.
+ * Pages through listings, filtered by a free-text search, category, asking-price range and status (Active, Reserved and Sold when `status` is omitted). Drafts are never listed, even for their seller. No token is needed.
  * @summary Browse listings
  */
 export function useGetListings<TData = Awaited<ReturnType<typeof getListings>>, TError = ErrorType<ProblemDetails>>(
@@ -218,7 +220,7 @@ export function useGetListings<TData = Awaited<ReturnType<typeof getListings>>, 
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Pages through listings, filtered by category, asking-price range and status (all statuses when `status` is omitted). No token is needed.
+ * Pages through listings, filtered by a free-text search, category, asking-price range and status (Active, Reserved and Sold when `status` is omitted). Drafts are never listed, even for their seller. No token is needed.
  * @summary Browse listings
  */
 export function useGetListings<TData = Awaited<ReturnType<typeof getListings>>, TError = ErrorType<ProblemDetails>>(
@@ -306,7 +308,7 @@ export const usePublishListing = <TError = ErrorType<void | ProblemDetails>,
       return useMutation(getPublishListingMutationOptions(options), queryClient);
     }
     /**
- * Returns one listing with its reservations. No token is needed.
+ * Returns one listing with its reservations and photos. No token is needed for a published listing. A Draft is returned only to its seller, who must send their token; anyone else gets 404, as for an unknown id.
  * @summary Get a listing
  */
 export const getListingById = (
@@ -354,7 +356,7 @@ export type GetListingByIdQueryError = ErrorType<ProblemDetails>
 
 
 /**
- * Returns one listing with its reservations. No token is needed.
+ * Returns one listing with its reservations and photos. No token is needed for a published listing. A Draft is returned only to its seller, who must send their token; anyone else gets 404, as for an unknown id.
  * @summary Get a listing
  */
 export function useGetListingById<TData = Awaited<ReturnType<typeof getListingById>>, TError = ErrorType<ProblemDetails>>(
@@ -368,7 +370,7 @@ export function useGetListingById<TData = Awaited<ReturnType<typeof getListingBy
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Returns one listing with its reservations. No token is needed.
+ * Returns one listing with its reservations and photos. No token is needed for a published listing. A Draft is returned only to its seller, who must send their token; anyone else gets 404, as for an unknown id.
  * @summary Get a listing
  */
 export function useGetListingById<TData = Awaited<ReturnType<typeof getListingById>>, TError = ErrorType<ProblemDetails>>(
@@ -382,7 +384,7 @@ export function useGetListingById<TData = Awaited<ReturnType<typeof getListingBy
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Returns one listing with its reservations. No token is needed.
+ * Returns one listing with its reservations and photos. No token is needed for a published listing. A Draft is returned only to its seller, who must send their token; anyone else gets 404, as for an unknown id.
  * @summary Get a listing
  */
 export function useGetListingById<TData = Awaited<ReturnType<typeof getListingById>>, TError = ErrorType<ProblemDetails>>(
@@ -390,7 +392,7 @@ export function useGetListingById<TData = Awaited<ReturnType<typeof getListingBy
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Returns one listing with its reservations. No token is needed.
+ * Returns one listing with its reservations and photos. No token is needed for a published listing. A Draft is returned only to its seller, who must send their token; anyone else gets 404, as for an unknown id.
  * @summary Get a listing
  */
 export function useGetListingById<TData = Awaited<ReturnType<typeof getListingById>>, TError = ErrorType<ProblemDetails>>(
@@ -681,3 +683,258 @@ export const useConfirmSale = <TError = ErrorType<void | ProblemDetails>,
       > => {
       return useMutation(getConfirmSaleMutationOptions(options), queryClient);
     }
+    /**
+ * Uploads one photo for your Draft or Active listing as multipart/form-data, in the `file` field. JPEG, PNG or WebP (detected from the file's content), at most 5 MB, and at most 5 photos per listing. The first photo is the cover. 409 when the listing is Reserved or Sold, already has 5 photos, or was changed at the same moment.
+ * @summary Add a photo to a listing
+ */
+export const addListingPhoto = (
+    id: string,
+    addListingPhotoBody: BodyType<AddListingPhotoBody>,
+ options?: SecondParameter<typeof http>,signal?: AbortSignal
+) => {
+
+      const formData = new FormData();
+if(addListingPhotoBody.file !== undefined) {
+ formData.append(`file`, addListingPhotoBody.file);
+ }
+
+      return http<AddListingPhotoResponse>(
+      {url: `/v1/listings/${id}/photos`, method: 'POST',
+      headers: {'Content-Type': 'multipart/form-data', },
+       data: formData, signal
+    },
+      options);
+    }
+
+
+
+
+export const getAddListingPhotoMutationKey = () => ['addListingPhoto'] as const;
+
+export const getAddListingPhotoMutationOptions = <TError = ErrorType<ProblemDetails | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addListingPhoto>>, TError,AddListingPhotoMutationVariables, TContext>, request?: SecondParameter<typeof http>}
+): UseMutationOptions<Awaited<ReturnType<typeof addListingPhoto>>, TError,AddListingPhotoMutationVariables, TContext> => {
+
+const mutationKey = getAddListingPhotoMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof addListingPhoto>>, AddListingPhotoMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  addListingPhoto(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AddListingPhotoMutationResult = NonNullable<Awaited<ReturnType<typeof addListingPhoto>>>
+    export type AddListingPhotoMutationBody = BodyType<AddListingPhotoBody>
+    export type AddListingPhotoMutationError = ErrorType<ProblemDetails | void>
+    export type AddListingPhotoMutationVariables = {id: string;data: BodyType<AddListingPhotoBody>}
+
+    /**
+ * Uploads one photo for your Draft or Active listing as multipart/form-data, in the `file` field. JPEG, PNG or WebP (detected from the file's content), at most 5 MB, and at most 5 photos per listing. The first photo is the cover. 409 when the listing is Reserved or Sold, already has 5 photos, or was changed at the same moment.
+ * @summary Add a photo to a listing
+ */
+export const useAddListingPhoto = <TError = ErrorType<ProblemDetails | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addListingPhoto>>, TError,AddListingPhotoMutationVariables, TContext>, request?: SecondParameter<typeof http>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof addListingPhoto>>,
+        TError,
+        AddListingPhotoMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAddListingPhotoMutationOptions(options), queryClient);
+    }
+    /**
+ * Deletes one photo of your Draft or Active listing. 409 when the listing is Reserved or Sold, or was changed at the same moment.
+ * @summary Remove a photo from a listing
+ */
+export const removeListingPhoto = (
+    id: string,
+    photoId: string,
+ options?: SecondParameter<typeof http>,signal?: AbortSignal
+) => {
+
+
+      return http<void>(
+      {url: `/v1/listings/${id}/photos/${photoId}`, method: 'DELETE', signal
+    },
+      options);
+    }
+
+
+
+
+export const getRemoveListingPhotoMutationKey = () => ['removeListingPhoto'] as const;
+
+export const getRemoveListingPhotoMutationOptions = <TError = ErrorType<void | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeListingPhoto>>, TError,RemoveListingPhotoMutationVariables, TContext>, request?: SecondParameter<typeof http>}
+): UseMutationOptions<Awaited<ReturnType<typeof removeListingPhoto>>, TError,RemoveListingPhotoMutationVariables, TContext> => {
+
+const mutationKey = getRemoveListingPhotoMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof removeListingPhoto>>, RemoveListingPhotoMutationVariables> = (props) => {
+          const {id,photoId} = props ?? {};
+
+          return  removeListingPhoto(id,photoId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RemoveListingPhotoMutationResult = NonNullable<Awaited<ReturnType<typeof removeListingPhoto>>>
+
+    export type RemoveListingPhotoMutationError = ErrorType<void | ProblemDetails>
+    export type RemoveListingPhotoMutationVariables = {id: string;photoId: string}
+
+    /**
+ * Deletes one photo of your Draft or Active listing. 409 when the listing is Reserved or Sold, or was changed at the same moment.
+ * @summary Remove a photo from a listing
+ */
+export const useRemoveListingPhoto = <TError = ErrorType<void | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeListingPhoto>>, TError,RemoveListingPhotoMutationVariables, TContext>, request?: SecondParameter<typeof http>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof removeListingPhoto>>,
+        TError,
+        RemoveListingPhotoMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRemoveListingPhotoMutationOptions(options), queryClient);
+    }
+    /**
+ * Returns the image bytes of one photo of a listing, with its content type. A photo never changes once uploaded, so the response can be cached for good. No token is needed.
+ * @summary Get a listing photo
+ */
+export const getListingPhoto = (
+    id: string,
+    photoId: string,
+ options?: SecondParameter<typeof http>,signal?: AbortSignal
+) => {
+
+
+      return http<Blob>(
+      {url: `/v1/listings/${id}/photos/${photoId}`, method: 'GET',
+        responseType: 'blob', signal
+    },
+      options);
+    }
+
+
+
+
+export const getGetListingPhotoQueryKey = (id: string,
+    photoId: string,) => {
+    return [
+    `/v1/listings/${id}/photos/${photoId}`
+    ] as const;
+    }
+
+
+export const getGetListingPhotoQueryOptions = <TData = Awaited<ReturnType<typeof getListingPhoto>>, TError = ErrorType<ProblemDetails>>(id: string,
+    photoId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getListingPhoto>>, TError, TData>>, request?: SecondParameter<typeof http>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetListingPhotoQueryKey(id,photoId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getListingPhoto>>> = ({ signal }) => getListingPhoto(id,photoId, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined && photoId !== null && photoId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getListingPhoto>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetListingPhotoQueryResult = NonNullable<Awaited<ReturnType<typeof getListingPhoto>>>
+export type GetListingPhotoQueryError = ErrorType<ProblemDetails>
+
+
+/**
+ * Returns the image bytes of one photo of a listing, with its content type. A photo never changes once uploaded, so the response can be cached for good. No token is needed.
+ * @summary Get a listing photo
+ */
+export function useGetListingPhoto<TData = Awaited<ReturnType<typeof getListingPhoto>>, TError = ErrorType<ProblemDetails>>(
+ id: string,
+    photoId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getListingPhoto>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getListingPhoto>>,
+          TError,
+          Awaited<ReturnType<typeof getListingPhoto>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof http>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Returns the image bytes of one photo of a listing, with its content type. A photo never changes once uploaded, so the response can be cached for good. No token is needed.
+ * @summary Get a listing photo
+ */
+export function useGetListingPhoto<TData = Awaited<ReturnType<typeof getListingPhoto>>, TError = ErrorType<ProblemDetails>>(
+ id: string,
+    photoId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getListingPhoto>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getListingPhoto>>,
+          TError,
+          Awaited<ReturnType<typeof getListingPhoto>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof http>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Returns the image bytes of one photo of a listing, with its content type. A photo never changes once uploaded, so the response can be cached for good. No token is needed.
+ * @summary Get a listing photo
+ */
+export function useGetListingPhoto<TData = Awaited<ReturnType<typeof getListingPhoto>>, TError = ErrorType<ProblemDetails>>(
+ id: string,
+    photoId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getListingPhoto>>, TError, TData>>, request?: SecondParameter<typeof http>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Returns the image bytes of one photo of a listing, with its content type. A photo never changes once uploaded, so the response can be cached for good. No token is needed.
+ * @summary Get a listing photo
+ */
+export function useGetListingPhoto<TData = Awaited<ReturnType<typeof getListingPhoto>>, TError = ErrorType<ProblemDetails>>(
+ id: string,
+    photoId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getListingPhoto>>, TError, TData>>, request?: SecondParameter<typeof http>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetListingPhotoQueryOptions(id,photoId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+

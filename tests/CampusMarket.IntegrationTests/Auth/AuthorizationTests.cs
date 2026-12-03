@@ -25,6 +25,8 @@ public sealed class AuthorizationTests : IntegrationTestBase
         { "POST", $"/api/v1/listings/{TestIds.ListingId}/publish" },
         { "POST", $"/api/v1/listings/{TestIds.ListingId}/reservations" },
         { "POST", $"/api/v1/listings/{TestIds.ListingId}/confirm-sale" },
+        { "POST", $"/api/v1/listings/{TestIds.ListingId}/photos" },
+        { "DELETE", $"/api/v1/listings/{TestIds.ListingId}/photos/{TestIds.UnknownId}" },
         { "GET", "/api/v1/members" },
         { "GET", $"/api/v1/members/{TestIds.MemberId}" },
         { "PUT", $"/api/v1/members/{TestIds.MemberId}" },
@@ -84,7 +86,10 @@ public sealed class AuthorizationTests : IntegrationTestBase
     private static HttpRequestMessage NewRequest(string method, string route)
     {
         var request = new HttpRequestMessage(new HttpMethod(method), route);
-        if (method is "POST" or "PUT")
+        // The upload route only accepts multipart/form-data: routing answers any other body with 415 before auth runs.
+        if (method is "POST" && route.EndsWith("/photos", StringComparison.Ordinal))
+            request.Content = new MultipartFormDataContent { { new ByteArrayContent([0xFF, 0xD8, 0xFF]), "file", "photo.jpg" } };
+        else if (method is "POST" or "PUT")
             request.Content = JsonContent.Create(new { });
         return request;
     }

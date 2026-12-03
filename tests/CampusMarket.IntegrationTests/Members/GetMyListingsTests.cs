@@ -29,9 +29,9 @@ public sealed class GetMyListingsTests : IntegrationTestBase
             new[]
             {
                 new MyListingItem(newerDraft.Id, "ThinkPad X1", ListingCategory.Laptop, ItemCondition.Good, 1500m, "RON",
-                    ListingStatus.Draft, Factory.Clock.GetUtcNow()),
+                    ListingStatus.Draft, Factory.Clock.GetUtcNow(), null),
                 new MyListingItem(olderDraft.Id, "Calculus I", ListingCategory.Textbook, ItemCondition.Good, 45m, "RON",
-                    ListingStatus.Draft, Factory.Clock.GetUtcNow() - TimeSpan.FromMinutes(1))
+                    ListingStatus.Draft, Factory.Clock.GetUtcNow() - TimeSpan.FromMinutes(1), null)
             },
             body.Items);
 

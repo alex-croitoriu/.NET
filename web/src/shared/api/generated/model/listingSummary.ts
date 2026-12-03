@@ -20,4 +20,6 @@ export interface ListingSummary {
   price: number;
   currency: string;
   status: ListingStatus;
+  /** @nullable */
+  coverPhotoUrl: string | null;
 }

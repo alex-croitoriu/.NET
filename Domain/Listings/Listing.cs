@@ -8,8 +8,10 @@ public sealed class Listing
     public const int MaxTitleLength = 120;
     public const int MaxDescriptionLength = 2000;
     public const int MaxActiveReservationsPerBuyer = 3;
+    public const int MaxPhotos = 5;
 
     private readonly List<Reservation> _reservations = [];
+    private readonly List<ListingPhoto> _photos = [];
 
     public Guid Id { get; private init; }
     public Guid SellerId { get; private init; }
@@ -33,6 +35,12 @@ public sealed class Listing
     public DateTimeOffset CreatedAt { get; private init; }
 
     public IReadOnlyList<Reservation> Reservations => _reservations.AsReadOnly();
+
+    public bool IsPublic => Status != ListingStatus.Draft;
+
+    public bool IsVisibleTo(Guid? viewerId) => IsPublic || viewerId == SellerId;
+
+    public IReadOnlyList<ListingPhoto> Photos => _photos.OrderBy(p => p.Position).ToList();
 
     // Used by EF Core when loading a listing. Code creates listings only through Create.
     private Listing() { }
@@ -84,6 +92,9 @@ public sealed class Listing
         DateOnly? purchasedOn,
         DateTimeOffset now)
     {
+        // A reservation that ran out frees the listing for editing, even if nothing has released it yet.
+        ReleaseExpiredReservation(now);
+
         if (Status is ListingStatus.Reserved or ListingStatus.Sold)
             return ListingErrors.CannotEdit(Status);
 
@@ -180,9 +191,65 @@ public sealed class Listing
         return Math.Max(0, months);
     }
 
+    // contentType is the type detected from the file's bytes (null when it is not a recognised image).
+    public Result<ListingPhoto> AddPhoto(Guid callerId, string? contentType, long sizeBytes, DateTimeOffset now)
+    {
+        ReleaseExpiredReservation(now);
+
+        if (callerId != SellerId)
+            return ListingErrors.NotSellerToChangePhotos;
+
+        if (sizeBytes <= 0)
+            return ListingErrors.PhotoEmpty;
+
+        if (sizeBytes > ListingPhoto.MaxSizeBytes)
+            return ListingErrors.PhotoTooLarge;
+
+        if (contentType is null || !ListingPhoto.AllowedContentTypes.Contains(contentType))
+            return ListingErrors.UnsupportedPhotoType;
+
+        var canChange = CheckCanChangePhotos();
+        if (canChange.IsFailure)
+            return canChange.Error;
+
+        if (_photos.Count >= MaxPhotos)
+            return ListingErrors.TooManyPhotos;
+
+        var position = _photos.Count == 0 ? 1 : _photos.Max(p => p.Position) + 1;
+        var photo = ListingPhoto.Create(Id, contentType, sizeBytes, position, now);
+        _photos.Add(photo);
+        Touch();
+        return photo;
+    }
+
+    public Result RemovePhoto(Guid callerId, Guid photoId, DateTimeOffset now)
+    {
+        ReleaseExpiredReservation(now);
+
+        if (callerId != SellerId)
+            return ListingErrors.NotSellerToChangePhotos;
+
+        var photo = _photos.FirstOrDefault(p => p.Id == photoId);
+        if (photo is null)
+            return ListingErrors.PhotoNotFound(photoId);
+
+        var canChange = CheckCanChangePhotos();
+        if (canChange.IsFailure)
+            return canChange.Error;
+
+        _photos.Remove(photo);
+        Touch();
+        return Result.Success();
+    }
+
     public Result CheckCanBeDeleted() =>
         Status is ListingStatus.Reserved or ListingStatus.Sold
             ? ListingErrors.CannotDelete(Status)
+            : Result.Success();
+
+    private Result CheckCanChangePhotos() =>
+        Status is ListingStatus.Reserved or ListingStatus.Sold
+            ? ListingErrors.CannotChangePhotos(Status)
             : Result.Success();
 
     private void ReleaseExpiredReservation(DateTimeOffset now)

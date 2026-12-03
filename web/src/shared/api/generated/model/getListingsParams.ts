@@ -12,13 +12,15 @@ import type { ListingSort } from './listingSort';
 import type { ListingStatus } from './listingStatus';
 
 export type GetListingsParams = {
+  /** Words to find in the title or description. Every word must appear; case and diacritics are ignored ("carti" finds "Cărți"). At most 100 characters. */
+  search?: string;
   /** Only listings in this category. */
   category?: ListingCategory;
   /** Lowest asking price, inclusive. */
   minPrice?: number;
   /** Highest asking price, inclusive. Cannot be lower than minPrice. */
   maxPrice?: number;
-  /** Only listings in this status. */
+  /** Only listings in this status: Active, Reserved or Sold. Draft is rejected with 400. */
   status?: ListingStatus;
   /** Order by creation time. */
   sort?: ListingSort;

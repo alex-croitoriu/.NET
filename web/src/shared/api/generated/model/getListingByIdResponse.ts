@@ -9,6 +9,7 @@
  */
 import type { ItemCondition } from './itemCondition';
 import type { ListingCategory } from './listingCategory';
+import type { ListingPhotoResponse } from './listingPhotoResponse';
 import type { ListingStatus } from './listingStatus';
 import type { ReservationResponse } from './reservationResponse';
 
@@ -33,4 +34,5 @@ export interface GetListingByIdResponse {
   soldPrice: number | null;
   /** @nullable */
   soldAt: string | null;
+  photos: ListingPhotoResponse[];
 }

@@ -14,7 +14,7 @@ public sealed class OpenApiDocumentTests : IntegrationTestBase
     private static readonly string[] HttpMethods = ["get", "post", "put", "delete", "patch"];
 
     // Mirrors the .AllowAnonymous() calls in Features/; AuthorizationTests proves the rest return 401 without a token.
-    private static readonly HashSet<string> AnonymousOperations = ["Login", "CreateMember", "GetListings", "GetListingById"];
+    private static readonly HashSet<string> AnonymousOperations = ["Login", "CreateMember", "GetListings", "GetListingById", "GetListingPhoto"];
 
     private HttpClient DevelopmentClient() =>
         Factory.WithWebHostBuilder(builder => builder.UseEnvironment("Development")).CreateClient();

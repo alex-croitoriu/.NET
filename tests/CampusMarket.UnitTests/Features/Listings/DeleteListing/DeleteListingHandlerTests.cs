@@ -8,10 +8,11 @@ namespace CampusMarket.UnitTests.Features.Listings.DeleteListing;
 public sealed class DeleteListingHandlerTests
 {
     private readonly FakeListingRepository _listings = new();
+    private readonly FakeListingPhotoStorage _photos = new();
     private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly DeleteListingHandler _handler;
 
-    public DeleteListingHandlerTests() => _handler = new DeleteListingHandler(_listings, _unitOfWork);
+    public DeleteListingHandlerTests() => _handler = new DeleteListingHandler(_listings, _photos, _unitOfWork);
 
     [Fact]
     public async Task Given_DraftListing_When_Deleting_Then_ReturnsSuccessAndListingIsRemoved()
@@ -101,5 +102,36 @@ public sealed class DeleteListingHandlerTests
 
         result.Error!.Type.Should().Be(ErrorType.Conflict);
         result.Error.Message.Should().Be($"Listing {listing.Id} was changed by another request.");
+    }
+
+    [Fact]
+    public async Task Given_ListingWithPhotos_When_Deleting_Then_PhotoFilesAreDeleted()
+    {
+        var listing = Build.DraftListing();
+        var first = Build.AddPhoto(listing);
+        var second = Build.AddPhoto(listing);
+        _photos.Seed(first.Id, [1]);
+        _photos.Seed(second.Id, [2]);
+        _listings.Seed(listing);
+
+        var result = await _handler.HandleAsync(new DeleteListingCommand(listing.Id, TestIds.SellerId), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        _photos.Stored.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_ConcurrentModification_When_DeletingListingWithPhotos_Then_PhotoFilesAreKept()
+    {
+        var listing = Build.DraftListing();
+        var photo = Build.AddPhoto(listing);
+        _photos.Seed(photo.Id, [1]);
+        _listings.Seed(listing);
+        _unitOfWork.Conflict = new ConcurrencyConflictException($"Listing {listing.Id} was changed by another request.");
+
+        var result = await _handler.HandleAsync(new DeleteListingCommand(listing.Id, TestIds.SellerId), CancellationToken.None);
+
+        result.Error!.Type.Should().Be(ErrorType.Conflict);
+        _photos.Stored.Should().ContainKey(photo.Id);
     }
 }

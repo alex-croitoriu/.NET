@@ -41,4 +41,8 @@ public static class Build
         listing.ConfirmSale(seller, Now);
         return listing;
     }
+
+    // A valid photo (JPEG, 1 KB) added by the listing's seller.
+    public static ListingPhoto AddPhoto(Listing listing, string contentType = "image/jpeg", long sizeBytes = 1024) =>
+        listing.AddPhoto(listing.SellerId, contentType, sizeBytes, Now).Value;
 }

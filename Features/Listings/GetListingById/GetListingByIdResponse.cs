@@ -20,7 +20,8 @@ public sealed record GetListingByIdResponse(
     decimal? OriginalPrice,
     DateOnly? PurchasedOn,
     decimal? SoldPrice,
-    DateTimeOffset? SoldAt)
+    DateTimeOffset? SoldAt,
+    IReadOnlyList<ListingPhotoResponse> Photos)
 {
     public static GetListingByIdResponse From(Listing l) => new(
         l.Id, l.SellerId, l.Title, l.Description, l.Category, l.Condition,
@@ -28,5 +29,6 @@ public sealed record GetListingByIdResponse(
         l.Reservations
             .Select(r => new ReservationResponse(r.Id, r.BuyerId, r.Status, r.CreatedAt, r.ExpiresAt))
             .ToList(),
-        l.OriginalPrice?.Amount, l.PurchasedOn, l.SoldPrice?.Amount, l.SoldAt);
+        l.OriginalPrice?.Amount, l.PurchasedOn, l.SoldPrice?.Amount, l.SoldAt,
+        l.Photos.Select(ListingPhotoResponse.From).ToList());
 }

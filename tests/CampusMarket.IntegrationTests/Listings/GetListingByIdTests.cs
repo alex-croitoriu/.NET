@@ -88,4 +88,55 @@ public sealed class GetListingByIdTests : IntegrationTestBase
         Assert.Equal(listing.Id, saved.Id);
         Assert.Equal(1, saved.Version);
     }
+
+    [Fact]
+    public async Task Given_DraftListing_When_AnonymousVisitorGetsIt_Then_Returns404LikeAMissingListing()
+    {
+        var listing = NewListing();
+        await SeedAsync(listing);
+
+        var response = await Client.GetAsync($"/api/v1/listings/{listing.Id}");
+
+        await AssertProblemAsync(response, HttpStatusCode.NotFound, "Not found", $"Listing {listing.Id} was not found.");
+    }
+
+    [Fact]
+    public async Task Given_DraftListing_When_AnotherMemberGetsIt_Then_Returns404()
+    {
+        var listing = NewListing();
+        await SeedAsync(listing);
+        AuthenticateAs(TestIds.BuyerId);
+
+        var response = await Client.GetAsync($"/api/v1/listings/{listing.Id}");
+
+        await AssertProblemAsync(response, HttpStatusCode.NotFound, "Not found", $"Listing {listing.Id} was not found.");
+    }
+
+    [Fact]
+    public async Task Given_DraftListing_When_ItsSellerGetsItWithToken_Then_Returns200()
+    {
+        var listing = NewListing();
+        await SeedAsync(listing);
+        AuthenticateAs(TestIds.SellerId);
+
+        var response = await Client.GetAsync($"/api/v1/listings/{listing.Id}");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await ReadBodyAsync<GetListingByIdResponse>(response);
+        Assert.Equal(ListingStatus.Draft, body.Status);
+    }
+
+    [Fact]
+    public async Task Given_DraftListing_When_ItsSellerTokenHasExpired_Then_Returns404()
+    {
+        var listing = NewListing();
+        await SeedAsync(listing);
+        AuthenticateAs(TestIds.SellerId);
+        Factory.Clock.Advance(TimeSpan.FromMinutes(60));
+
+        var response = await Client.GetAsync($"/api/v1/listings/{listing.Id}");
+
+        // An anonymous route does not challenge a bad token; the caller just counts as anonymous.
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
 }

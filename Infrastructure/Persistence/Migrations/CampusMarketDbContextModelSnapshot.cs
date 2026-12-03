@@ -104,6 +104,35 @@ namespace CampusMarket.Infrastructure.Persistence.Migrations
                     b.ToTable("Listings");
                 });
 
+            modelBuilder.Entity("CampusMarket.Domain.Listings.ListingPhoto", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ListingId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTimeOffset>("UploadedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ListingId");
+
+                    b.ToTable("ListingPhotos", (string)null);
+                });
+
             modelBuilder.Entity("CampusMarket.Domain.Members.Member", b =>
                 {
                     b.Property<Guid>("Id")
@@ -164,6 +193,15 @@ namespace CampusMarket.Infrastructure.Persistence.Migrations
                     b.ToTable("Reservations", (string)null);
                 });
 
+            modelBuilder.Entity("CampusMarket.Domain.Listings.ListingPhoto", b =>
+                {
+                    b.HasOne("CampusMarket.Domain.Listings.Listing", null)
+                        .WithMany("Photos")
+                        .HasForeignKey("ListingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("CampusMarket.Domain.Reservations.Reservation", b =>
                 {
                     b.HasOne("CampusMarket.Domain.Listings.Listing", null)
@@ -175,6 +213,8 @@ namespace CampusMarket.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("CampusMarket.Domain.Listings.Listing", b =>
                 {
+                    b.Navigation("Photos");
+
                     b.Navigation("Reservations");
                 });
 #pragma warning restore 612, 618

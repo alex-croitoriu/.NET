@@ -128,6 +128,8 @@ function EditForm({ listing }: { listing: GetListingByIdResponse }) {
       <CardContent>
         <ListingForm
           initialValues={listingToValues(listing)}
+          // This page only edits drafts and listings on sale (reserved and sold ones get a notice instead).
+          suggestPrice={isDraft ? 'new' : 'on-sale'}
           currency={listing.currency}
           error={error}
           onSubmit={onSubmit}

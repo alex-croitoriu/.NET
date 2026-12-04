@@ -90,6 +90,7 @@ export function CreateListingPage() {
               currency={DEFAULT_CURRENCY}
               error={error}
               autoFocus
+              suggestPrice="new"
               onSubmit={onSubmit}
               photos={<PhotoPicker photos={photos} disabled={!!pending} />}
               actions={

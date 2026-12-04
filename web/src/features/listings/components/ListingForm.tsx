@@ -3,6 +3,7 @@ import { type ChangeEvent, type FormEvent, type ReactNode, useRef, useState } fr
 
 import { categorySingular, conditionLabel } from './labels'
 import { type ListingFormValues, today } from './listing-values'
+import { PriceSuggestion } from './PriceSuggestion'
 import { ItemCondition, ListingCategory } from '@/shared/api/generated/model'
 import { fadeUp } from '@/shared/lib/motion'
 import { Field } from '@/shared/ui/field'
@@ -29,7 +30,8 @@ function validate(values: ListingFormValues): Partial<Record<FieldName, string>>
   return errors
 }
 
-const order: FieldName[] = ['title', 'price', 'originalPrice', 'purchasedOn']
+// Matches the order on screen, so a failed submit focuses the topmost invalid field.
+const order: FieldName[] = ['title', 'originalPrice', 'purchasedOn', 'price']
 
 /**
  * The fields of a listing, shared by "Sell something" and "Edit listing". The page supplies the submit
@@ -46,6 +48,7 @@ export function ListingForm({
   onSubmit,
   actions,
   photos,
+  suggestPrice,
 }: {
   initialValues: ListingFormValues
   currency: string
@@ -54,6 +57,11 @@ export function ListingForm({
   onSubmit: (values: ListingFormValues, intent: string) => void
   actions: ReactNode
   photos?: ReactNode
+  /**
+   * Offer a price suggestion under the Price field: `new` on Sell something and for drafts, `on-sale` for
+   * a published listing (worded as a second look). Never for reserved or sold listings (not editable).
+   */
+  suggestPrice?: 'new' | 'on-sale'
 }) {
   const [values, setValues] = useState(initialValues)
   const [touched, setTouched] = useState<Partial<Record<FieldName, boolean>>>({})
@@ -161,12 +169,6 @@ export function ListingForm({
         </Field>
       </div>
 
-      <Field id="price" label="Price" error={shown('price')}>
-        <MoneyInput currency={currency}>
-          <Input {...control('price')} type="number" inputMode="decimal" min="0.01" step="0.01" placeholder="45" className="tabular pr-14" />
-        </MoneyInput>
-      </Field>
-
       <div className="grid gap-5 sm:grid-cols-2">
         <Field id="originalPrice" label="Original price" hint="Optional. What you paid new." error={shown('originalPrice')}>
           <MoneyInput currency={currency}>
@@ -184,6 +186,26 @@ export function ListingForm({
         <Field id="purchasedOn" label="Bought on" hint="Optional. Shows buyers how old it is." error={shown('purchasedOn')}>
           <Input {...control('purchasedOn', true)} type="date" max={today()} className="tabular" />
         </Field>
+      </div>
+
+      {/* Price comes last: what the item is and what it cost new come first, so the price (and the
+          suggestion, on Sell something) can build on them. */}
+      <div className="flex flex-col gap-3">
+        <Field id="price" label="Price" error={shown('price')}>
+          <MoneyInput currency={currency}>
+            <Input {...control('price')} type="number" inputMode="decimal" min="0.01" step="0.01" placeholder="45" className="tabular pr-14" />
+          </MoneyInput>
+        </Field>
+        {suggestPrice && (
+          <PriceSuggestion
+            values={values}
+            onSale={suggestPrice === 'on-sale'}
+            onUse={(price) => {
+              set('price', String(price))
+              setTouched((t) => ({ ...t, price: true }))
+            }}
+          />
+        )}
       </div>
 
       <div className="flex flex-col gap-3 pt-1 sm:flex-row-reverse sm:justify-start">{actions}</div>

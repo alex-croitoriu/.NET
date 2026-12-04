@@ -1,4 +1,4 @@
-import type { CreateListingRequest, GetListingByIdResponse } from '@/shared/api/generated/model'
+import type { CreateListingRequest, GetListingByIdResponse, SuggestPriceRequest } from '@/shared/api/generated/model'
 import { ItemCondition, ListingCategory } from '@/shared/api/generated/model'
 
 // Values and conversions for ListingForm (kept out of the component file for fast refresh).
@@ -55,4 +55,43 @@ export function today() {
   const now = new Date()
   const pad = (n: number) => String(n).padStart(2, '0')
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+}
+
+// Domain/Pricing/PricingFeatures.cs (MaxAgeInMonths).
+export const MAX_SUGGESTION_AGE_MONTHS = 240
+
+/**
+ * Complete months between a calendar date ("2025-09-15") and today, counted like the API
+ * (Listing.AgeInMonthsAt): a month only counts once its day of the month has come round again.
+ */
+export function ageInMonths(dateOnly: string, now = new Date()): number {
+  const [year, month, day] = dateOnly.split('-').map(Number)
+  let months = (now.getFullYear() - year) * 12 + now.getMonth() + 1 - month
+  if (now.getDate() < day) months--
+  return Math.max(0, months)
+}
+
+/**
+ * The price-suggestion request for what's in the form, or what's still missing for one.
+ * The model prices an item from its category, condition, age and what it cost new.
+ */
+export function suggestionRequest(
+  values: ListingFormValues,
+): { request: SuggestPriceRequest; missing?: never } | { request?: never; missing: string } {
+  const listPrice = Number(values.originalPrice)
+  const hasPrice = !!values.originalPrice && listPrice > 0
+  const hasDate = !!values.purchasedOn && values.purchasedOn <= today()
+  if (!hasPrice && !hasDate) return { missing: 'Add the original price and when you bought it to get a suggested price.' }
+  if (!hasPrice) return { missing: 'Add the original price to get a suggested price.' }
+  if (!hasDate) return { missing: 'Add when you bought it to get a suggested price.' }
+  const age = ageInMonths(values.purchasedOn)
+  if (age > MAX_SUGGESTION_AGE_MONTHS) return { missing: 'Suggestions only cover items bought in the last 20 years.' }
+  return {
+    request: {
+      category: values.category,
+      condition: values.condition,
+      ageInMonths: age,
+      listPrice: { amount: listPrice, currency: DEFAULT_CURRENCY },
+    },
+  }
 }

@@ -190,6 +190,11 @@
     @apply bg-background text-foreground;
     letter-spacing: var(--tracking-normal);
   }
+  /* Always reserve the scrollbar's space. Otherwise a page long enough to scroll (the landing page)
+     is narrower than a short one, and the centred header and content jump sideways between pages. */
+  html {
+    scrollbar-gutter: stable;
+  }
 }
 
 /* ───────────────────────── project additions ───────────────────────── */

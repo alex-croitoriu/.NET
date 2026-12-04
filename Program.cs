@@ -40,15 +40,16 @@ builder.Services.AddPersistence(builder.Configuration.GetConnectionString("Defau
 
 builder.Services.AddPhotoStorage(builder.Configuration);
 
-// TEMPORARY, until the model-loading branch replaces this line with AddPricing(...):
-// the API starts and POST /api/v1/listings/price-suggestion answers 503.
-builder.Services.AddSingleton<IPricePredictor, UnavailablePricePredictor>();
+builder.Services.AddPricing(builder.Configuration);
 
 builder.Services.AddJwtAuthentication(builder.Configuration);
 
 builder.Services.AddHandlers();
 
 var app = builder.Build();
+
+// Load the price model now rather than on the first price suggestion (it logs whether it was found).
+app.Services.GetRequiredService<IPricePredictor>();
 
 await using (var scope = app.Services.CreateAsyncScope())
 {

@@ -4,10 +4,12 @@ using CampusMarket.Domain.Members;
 using CampusMarket.Features.Auth;
 using CampusMarket.Features.Common;
 using CampusMarket.Features.Listings;
+using CampusMarket.Features.Listings.SuggestPrice;
 using CampusMarket.Features.Members;
 using CampusMarket.Infrastructure.Authentication;
 using CampusMarket.Infrastructure.OpenApi;
 using CampusMarket.Infrastructure.Persistence;
+using CampusMarket.Infrastructure.Pricing;
 using CampusMarket.Infrastructure.Storage;
 using Microsoft.EntityFrameworkCore;
 using CampusMarket.Features.Reservations;
@@ -38,11 +40,16 @@ builder.Services.AddPersistence(builder.Configuration.GetConnectionString("Defau
 
 builder.Services.AddPhotoStorage(builder.Configuration);
 
+builder.Services.AddPricing(builder.Configuration);
+
 builder.Services.AddJwtAuthentication(builder.Configuration);
 
 builder.Services.AddHandlers();
 
 var app = builder.Build();
+
+// Load the price model now rather than on the first price suggestion (it logs whether it was found).
+app.Services.GetRequiredService<IPricePredictor>();
 
 await using (var scope = app.Services.CreateAsyncScope())
 {

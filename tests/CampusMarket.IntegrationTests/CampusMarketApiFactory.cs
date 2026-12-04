@@ -1,3 +1,4 @@
+using CampusMarket.Features.Listings.SuggestPrice;
 using CampusMarket.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
@@ -12,7 +13,11 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace CampusMarket.IntegrationTests;
 
-public sealed class CampusMarketApiFactory : WebApplicationFactory<Program>
+// useRealPriceModel: keep the API's own IPricePredictor (the committed Models/ files, loaded through ML.NET)
+// instead of the deterministic fake; priceModelPath overrides Pricing:ModelPath. Only the price model loading
+// tests use them, every other test gets the fake.
+public sealed class CampusMarketApiFactory(bool useRealPriceModel = false, string? priceModelPath = null)
+    : WebApplicationFactory<Program>
 {
     private readonly SqliteConnection _connection = new("DataSource=:memory:");
 
@@ -20,6 +25,8 @@ public sealed class CampusMarketApiFactory : WebApplicationFactory<Program>
     public string PhotoRoot { get; } = Path.Combine(Path.GetTempPath(), "campusmarket-tests", Guid.NewGuid().ToString("N"));
 
     public FakeTimeProvider Clock { get; } = new(new DateTimeOffset(2026, 1, 15, 10, 0, 0, TimeSpan.Zero));
+
+    public FakePricePredictor Pricing { get; } = new();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -32,6 +39,8 @@ public sealed class CampusMarketApiFactory : WebApplicationFactory<Program>
         builder.UseEnvironment("Testing");
         builder.UseSetting("Jwt:SigningKey", "integration-tests-signing-key-not-a-secret");
         builder.UseSetting("PhotoStorage:RootPath", PhotoRoot);
+        if (priceModelPath is not null)
+            builder.UseSetting("Pricing:ModelPath", priceModelPath);
 
         builder.ConfigureTestServices(services =>
         {
@@ -41,6 +50,12 @@ public sealed class CampusMarketApiFactory : WebApplicationFactory<Program>
 
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(Clock);
+
+            if (!useRealPriceModel)
+            {
+                services.RemoveAll<IPricePredictor>();
+                services.AddSingleton<IPricePredictor>(Pricing);
+            }
 
             services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
                 options.TokenValidationParameters.LifetimeValidator = (notBefore, expires, _, _) =>

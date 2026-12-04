@@ -27,6 +27,7 @@ public sealed class AuthorizationTests : IntegrationTestBase
         { "POST", $"/api/v1/listings/{TestIds.ListingId}/confirm-sale" },
         { "POST", $"/api/v1/listings/{TestIds.ListingId}/photos" },
         { "DELETE", $"/api/v1/listings/{TestIds.ListingId}/photos/{TestIds.UnknownId}" },
+        { "POST", "/api/v1/listings/price-suggestion" },
         { "GET", "/api/v1/members" },
         { "GET", $"/api/v1/members/{TestIds.MemberId}" },
         { "PUT", $"/api/v1/members/{TestIds.MemberId}" },

@@ -1266,7 +1266,7 @@
     },
     {
       "name": "06 Members - UpdateMember",
-      "description": "PUT /api/v{version}/members/{id} - members can only update their own account (403 otherwise). A 404 is only reachable with a token for a deleted member; folder 17 shows that case.",
+      "description": "PUT /api/v{version}/members/{id} - members can only update their own account (403 otherwise). A 404 is only reachable with a token for a deleted member; folder 18 shows that case.",
       "item": [
         {
           "name": "200 happy path",
@@ -3845,7 +3845,180 @@
       ]
     },
     {
-      "name": "17 Members - DeleteMember",
+      "name": "17 Listings - SuggestPrice",
+      "description": "POST /api/v{version}/listings/price-suggestion - suggests a price and a range (± the model's test RMSE) from category, condition, age in months and list price (what the item cost new). Nothing is saved. Uses the committed ML.NET model in Models/; the API answers 503 when it isn't loaded.",
+      "item": [
+        {
+          "name": "200 happy path: a suggestion below the list price, with a range",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"suggested price is positive and below what the laptop cost new\", () => { const b = pm.response.json(); pm.expect(b.suggestedPrice).to.be.above(0).and.below(5000); });",
+                  "pm.test(\"range surrounds the suggestion\", () => { const b = pm.response.json(); pm.expect(b.minPrice).to.be.at.most(b.suggestedPrice); pm.expect(b.maxPrice).to.be.at.least(b.suggestedPrice); pm.expect(b.minPrice).to.be.above(0); });",
+                  "pm.test(\"in RON, from the model, no cold-start warning\", () => { const b = pm.response.json(); pm.expect(b.currency).to.eql(\"RON\"); pm.expect(b.basis).to.eql(\"Model\"); pm.expect(b.warning).to.eql(null); });",
+                  "pm.test(\"says which data the model was trained on, and that the seller decides\", () => { const b = pm.response.json(); pm.expect(b.modelDataSource).to.be.a(\"string\").and.not.empty; pm.expect(b.modelTrainedAt).to.be.a(\"string\").and.not.empty; pm.expect(b.note).to.eql(\"Suggestion only – the seller sets the price.\"); });",
+                  "pm.collectionVariables.set(\"suggestedGoodLaptop\", pm.response.json().suggestedPrice);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings/price-suggestion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "listings",
+                "price-suggestion"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"Laptop\",\n  \"condition\": \"Good\",\n  \"ageInMonths\": 12,\n  \"listPrice\": {\n    \"amount\": 5000,\n    \"currency\": \"RON\"\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "200 edge case: the same laptop Worn is suggested cheaper",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"cheaper than the Good one from the previous request\", () => pm.expect(pm.response.json().suggestedPrice).to.be.below(Number(pm.collectionVariables.get(\"suggestedGoodLaptop\"))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings/price-suggestion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "listings",
+                "price-suggestion"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"Laptop\",\n  \"condition\": \"Worn\",\n  \"ageInMonths\": 12,\n  \"listPrice\": {\n    \"amount\": 5000,\n    \"currency\": \"RON\"\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "400 age over 240 months",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 Bad Request\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"explains the allowed age range\", () => pm.expect(pm.response.json().detail).to.eql(\"Age must be between 0 and 240 months.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings/price-suggestion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "listings",
+                "price-suggestion"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"Laptop\",\n  \"condition\": \"Good\",\n  \"ageInMonths\": 241,\n  \"listPrice\": {\n    \"amount\": 5000,\n    \"currency\": \"RON\"\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "401 without a token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"401 Unauthorized\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"challenges for a bearer token\", () => pm.expect(pm.response.headers.get(\"WWW-Authenticate\")).to.include(\"Bearer\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/listings/price-suggestion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "listings",
+                "price-suggestion"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"Laptop\",\n  \"condition\": \"Good\",\n  \"ageInMonths\": 12,\n  \"listPrice\": {\n    \"amount\": 5000,\n    \"currency\": \"RON\"\n  }\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "18 Members - DeleteMember",
       "description": "DELETE /api/v{version}/members/{id} (runs last: needs the listings created earlier) - members can only delete their own account (403 otherwise). A token stays valid until it expires, even after its member is deleted; the last two requests show what that token gets.",
       "item": [
         {
@@ -4099,6 +4272,10 @@
     },
     {
       "key": "cancelReservationId",
+      "value": ""
+    },
+    {
+      "key": "suggestedGoodLaptop",
       "value": ""
     }
   ]

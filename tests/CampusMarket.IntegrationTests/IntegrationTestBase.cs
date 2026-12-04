@@ -18,9 +18,13 @@ public abstract class IntegrationTestBase : IDisposable
     protected static readonly JsonSerializerOptions Json =
         new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
-    protected IntegrationTestBase()
+    protected IntegrationTestBase() : this(new CampusMarketApiFactory())
     {
-        Factory = new CampusMarketApiFactory();
+    }
+
+    protected IntegrationTestBase(CampusMarketApiFactory factory)
+    {
+        Factory = factory;
         Client = Factory.CreateClient();
     }
 

@@ -17,13 +17,22 @@ public sealed class GetListingsHandler(IListingRepository listings)
         if (query.MinPrice > query.MaxPrice)
             return Error.Validation("minPrice cannot be greater than maxPrice.");
 
+        if (query.Status == ListingStatus.Draft)
+            return ListingErrors.DraftsNotListed;
+
+        if (query.Search?.Length > ListingTextSearch.MaxLength)
+            return Error.Validation($"search must be at most {ListingTextSearch.MaxLength} characters.");
+
+        var search = ListingTextSearch.Parse(query.Search);
         var all = await listings.GetAllAsync(cancellationToken);
 
         var matching = all
+            .Where(l => l.IsPublic)
             .Where(l => query.Category is null || l.Category == query.Category)
             .Where(l => query.Status is null || l.Status == query.Status)
             .Where(l => query.MinPrice is null || l.AskingPrice.Amount >= query.MinPrice)
-            .Where(l => query.MaxPrice is null || l.AskingPrice.Amount <= query.MaxPrice);
+            .Where(l => query.MaxPrice is null || l.AskingPrice.Amount <= query.MaxPrice)
+            .Where(search.Matches);
 
         var filtered = (query.Sort == ListingSort.Newest
                 ? matching.OrderByDescending(l => l.CreatedAt).ThenByDescending(l => l.Id)

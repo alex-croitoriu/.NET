@@ -9,4 +9,5 @@ public sealed record GetListingsQuery(
     int Page,
     int PageSize,
     ListingStatus? Status = null,
-    ListingSort Sort = ListingSort.Oldest);
+    ListingSort Sort = ListingSort.Oldest,
+    string? Search = null);

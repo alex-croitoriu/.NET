@@ -60,5 +60,15 @@ public sealed class ListingConfiguration : IEntityTypeConfiguration<Listing>
             .HasField("_reservations")
             .UsePropertyAccessMode(PropertyAccessMode.Field)
             .AutoInclude();
+
+        builder.HasMany(l => l.Photos)
+            .WithOne()
+            .HasForeignKey(p => p.ListingId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Navigation(l => l.Photos)
+            .HasField("_photos")
+            .UsePropertyAccessMode(PropertyAccessMode.Field)
+            .AutoInclude();
     }
 }

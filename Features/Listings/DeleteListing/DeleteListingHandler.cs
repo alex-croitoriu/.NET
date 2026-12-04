@@ -4,7 +4,10 @@ using CampusMarket.Features.Common;
 
 namespace CampusMarket.Features.Listings.DeleteListing;
 
-public sealed class DeleteListingHandler(IListingRepository listings, IUnitOfWork unitOfWork) : ICommandHandler<DeleteListingCommand>
+public sealed class DeleteListingHandler(
+    IListingRepository listings,
+    IListingPhotoStorage photoStorage,
+    IUnitOfWork unitOfWork) : ICommandHandler<DeleteListingCommand>
 {
     public async Task<Result> HandleAsync(DeleteListingCommand command, CancellationToken cancellationToken)
     {
@@ -19,6 +22,8 @@ public sealed class DeleteListingHandler(IListingRepository listings, IUnitOfWor
         if (delete.IsFailure)
             return delete.Error;
 
+        var photoIds = listing.Photos.Select(p => p.Id).ToList();
+
         listings.Remove(listing);
         try
         {
@@ -28,6 +33,9 @@ public sealed class DeleteListingHandler(IListingRepository listings, IUnitOfWor
         {
             return Error.Conflict(ex.Message);
         }
+
+        foreach (var photoId in photoIds)
+            await photoStorage.DeleteAsync(photoId, CancellationToken.None);
 
         return Result.Success();
     }

@@ -188,6 +188,20 @@ public sealed class ListingTests
     }
 
     [Fact]
+    public void Given_ReservationExpired_When_Updating_Then_ReservationIsReleasedAndListingIsUpdated()
+    {
+        var listing = Build.ReservedListing(TestIds.BuyerId, Build.Now);
+
+        var result = listing.Update("Linear Algebra", null, ListingCategory.Textbook, ItemCondition.Good,
+            Money.Create(80m).Value, null, null, Build.Now + Reservation.Lifetime);
+
+        result.IsSuccess.Should().BeTrue();
+        listing.Title.Should().Be("Linear Algebra");
+        listing.Status.Should().Be(ListingStatus.Active);
+        listing.Reservations.Single().Status.Should().Be(ReservationStatus.Expired);
+    }
+
+    [Fact]
     public void Given_ReservedListing_When_Updating_Then_ReturnsValidation()
     {
         var listing = Build.ReservedListing(TestIds.BuyerId);
@@ -698,5 +712,24 @@ public sealed class ListingTests
         var listing = Build.DraftListing();
 
         listing.AgeInMonthsAt(Build.Now).Should().BeNull();
+    }
+
+    [Fact]
+    public void Given_DraftListing_When_CheckingVisibility_Then_OnlyTheSellerSeesIt()
+    {
+        var listing = Build.DraftListing();
+
+        listing.IsPublic.Should().BeFalse();
+        listing.IsVisibleTo(TestIds.SellerId).Should().BeTrue();
+        listing.IsVisibleTo(TestIds.OtherMemberId).Should().BeFalse();
+        listing.IsVisibleTo(null).Should().BeFalse();
+    }
+
+    [Fact]
+    public void Given_PublishedListings_When_CheckingVisibility_Then_EveryoneSeesThem()
+    {
+        var listings = new[] { Build.ActiveListing(), Build.ReservedListing(TestIds.BuyerId), Build.SoldListing() };
+
+        listings.Should().OnlyContain(l => l.IsPublic && l.IsVisibleTo(null) && l.IsVisibleTo(TestIds.OtherMemberId));
     }
 }

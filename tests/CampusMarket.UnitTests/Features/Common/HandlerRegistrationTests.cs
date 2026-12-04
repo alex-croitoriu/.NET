@@ -9,13 +9,13 @@ namespace CampusMarket.UnitTests.Features.Common;
 public sealed class HandlerRegistrationTests
 {
     [Fact]
-    public void Given_EmptyServiceCollection_When_AddingHandlers_Then_All18HandlersAreRegisteredAsScoped()
+    public void Given_EmptyServiceCollection_When_AddingHandlers_Then_All21HandlersAreRegisteredAsScoped()
     {
         var services = new ServiceCollection();
 
         services.AddHandlers();
 
-        services.Should().HaveCount(18);
+        services.Should().HaveCount(21);
         services.Should().OnlyContain(descriptor => descriptor.Lifetime == ServiceLifetime.Scoped);
     }
 

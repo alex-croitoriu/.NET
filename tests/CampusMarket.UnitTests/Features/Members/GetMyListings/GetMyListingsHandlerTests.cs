@@ -56,7 +56,7 @@ public sealed class GetMyListingsHandlerTests
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Items.Should().BeEquivalentTo([new MyListingItem(TestIds.ListingId, "Calculus I",
-            ListingCategory.Textbook, ItemCondition.Good, 100m, "RON", ListingStatus.Draft, Build.Now)]);
+            ListingCategory.Textbook, ItemCondition.Good, 100m, "RON", ListingStatus.Draft, Build.Now, null)]);
     }
 
     [Fact]
@@ -120,5 +120,18 @@ public sealed class GetMyListingsHandlerTests
 
         _listings.WriteCount.Should().Be(0);
         _members.WriteCount.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Given_OwnListingWithPhoto_When_GettingListings_Then_CoverPhotoUrlIsSet()
+    {
+        var listing = Build.DraftListing(TestIds.SellerId);
+        var photo = Build.AddPhoto(listing);
+        _listings.Seed(listing);
+
+        var result = await _handler.HandleAsync(
+            new GetMyListingsQuery(TestIds.SellerId, TestIds.SellerId), CancellationToken.None);
+
+        result.Value.Items.Single().CoverPhotoUrl.Should().Be($"/api/v1/listings/{listing.Id}/photos/{photo.Id}");
     }
 }

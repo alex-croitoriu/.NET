@@ -58,6 +58,6 @@ public sealed class Member
         return Result.Success();
     }
 
-    public Result CheckCanBeDeleted(IEnumerable<Listing> allListings) =>
-        allListings.Any(l => l.SellerId == Id) ? MemberErrors.HasListings : Result.Success();
+    public Result CheckCanBeDeleted(IEnumerable<Listing> listings) =>
+        listings.Any(l => l.SellerId == Id) ? MemberErrors.HasListings : Result.Success();
 }

@@ -12,7 +12,9 @@ public sealed class GetListingByIdHandler(IListingRepository listings)
         CancellationToken cancellationToken)
     {
         var listing = await listings.GetByIdReadOnlyAsync(query.Id, cancellationToken);
-        if (listing is null)
+
+        // Someone else's draft answers exactly like a missing listing, so its existence does not leak.
+        if (listing is null || !listing.IsVisibleTo(query.ViewerId))
             return ListingErrors.NotFound(query.Id);
 
         return GetListingByIdResponse.From(listing);

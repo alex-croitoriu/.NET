@@ -10,8 +10,10 @@ public sealed record ListingSummary(
     ItemCondition Condition,
     decimal Price,
     string Currency,
-    ListingStatus Status)
+    ListingStatus Status,
+    string? CoverPhotoUrl)
 {
     public static ListingSummary From(Listing l) => new(
-        l.Id, l.SellerId, l.Title, l.Category, l.Condition, l.AskingPrice.Amount, l.AskingPrice.Currency, l.Status);
+        l.Id, l.SellerId, l.Title, l.Category, l.Condition, l.AskingPrice.Amount, l.AskingPrice.Currency, l.Status,
+        l.Photos.Select(p => ListingPhotoUrl.For(l.Id, p.Id)).FirstOrDefault());
 }

@@ -16,6 +16,9 @@ public sealed class CampusMarketApiFactory : WebApplicationFactory<Program>
 {
     private readonly SqliteConnection _connection = new("DataSource=:memory:");
 
+    // Each factory (one per test) stores photo files in its own folder, removed on dispose.
+    public string PhotoRoot { get; } = Path.Combine(Path.GetTempPath(), "campusmarket-tests", Guid.NewGuid().ToString("N"));
+
     public FakeTimeProvider Clock { get; } = new(new DateTimeOffset(2026, 1, 15, 10, 0, 0, TimeSpan.Zero));
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -28,6 +31,7 @@ public sealed class CampusMarketApiFactory : WebApplicationFactory<Program>
         // Not Development: Program.cs seeds sample data in Development, and every test needs an empty database.
         builder.UseEnvironment("Testing");
         builder.UseSetting("Jwt:SigningKey", "integration-tests-signing-key-not-a-secret");
+        builder.UseSetting("PhotoStorage:RootPath", PhotoRoot);
 
         builder.ConfigureTestServices(services =>
         {
@@ -50,7 +54,11 @@ public sealed class CampusMarketApiFactory : WebApplicationFactory<Program>
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);
-        if (disposing)
-            _connection.Dispose();
+        if (!disposing)
+            return;
+
+        _connection.Dispose();
+        if (Directory.Exists(PhotoRoot))
+            Directory.Delete(PhotoRoot, recursive: true);
     }
 }

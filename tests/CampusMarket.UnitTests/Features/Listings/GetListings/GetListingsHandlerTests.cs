@@ -14,12 +14,19 @@ public sealed class GetListingsHandlerTests
     private readonly FakeListingRepository _listings = new();
     private readonly GetListingsHandler _handler;
 
-    private readonly Listing _cheapTextbook = Build.DraftListing(price: 50m, category: ListingCategory.Textbook,
-        createdAt: Build.Now, id: TestIds.ListingId);
-    private readonly Listing _laptop = Build.DraftListing(price: 100m, category: ListingCategory.Laptop,
-        createdAt: Build.Now + TimeSpan.FromHours(1), id: TestIds.OtherListingId);
-    private readonly Listing _expensiveTextbook = Build.DraftListing(price: 150m, category: ListingCategory.Textbook,
-        createdAt: Build.Now + TimeSpan.FromHours(2), id: TestIds.ThirdListingId);
+    // Published: drafts never appear in GetListings (see the Draft tests below).
+    private readonly Listing _cheapTextbook = Published(Build.DraftListing(price: 50m, category: ListingCategory.Textbook,
+        createdAt: Build.Now, id: TestIds.ListingId));
+    private readonly Listing _laptop = Published(Build.DraftListing(price: 100m, category: ListingCategory.Laptop,
+        createdAt: Build.Now + TimeSpan.FromHours(1), id: TestIds.OtherListingId));
+    private readonly Listing _expensiveTextbook = Published(Build.DraftListing(price: 150m, category: ListingCategory.Textbook,
+        createdAt: Build.Now + TimeSpan.FromHours(2), id: TestIds.ThirdListingId));
+
+    private static Listing Published(Listing listing)
+    {
+        listing.Publish();
+        return listing;
+    }
 
     public GetListingsHandlerTests() => _handler = new GetListingsHandler(_listings);
 
@@ -30,12 +37,17 @@ public sealed class GetListingsHandlerTests
         int page = 1,
         int pageSize = 20,
         ListingStatus? status = null,
-        ListingSort sort = ListingSort.Oldest) =>
-        new(category, minPrice, maxPrice, page, pageSize, status, sort);
+        ListingSort sort = ListingSort.Oldest,
+        string? search = null) =>
+        new(category, minPrice, maxPrice, page, pageSize, status, sort, search);
+
+    private static Listing Titled(Guid id, string title, string? description = null) =>
+        Published(Listing.Create(TestIds.SellerId, title, description, ListingCategory.Textbook, ItemCondition.Good,
+            Money.Create(10m).Value, Build.Now, id).Value);
 
     private static Listing ListingWithId(Guid id, DateTimeOffset createdAt) =>
-        Listing.Create(TestIds.SellerId, "Calculus I", null, ListingCategory.Textbook, ItemCondition.Good,
-            Money.Create(10m).Value, createdAt, id).Value;
+        Published(Listing.Create(TestIds.SellerId, "Calculus I", null, ListingCategory.Textbook, ItemCondition.Good,
+            Money.Create(10m).Value, createdAt, id).Value);
 
     [Fact]
     public async Task Given_NoFilters_When_GettingListings_Then_ReturnsAllListings()
@@ -59,7 +71,7 @@ public sealed class GetListingsHandlerTests
         var result = await _handler.HandleAsync(Query(), CancellationToken.None);
 
         result.Value.Items.Should().BeEquivalentTo([new ListingSummary(_laptop.Id, TestIds.SellerId, "Calculus I",
-            ListingCategory.Laptop, ItemCondition.Good, 100m, "RON", ListingStatus.Draft)]);
+            ListingCategory.Laptop, ItemCondition.Good, 100m, "RON", ListingStatus.Active, null)]);
     }
 
     [Fact]
@@ -135,10 +147,10 @@ public sealed class GetListingsHandlerTests
     [Fact]
     public async Task Given_StatusFilter_When_GettingListings_Then_ReturnsOnlyListingsInThatStatus()
     {
-        _laptop.Publish();
+        _laptop.Reserve(TestIds.BuyerId, 0, Build.Now);
         _listings.Seed(_cheapTextbook, _laptop, _expensiveTextbook);
 
-        var result = await _handler.HandleAsync(Query(status: ListingStatus.Active), CancellationToken.None);
+        var result = await _handler.HandleAsync(Query(status: ListingStatus.Reserved), CancellationToken.None);
 
         result.Value.Items.Select(i => i.Id).Should().Equal(_laptop.Id);
         result.Value.TotalCount.Should().Be(1);
@@ -222,5 +234,122 @@ public sealed class GetListingsHandlerTests
         await _handler.HandleAsync(Query(), CancellationToken.None);
 
         _listings.WriteCount.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Given_SearchTerm_When_GettingListings_Then_MatchesTitleOrDescriptionIgnoringCase()
+    {
+        var inTitle = Titled(TestIds.ListingId, "Calculus Textbook");
+        var inDescription = Titled(TestIds.OtherListingId, "Old book", "Great for CALCULUS students");
+        var other = Titled(TestIds.ThirdListingId, "Physics II");
+        _listings.Seed(inTitle, inDescription, other);
+
+        var result = await _handler.HandleAsync(Query(search: "calculus"), CancellationToken.None);
+
+        result.Value.Items.Select(i => i.Id).Should().BeEquivalentTo([inTitle.Id, inDescription.Id]);
+        result.Value.TotalCount.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task Given_SearchWithoutDiacritics_When_GettingListings_Then_MatchesTextWithDiacritics()
+    {
+        var listing = Titled(TestIds.ListingId, "Cărți de Matematică", "Ștampilă pe copertă");
+        _listings.Seed(listing);
+
+        var result = await _handler.HandleAsync(Query(search: "carti stampila"), CancellationToken.None);
+
+        result.Value.Items.Should().ContainSingle().Which.Id.Should().Be(listing.Id);
+    }
+
+    [Fact]
+    public async Task Given_SeveralTerms_When_GettingListings_Then_EveryTermMustMatch()
+    {
+        var both = Titled(TestIds.ListingId, "Calculus I", "Hardcover edition");
+        var onlyOne = Titled(TestIds.OtherListingId, "Calculus II", "Paperback");
+        _listings.Seed(both, onlyOne);
+
+        var result = await _handler.HandleAsync(Query(search: "  calculus   hardcover "), CancellationToken.None);
+
+        result.Value.Items.Should().ContainSingle().Which.Id.Should().Be(both.Id);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task Given_BlankSearch_When_GettingListings_Then_ReturnsAllListings(string? search)
+    {
+        _listings.Seed(_cheapTextbook, _laptop);
+
+        var result = await _handler.HandleAsync(Query(search: search), CancellationToken.None);
+
+        result.Value.TotalCount.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task Given_SearchAndCategory_When_GettingListings_Then_BothFiltersApply()
+    {
+        _listings.Seed(_cheapTextbook, _laptop);
+
+        var result = await _handler.HandleAsync(
+            Query(category: ListingCategory.Laptop, search: "calculus"), CancellationToken.None);
+
+        result.Value.Items.Should().ContainSingle().Which.Id.Should().Be(_laptop.Id);
+    }
+
+    [Fact]
+    public async Task Given_SearchOverTheLimit_When_GettingListings_Then_ReturnsValidationError()
+    {
+        var result = await _handler.HandleAsync(Query(search: new string('a', 101)), CancellationToken.None);
+
+        result.Error!.Type.Should().Be(ErrorType.Validation);
+        result.Error.Message.Should().Be("search must be at most 100 characters.");
+    }
+
+    [Fact]
+    public async Task Given_ListingWithPhotos_When_GettingListings_Then_CoverPhotoUrlIsTheFirstPhoto()
+    {
+        var cover = Build.AddPhoto(_laptop);
+        Build.AddPhoto(_laptop);
+        _listings.Seed(_laptop);
+
+        var result = await _handler.HandleAsync(Query(), CancellationToken.None);
+
+        result.Value.Items.Single().CoverPhotoUrl.Should().Be($"/api/v1/listings/{_laptop.Id}/photos/{cover.Id}");
+    }
+
+    [Fact]
+    public async Task Given_DraftAndPublishedListings_When_GettingListingsWithoutStatus_Then_DraftsAreLeftOut()
+    {
+        var draft = Build.DraftListing(id: TestIds.ListingId, createdAt: Build.Now - TimeSpan.FromHours(1));
+        _laptop.Reserve(TestIds.BuyerId, 0, Build.Now);
+        _listings.Seed(draft, _laptop, _expensiveTextbook);
+
+        var result = await _handler.HandleAsync(Query(), CancellationToken.None);
+
+        result.Value.Items.Select(i => i.Id).Should().Equal(_laptop.Id, _expensiveTextbook.Id);
+        result.Value.TotalCount.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task Given_OnlyDrafts_When_SearchingForThem_Then_ReturnsEmptyPage()
+    {
+        _listings.Seed(Build.DraftListing());
+
+        var result = await _handler.HandleAsync(Query(search: "calculus"), CancellationToken.None);
+
+        result.Value.Items.Should().BeEmpty();
+        result.Value.TotalCount.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Given_DraftStatusFilter_When_GettingListings_Then_ReturnsValidationError()
+    {
+        _listings.Seed(Build.DraftListing());
+
+        var result = await _handler.HandleAsync(Query(status: ListingStatus.Draft), CancellationToken.None);
+
+        result.Error.Should().Be(ListingErrors.DraftsNotListed);
+        result.Error!.Type.Should().Be(ErrorType.Validation);
     }
 }

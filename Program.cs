@@ -8,6 +8,7 @@ using CampusMarket.Features.Members;
 using CampusMarket.Infrastructure.Authentication;
 using CampusMarket.Infrastructure.OpenApi;
 using CampusMarket.Infrastructure.Persistence;
+using CampusMarket.Infrastructure.Storage;
 using Microsoft.EntityFrameworkCore;
 using CampusMarket.Features.Reservations;
 
@@ -28,13 +29,14 @@ builder.Services.AddApiVersioning(options =>
     // carrying a {version} parameter on every operation.
     options.GroupNameFormat = "'v'VVV";
     options.SubstituteApiVersionInUrl = true;
-});
-
-builder.Services.AddCampusMarketOpenApi();
+})
+.AddCampusMarketOpenApi();
 
 builder.Services.AddSingleton(TimeProvider.System);
 
 builder.Services.AddPersistence(builder.Configuration.GetConnectionString("Default") ?? "Data Source=campusmarket.db");
+
+builder.Services.AddPhotoStorage(builder.Configuration);
 
 builder.Services.AddJwtAuthentication(builder.Configuration);
 
@@ -45,10 +47,7 @@ var app = builder.Build();
 await using (var scope = app.Services.CreateAsyncScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<CampusMarketDbContext>();
-    if (db.Database.GetMigrations().Any())
-        await db.Database.MigrateAsync();
-    else
-        await db.Database.EnsureCreatedAsync();
+    await db.Database.MigrateAsync();
 
     if (app.Environment.IsDevelopment())
         await DevelopmentSeeder.SeedAsync(
@@ -70,6 +69,9 @@ app.MapListingsEndpoints(apiVersionSet);
 app.MapReservationsEndpoints(apiVersionSet);
 
 if (app.Environment.IsDevelopment())
-    app.MapOpenApi();
+{
+    app.MapOpenApi().WithDocumentPerVersion(); // /openapi/v1.json
+    app.UseCampusMarketSwaggerUi(); // /swagger
+}
 
 app.Run();

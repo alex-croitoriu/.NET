@@ -1,0 +1,197 @@
+# CI for CampusMarket: backend tests, frontend checks, and the API contract (generated web client
+# + Postman collection against a freshly started API). Branch protection only needs to require `ci-ok`.
+name: CI
+
+on:
+  push:
+    branches: [master, dev]
+  pull_request:
+    branches: [master, dev]
+  workflow_dispatch:
+
+# A new push to the same branch or PR cancels the run that is still going.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_VERSION: '10.0.x'
+  NODE_VERSION: '24'
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  backend:
+    name: Backend (build + unit + integration tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', '.config/dotnet-tools.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Restore
+        run: |
+          dotnet tool restore
+          dotnet restore tests/CampusMarket.UnitTests
+          dotnet restore tests/CampusMarket.IntegrationTests
+          dotnet restore tools/CampusMarket.PriceTrainer
+
+      # -warnaserror: the build is warning-free, keep it that way. Each test project builds the API too.
+      - name: Build (warnings are errors)
+        run: |
+          dotnet build tests/CampusMarket.UnitTests --no-restore -warnaserror
+          dotnet build tests/CampusMarket.IntegrationTests --no-restore -warnaserror
+          dotnet build tools/CampusMarket.PriceTrainer --no-restore -warnaserror
+
+      # Fails below 100% line/method coverage of Domain + handlers (coverlet threshold in the .csproj).
+      - name: Unit tests
+        run: dotnet test tests/CampusMarket.UnitTests --no-build --logger "trx;LogFileName=unit.trx" --results-directory TestResults
+
+      - name: Integration tests
+        run: dotnet test tests/CampusMarket.IntegrationTests --no-build --logger "trx;LogFileName=integration.trx" --results-directory TestResults
+
+      - name: Coverage summary
+        if: ${{ !cancelled() && hashFiles('coverage/coverage.cobertura.xml') != '' }}
+        run: |
+          dotnet tool run reportgenerator -reports:coverage/coverage.cobertura.xml -targetdir:coverage/report "-reporttypes:Html;MarkdownSummaryGithub"
+          cat coverage/report/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload test results and coverage
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-test-results
+          path: |
+            TestResults/
+            coverage/
+          if-no-files-found: ignore
+
+  frontend:
+    name: Frontend (check + build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - run: npm ci
+
+      # Same checks as the local Stop hook: typecheck, oxlint import/boundary rules, canonical Tailwind classes.
+      - run: npm run check
+
+      - run: npm run build
+
+  api-contract:
+    name: API contract (generated client + Postman)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Development serves /openapi/v1.json and seeds sample data; the collection creates its own data.
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Default: Data Source=${{ github.workspace }}/ci.db
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', '.config/dotnet-tools.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Build API
+        run: dotnet build CampusMarket.csproj
+
+      # The signing key is a throwaway generated per run (user secrets don't exist on the runner).
+      - name: Start API on http://localhost:5080
+        run: |
+          export Jwt__SigningKey="$(openssl rand -base64 48)"
+          nohup dotnet run --project CampusMarket.csproj --no-build --no-launch-profile --urls http://localhost:5080 > api.log 2>&1 &
+          for i in $(seq 60); do
+            curl -sf http://localhost:5080/openapi/v1.json -o /dev/null && echo "API is up" && exit 0
+            sleep 1
+          done
+          echo "::error::API did not start within 60 s"
+          cat api.log
+          exit 1
+
+      - name: Install web dependencies
+        working-directory: web
+        run: npm ci
+
+      # Fails when an endpoint, request or response changed without `npm run gen:api` and committing the result.
+      - name: Generated API client is up to date
+        working-directory: web
+        run: |
+          npm run gen:api
+          if [ -n "$(git status --porcelain -- src/shared/api/generated)" ]; then
+            git status --short -- src/shared/api/generated
+            git --no-pager diff -- src/shared/api/generated
+            echo "::error::web/src/shared/api/generated is out of date. Run the API, then 'npm run gen:api' in web/ and commit the result."
+            exit 1
+          fi
+
+      - name: Install Postman CLI
+        run: curl -o- "https://dl-cli.pstmn.io/install/linux64.sh" | sh
+
+      - name: Run Postman collection
+        run: |
+          postman collection run CampusMarket.postman_collection.json \
+            --env-var baseUrl=http://localhost:5080 \
+            --reporters cli,junit \
+            --reporter-junit-export postman-results.xml
+
+      - name: Upload Postman report and API log
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: api-contract-results
+          path: |
+            postman-results.xml
+            api.log
+          if-no-files-found: ignore
+
+  # Single required check for branch protection: green only when every job above succeeded.
+  ci-ok:
+    name: ci-ok
+    if: ${{ always() }}
+    needs: [backend, frontend, api-contract]
+    runs-on: ubuntu-latest
+    steps:
+      - name: All jobs succeeded
+        if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}
+        run: |
+          echo "::error::One or more CI jobs did not succeed: ${{ toJSON(needs.*.result) }}"
+          exit 1
+      - run: echo "All CI jobs passed."

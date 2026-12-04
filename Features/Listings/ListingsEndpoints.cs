@@ -1,10 +1,13 @@
 using Asp.Versioning.Builder;
+using CampusMarket.Features.Listings.AddListingPhoto;
 using CampusMarket.Features.Listings.ConfirmSale;
 using CampusMarket.Features.Listings.CreateListing;
 using CampusMarket.Features.Listings.DeleteListing;
 using CampusMarket.Features.Listings.GetListingById;
+using CampusMarket.Features.Listings.GetListingPhoto;
 using CampusMarket.Features.Listings.GetListings;
 using CampusMarket.Features.Listings.PublishListing;
+using CampusMarket.Features.Listings.RemoveListingPhoto;
 using CampusMarket.Features.Listings.ReserveListing;
 using CampusMarket.Features.Listings.UpdateListing;
 
@@ -27,6 +30,9 @@ public static class ListingsEndpoints
         DeleteListingEndpoint.Map(group);
         ReserveListingEndpoint.Map(group);
         ConfirmSaleEndpoint.Map(group);
+        AddListingPhotoEndpoint.Map(group);
+        RemoveListingPhotoEndpoint.Map(group);
+        GetListingPhotoEndpoint.Map(group);
 
         return app;
     }

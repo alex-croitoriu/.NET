@@ -5,7 +5,11 @@ namespace CampusMarket.Features.Auth.Login;
 
 public static class LoginEndpoint
 {
-    public static void Map(RouteGroupBuilder group) => group.MapPost("/login", Handle);
+    public static void Map(RouteGroupBuilder group) => group.MapPost("/login", Handle)
+        .WithSummary("Log in")
+        .WithDescription("Exchanges email and password for a JWT access token. Send it as `Authorization: Bearer <accessToken>` until `expiresAt`.")
+        .ProducesProblem(StatusCodes.Status400BadRequest)
+        .ProducesProblem(StatusCodes.Status401Unauthorized);
 
     private static async Task<Results<Ok<LoginResponse>, ProblemHttpResult>> Handle(
         LoginRequest request,

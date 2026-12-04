@@ -17,18 +17,18 @@ public sealed class GetListingByIdHandlerTests
     public GetListingByIdHandlerTests() => _handler = new GetListingByIdHandler(_listings);
 
     [Fact]
-    public async Task Given_DraftListing_When_GettingById_Then_ReturnsListingWithoutReservations()
+    public async Task Given_OwnDraftListing_When_SellerGetsById_Then_ReturnsListingWithoutReservations()
     {
         var sellerId = TestIds.SellerId;
         var listing = Build.DraftListing(sellerId);
         _listings.Seed(listing);
 
-        var result = await _handler.HandleAsync(new GetListingByIdQuery(listing.Id), CancellationToken.None);
+        var result = await _handler.HandleAsync(new GetListingByIdQuery(listing.Id, sellerId), CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Should().BeEquivalentTo(new GetListingByIdResponse(listing.Id, sellerId, "Calculus I",
             "Barely used", ListingCategory.Textbook, ItemCondition.Good, 100m, "RON", ListingStatus.Draft, 1,
-            Build.Now, [], null, null, null, null));
+            Build.Now, [], null, null, null, null, []));
     }
 
     [Fact]
@@ -89,5 +89,54 @@ public sealed class GetListingByIdHandlerTests
         await _handler.HandleAsync(new GetListingByIdQuery(listing.Id), CancellationToken.None);
 
         _listings.WriteCount.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Given_ListingWithPhotos_When_GettingById_Then_PhotosAreReturnedInOrder()
+    {
+        var listing = Build.ActiveListing();
+        var first = Build.AddPhoto(listing, "image/jpeg");
+        var second = Build.AddPhoto(listing, "image/png");
+        _listings.Seed(listing);
+
+        var result = await _handler.HandleAsync(new GetListingByIdQuery(listing.Id), CancellationToken.None);
+
+        result.Value.Photos.Should().Equal(
+            new ListingPhotoResponse(first.Id, $"/api/v1/listings/{listing.Id}/photos/{first.Id}", "image/jpeg", 1),
+            new ListingPhotoResponse(second.Id, $"/api/v1/listings/{listing.Id}/photos/{second.Id}", "image/png", 2));
+    }
+
+    [Fact]
+    public async Task Given_DraftListing_When_AnonymousVisitorGetsById_Then_ReturnsNotFoundLikeAMissingListing()
+    {
+        var listing = Build.DraftListing();
+        _listings.Seed(listing);
+
+        var result = await _handler.HandleAsync(new GetListingByIdQuery(listing.Id), CancellationToken.None);
+
+        result.Error.Should().Be(ListingErrors.NotFound(listing.Id));
+    }
+
+    [Fact]
+    public async Task Given_DraftListing_When_AnotherMemberGetsById_Then_ReturnsNotFound()
+    {
+        var listing = Build.DraftListing();
+        _listings.Seed(listing);
+
+        var result = await _handler.HandleAsync(
+            new GetListingByIdQuery(listing.Id, TestIds.OtherMemberId), CancellationToken.None);
+
+        result.Error.Should().Be(ListingErrors.NotFound(listing.Id));
+    }
+
+    [Fact]
+    public async Task Given_ActiveListing_When_AnonymousVisitorGetsById_Then_ReturnsListing()
+    {
+        var listing = Build.ActiveListing();
+        _listings.Seed(listing);
+
+        var result = await _handler.HandleAsync(new GetListingByIdQuery(listing.Id), CancellationToken.None);
+
+        result.Value.Id.Should().Be(listing.Id);
     }
 }

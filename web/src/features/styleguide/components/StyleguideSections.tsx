@@ -29,9 +29,13 @@ import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { PageTransition, Reveal } from '@/shared/ui/reveal'
 import { WaveDivider, WaveLayer } from '@/shared/ui/wave'
+import { type CarouselPhoto, PhotoCarousel } from '@/shared/ui/photo-carousel'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs'
 
+import book from '../assets/book.svg'
+import computer from '../assets/computer.svg'
+import laptop from '../assets/laptop.svg'
 import { Section, StateCell } from './Section'
 import { Swatch } from './Swatch'
 import {
@@ -44,6 +48,12 @@ import {
   simulatedPress,
   typeScale,
 } from './tokens'
+
+const samplePhotos: CarouselPhoto[] = [
+  { src: laptop, alt: 'Sample photo 1: a laptop' },
+  { src: book, alt: 'Sample photo 2: a book' },
+  { src: computer, alt: 'Sample photo 3: a computer' },
+]
 
 const supportsSquircle = typeof CSS !== 'undefined' && CSS.supports('corner-shape', 'squircle')
 
@@ -147,6 +157,8 @@ export function StyleguideSections({ scope }: { scope: 'light' | 'dark' }) {
             // `inverse` is for primary-coloured surfaces, so its row sits on one (like the landing page's CTA band);
             // `toolbar` sits on the header bar's muted surface.
             const onPrimary = variant === 'inverse'
+            // Labels in light text on the coloured panels.
+            const onColour = onPrimary || variant === 'overlay'
             return (
               <div
                 key={variant}
@@ -154,32 +166,34 @@ export function StyleguideSections({ scope }: { scope: 'light' | 'dark' }) {
                   'grid grid-cols-3 items-end gap-3 @3xl:grid-cols-6',
                   onPrimary && 'squircle -mx-3 rounded-lg bg-primary p-3',
                   variant === 'toolbar' && 'squircle -mx-3 rounded-lg border border-border/70 bg-muted/80 p-3',
+                  // `overlay` floats over photos; a secondary panel stands in for one.
+                  variant === 'overlay' && 'squircle -mx-3 rounded-lg bg-secondary p-3',
                 )}
               >
-                <StateCell label={variant} onPrimary={onPrimary}>
+                <StateCell label={variant} onPrimary={onColour}>
                   <Button variant={variant}>Reserve</Button>
                 </StateCell>
-                <StateCell label="Hover" onPrimary={onPrimary}>
+                <StateCell label="Hover" onPrimary={onColour}>
                   <Button variant={variant} className={simulatedHover[variant]} tabIndex={-1}>
                     Reserve
                   </Button>
                 </StateCell>
-                <StateCell label="Focus" onPrimary={onPrimary}>
+                <StateCell label="Focus" onPrimary={onColour}>
                   <Button variant={variant} className={cn(simulatedFocus, onPrimary && 'ring-primary-foreground/50')} tabIndex={-1}>
                     Reserve
                   </Button>
                 </StateCell>
-                <StateCell label="Pressed" onPrimary={onPrimary}>
+                <StateCell label="Pressed" onPrimary={onColour}>
                   <Button variant={variant} className={cn(simulatedHover[variant], simulatedPress)} tabIndex={-1}>
                     Reserve
                   </Button>
                 </StateCell>
-                <StateCell label="Disabled" onPrimary={onPrimary}>
+                <StateCell label="Disabled" onPrimary={onColour}>
                   <Button variant={variant} disabled>
                     Reserve
                   </Button>
                 </StateCell>
-                <StateCell label="Loading" onPrimary={onPrimary}>
+                <StateCell label="Loading" onPrimary={onColour}>
                   <Button variant={variant} loading>
                     Reserving…
                   </Button>
@@ -321,6 +335,16 @@ export function StyleguideSections({ scope }: { scope: 'light' | 'dark' }) {
               </Button>
             </div>
           </Card>
+        </div>
+      </Section>
+
+      <Section
+        title="Photos"
+        description="PhotoCarousel: swipe on touch, arrows on hover or keyboard focus (cards), or always (a listing's page, with counter and thumbnails). Dots show the position."
+      >
+        <div className="grid gap-6 sm:grid-cols-2">
+          <PhotoCarousel photos={samplePhotos} label="Card photos" />
+          <PhotoCarousel photos={samplePhotos} label="Listing page photos" controls="always" counter thumbnails />
         </div>
       </Section>
 

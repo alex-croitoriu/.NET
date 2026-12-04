@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 
 import { categorySingular, conditionLabel, reservationBadge, statusBadge } from '../components/labels'
 import { ConfirmSaleButton } from '../components/ConfirmSaleButton'
+import { ListingGallery } from '../components/ListingPhotos'
 import { HoldNote } from '../components/HoldNote'
 import { ReserveButton } from '../components/ReserveButton'
 import { useBuyer } from '../hooks/use-buyer'
@@ -14,6 +15,7 @@ import { useGetListingById, usePublishListing } from '@/shared/api/generated/lis
 import type { GetListingByIdResponse, ReservationResponse } from '@/shared/api/generated/model'
 import { problemStatus } from '@/shared/api/problem'
 import { formatAge, formatDate, formatDateTime, formatMoney, formatMonthYear, moneyParts } from '@/shared/lib/format'
+import { cn } from '@/shared/lib/utils'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
@@ -87,6 +89,13 @@ function ListingDetail({ listing, now }: { listing: GetListingByIdResponse; now:
 
   return (
     <RevealGroup className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-x-10">
+      {/* Photos first: what the item looks like is the first question. On wide screens they head the left column. */}
+      {listing.photos.length > 0 && (
+        <Reveal as="section" aria-label="Photos" className="lg:col-start-1">
+          <ListingGallery title={listing.title} photos={listing.photos} />
+        </Reveal>
+      )}
+
       <Reveal as="header" className="flex flex-col gap-3 lg:col-start-1">
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-sm text-muted-foreground">{categorySingular[listing.category]}</p>
@@ -96,7 +105,12 @@ function ListingDetail({ listing, now }: { listing: GetListingByIdResponse; now:
         <p className="text-muted-foreground">{conditionLabel[listing.condition]}</p>
       </Reveal>
 
-      <Reveal className="lg:sticky lg:top-20 lg:col-start-2 lg:row-span-4 lg:row-start-1">
+      <Reveal
+        className={cn(
+          'lg:sticky lg:top-24 lg:col-start-2 lg:row-start-1',
+          listing.photos.length > 0 ? 'lg:row-span-5' : 'lg:row-span-4',
+        )}
+      >
         <PricePanel
           listing={listing}
           effectiveStatus={effectiveStatus}
@@ -365,6 +379,7 @@ function ReservationRow({
 function ListingDetailSkeleton() {
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-x-10" aria-label="Loading listing">
+      <Skeleton className="squircle aspect-4/3 w-full rounded-lg lg:col-start-1" />
       <div className="flex flex-col gap-3 lg:col-start-1">
         <div className="flex items-center gap-2">
           <Skeleton className="h-4 w-20" />
@@ -373,7 +388,7 @@ function ListingDetailSkeleton() {
         <Skeleton className="h-10 w-3/4 sm:h-12" />
         <Skeleton className="h-4 w-28" />
       </div>
-      <Card className="gap-5 px-5 py-5 lg:col-start-2 lg:row-span-3 lg:row-start-1" aria-hidden>
+      <Card className="gap-5 px-5 py-5 lg:col-start-2 lg:row-span-4 lg:row-start-1" aria-hidden>
         <Skeleton className="h-12 w-36" />
         <Skeleton className="h-10 w-full" />
         <Skeleton className="h-4 w-full" />

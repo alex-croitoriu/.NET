@@ -11,6 +11,7 @@ import { Card } from '@/shared/ui/card'
 import { Skeleton } from '@/shared/ui/skeleton'
 
 import { categorySingular, conditionLabel, statusBadge } from './labels'
+import { ListingCardPhotos } from './ListingPhotos'
 import { ReserveButton } from './ReserveButton'
 
 /**
@@ -36,6 +37,7 @@ export function ListingCard({ listing }: { listing: ListingSummary }) {
       aria-labelledby={`listing-${listing.id}`}
       role="article"
     >
+      <ListingCardPhotos listing={listing} />
       <div className="flex items-start justify-between gap-3">
         <p className="text-sm text-muted-foreground">{categorySingular[listing.category]}</p>
         <Badge variant={status.variant}>{status.label}</Badge>
@@ -78,6 +80,7 @@ export function ListingCard({ listing }: { listing: ListingSummary }) {
 export function ListingCardSkeleton() {
   return (
     <Card className="h-full gap-0 px-5 py-5" aria-hidden>
+      <Skeleton className="mb-4 aspect-4/3 w-full rounded-lg" />
       <div className="flex items-start justify-between">
         <Skeleton className="h-4 w-20" />
         <Skeleton className="h-5 w-16" />

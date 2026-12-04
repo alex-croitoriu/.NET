@@ -1,3 +1,5 @@
+import { BookOpenIcon, FileTextIcon, FlaskConicalIcon, LaptopIcon, type LucideIcon, PackageIcon } from 'lucide-react'
+
 import type { ItemCondition, ListingCategory, ListingStatus, ReservationStatus } from '@/shared/api/generated/model'
 
 export const categoryLabel: Record<ListingCategory, string> = {
@@ -35,4 +37,13 @@ export const reservationBadge: Record<ReservationStatus, { label: string; varian
   Confirmed: { label: 'Bought', variant: 'secondary' },
   Expired: { label: 'Expired', variant: 'outline' },
   Cancelled: { label: 'Cancelled', variant: 'outline' },
+}
+
+/** Stands in for the photo of a listing that has none yet. */
+export const categoryIcon: Record<ListingCategory, LucideIcon> = {
+  Textbook: BookOpenIcon,
+  ProblemSet: FileTextIcon,
+  Laptop: LaptopIcon,
+  LabEquipment: FlaskConicalIcon,
+  Other: PackageIcon,
 }

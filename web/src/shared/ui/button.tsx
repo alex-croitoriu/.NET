@@ -27,6 +27,9 @@ const buttonVariants = cva(
         // For a button on the header bar (muted, frosted): hover lightens, like the bar's tabs.
         toolbar:
           "text-foreground hover:bg-background/60 active:bg-background/70 dark:hover:bg-input/30 dark:active:bg-input/40",
+        // For a button floating over a photo (carousel arrows): a frosted chip that stays readable on any image.
+        overlay:
+          "bg-background/85 text-foreground shadow-sm backdrop-blur-sm hover:bg-background active:bg-background/95",
         // For a button on a primary-coloured surface (the landing page's CTA band): the colours swap.
         inverse:
           "bg-primary-foreground text-primary hover:bg-primary-foreground/90 active:bg-primary-foreground/85 focus-visible:ring-primary-foreground/50",

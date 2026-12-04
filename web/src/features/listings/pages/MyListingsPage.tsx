@@ -14,7 +14,7 @@ import { toast } from 'sonner'
 
 import { ConfirmSaleButton } from '../components/ConfirmSaleButton'
 import { HoldNote } from '../components/HoldNote'
-import { categorySingular, conditionLabel, statusBadge } from '../components/labels'
+import { categoryIcon, categorySingular, conditionLabel, statusBadge } from '../components/labels'
 import { useBuyer } from '../hooks/use-buyer'
 import { useRefreshListings } from '../hooks/use-refresh-listings'
 import { useSession } from '@/features/members'
@@ -187,28 +187,31 @@ function ListingRow({ item, now }: { item: MyListingItem; now: number }) {
 
   return (
     <Card interactive className="relative flex-col gap-4 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex min-w-0 flex-col gap-1">
-        <p className="truncate font-medium">
-          <Link to={`/listings/${item.id}`} className="outline-none after:absolute after:inset-0 after:content-['']">
-            {item.title}
-          </Link>
-        </p>
-        {item.status === 'Draft' || item.status === 'Active' ? (
-          <p className="text-sm text-muted-foreground">
-            {details}{' '}
-            {item.status === 'Draft' ? 'Saved' : 'Listed'} <time dateTime={item.createdAt}>{formatDate(item.createdAt)}</time>
+      <div className="flex min-w-0 items-center gap-4">
+        <RowThumbnail item={item} />
+        <div className="flex min-w-0 flex-col gap-1">
+          <p className="truncate font-medium">
+            <Link to={`/listings/${item.id}`} className="outline-none after:absolute after:inset-0 after:content-['']">
+              {item.title}
+            </Link>
           </p>
-        ) : isLoading ? (
-          <Skeleton className="h-3.5 w-56" aria-label="Loading the reservation" />
-        ) : hold ? (
-          <HoldNote hold={hold} now={now} />
-        ) : sale ? (
-          <SaleNote buyerId={sale.buyerId} soldAt={sale.soldAt} />
-        ) : (
-          <p className="text-sm text-pretty text-muted-foreground">
-            {item.status === 'Sold' ? `${details} Sold.` : 'The buyer’s hold ended, so anyone can reserve it again.'}
-          </p>
-        )}
+          {item.status === 'Draft' || item.status === 'Active' ? (
+            <p className="text-sm text-muted-foreground">
+              {details}{' '}
+              {item.status === 'Draft' ? 'Saved' : 'Listed'} <time dateTime={item.createdAt}>{formatDate(item.createdAt)}</time>
+            </p>
+          ) : isLoading ? (
+            <Skeleton className="h-3.5 w-56" aria-label="Loading the reservation" />
+          ) : hold ? (
+            <HoldNote hold={hold} now={now} />
+          ) : sale ? (
+            <SaleNote buyerId={sale.buyerId} soldAt={sale.soldAt} />
+          ) : (
+            <p className="text-sm text-pretty text-muted-foreground">
+              {item.status === 'Sold' ? `${details} Sold.` : 'The buyer’s hold ended, so anyone can reserve it again.'}
+            </p>
+          )}
+        </div>
       </div>
       <div className="flex shrink-0 items-center justify-between gap-4 sm:justify-end">
         <p className={item.status === 'Sold' ? 'whitespace-nowrap text-muted-foreground' : 'whitespace-nowrap'}>
@@ -236,6 +239,20 @@ function ListingRow({ item, now }: { item: MyListingItem; now: number }) {
         </div>
       </div>
     </Card>
+  )
+}
+
+/** The cover photo, or the category's icon for a listing without photos. */
+function RowThumbnail({ item }: { item: MyListingItem }) {
+  const Icon = categoryIcon[item.category]
+  return (
+    <div className="squircle grid size-14 shrink-0 place-items-center overflow-hidden rounded-md bg-muted">
+      {item.coverPhotoUrl ? (
+        <img src={item.coverPhotoUrl} alt="" width={56} height={56} loading="lazy" decoding="async" className="size-full object-cover" />
+      ) : (
+        <Icon className="size-5 text-muted-foreground opacity-60" aria-hidden />
+      )}
+    </div>
   )
 }
 

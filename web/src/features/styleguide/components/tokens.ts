@@ -23,8 +23,8 @@ export const typeScale: { name: string; className: string; sample: string; use: 
 export const radii = ['rounded-sm', 'rounded-md', 'rounded-lg', 'rounded-xl'] as const
 export const shadows = ['shadow-2xs', 'shadow-xs', 'shadow-sm', 'shadow', 'shadow-md', 'shadow-lg', 'shadow-xl', 'shadow-2xl'] as const
 
-export type ButtonVariant = 'default' | 'secondary' | 'outline' | 'ghost' | 'destructive' | 'link' | 'toolbar' | 'inverse'
-export const buttonVariantsList: ButtonVariant[] = ['default', 'secondary', 'outline', 'ghost', 'destructive', 'link', 'toolbar', 'inverse']
+export type ButtonVariant = 'default' | 'secondary' | 'outline' | 'ghost' | 'destructive' | 'link' | 'toolbar' | 'overlay' | 'inverse'
+export const buttonVariantsList: ButtonVariant[] = ['default', 'secondary', 'outline', 'ghost', 'destructive', 'link', 'toolbar', 'overlay', 'inverse']
 
 /** Static stand-ins for pseudo-class states, so every state is visible at once. */
 export const simulatedHover: Record<ButtonVariant, string> = {
@@ -35,6 +35,7 @@ export const simulatedHover: Record<ButtonVariant, string> = {
   destructive: 'bg-destructive/90',
   link: 'underline',
   toolbar: 'bg-background/60',
+  overlay: 'bg-background',
   inverse: 'bg-primary-foreground/90',
 }
 export const simulatedFocus = 'border-ring ring-[3px] ring-ring/50'

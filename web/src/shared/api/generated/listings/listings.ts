@@ -38,6 +38,8 @@ import type {
   ProblemDetails,
   PublishListingResponse,
   ReserveListingResponse,
+  SuggestPriceRequest,
+  SuggestPriceResponse,
   UpdateListingRequest,
   UpdateListingResponse
 } from '../model';
@@ -938,3 +940,72 @@ export function useGetListingPhoto<TData = Awaited<ReturnType<typeof getListingP
 
 
 
+/**
+ * Suggests a selling price and a range from the item's category, condition, age in months (0 to 240) and list price, i.e. what it cost new. Only RON is supported; `listPrice.currency` defaults to it. Nothing is saved: the seller still sets the price. `basis` is `ColdStart`, with a `warning`, when the model saw few sales of that category. 503 when the price model is not loaded.
+ * @summary Suggest a price for an item
+ */
+export const suggestPrice = (
+    suggestPriceRequest: BodyType<SuggestPriceRequest>,
+ options?: SecondParameter<typeof http>,signal?: AbortSignal
+) => {
+
+
+      return http<SuggestPriceResponse>(
+      {url: `/v1/listings/price-suggestion`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: suggestPriceRequest, signal
+    },
+      options);
+    }
+
+
+
+
+export const getSuggestPriceMutationKey = () => ['suggestPrice'] as const;
+
+export const getSuggestPriceMutationOptions = <TError = ErrorType<ProblemDetails | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof suggestPrice>>, TError,SuggestPriceMutationVariables, TContext>, request?: SecondParameter<typeof http>}
+): UseMutationOptions<Awaited<ReturnType<typeof suggestPrice>>, TError,SuggestPriceMutationVariables, TContext> => {
+
+const mutationKey = getSuggestPriceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof suggestPrice>>, SuggestPriceMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  suggestPrice(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SuggestPriceMutationResult = NonNullable<Awaited<ReturnType<typeof suggestPrice>>>
+    export type SuggestPriceMutationBody = BodyType<SuggestPriceRequest>
+    export type SuggestPriceMutationError = ErrorType<ProblemDetails | void>
+    export type SuggestPriceMutationVariables = {data: BodyType<SuggestPriceRequest>}
+
+    /**
+ * Suggests a selling price and a range from the item's category, condition, age in months (0 to 240) and list price, i.e. what it cost new. Only RON is supported; `listPrice.currency` defaults to it. Nothing is saved: the seller still sets the price. `basis` is `ColdStart`, with a `warning`, when the model saw few sales of that category. 503 when the price model is not loaded.
+ * @summary Suggest a price for an item
+ */
+export const useSuggestPrice = <TError = ErrorType<ProblemDetails | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof suggestPrice>>, TError,SuggestPriceMutationVariables, TContext>, request?: SecondParameter<typeof http>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof suggestPrice>>,
+        TError,
+        SuggestPriceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSuggestPriceMutationOptions(options), queryClient);
+    }

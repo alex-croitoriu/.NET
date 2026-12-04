@@ -74,6 +74,16 @@ export const fadeIn: Variants = {
   visible: { opacity: 1, transition: { duration: 0.2, ease: ease.out } },
 }
 
+/**
+ * Small items added to or removed from a set the user is editing (photo tiles in a form): a quick
+ * scale-and-fade in, a faster fade out. Never from scale 0.
+ */
+export const popIn: Variants = {
+  hidden: { opacity: 0, scale: 0.96 },
+  visible: { opacity: 1, scale: 1, transition: spring.snappy },
+  exit: { opacity: 0, scale: 0.96, transition: { duration: duration.fast, ease: ease.out } },
+}
+
 /** `blurIn`, or `fadeIn` when the user prefers reduced motion. */
 export function useRevealVariants(blur = true): Variants {
   const reduce = useReducedMotion()

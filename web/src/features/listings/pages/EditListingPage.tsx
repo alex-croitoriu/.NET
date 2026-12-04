@@ -5,6 +5,8 @@ import { toast } from 'sonner'
 
 import { type ListingFormValues, listingToValues, valuesToRequest } from '../components/listing-values'
 import { ListingForm } from '../components/ListingForm'
+import { PhotoPicker } from '../components/PhotoPicker'
+import { usePhotoDrafts } from '../hooks/use-photo-drafts'
 import { useRefreshListings } from '../hooks/use-refresh-listings'
 import { useSession } from '@/features/members'
 import { useGetListingById, usePublishListing, useUpdateListing } from '@/shared/api/generated/listings/listings'
@@ -29,7 +31,7 @@ export function EditListingPage() {
         <Button asChild variant="ghost" size="sm" className="-ml-3 self-start">
           <Link to={listing.data?.status === 'Draft' ? '/my-listings?tab=drafts' : `/listings/${id}`}>
             <ChevronLeftIcon />
-            {listing.data?.status === 'Draft' ? 'My drafts' : 'Back to listing'}
+            {listing.data?.status === 'Draft' ? 'My listings' : 'Back to listing'}
           </Link>
         </Button>
         <div className="flex flex-col gap-1">
@@ -56,8 +58,9 @@ export function EditListingPage() {
             </Notice>
           ) : (
             <Reveal>
-              {/* Keyed by version so a refetch after saving starts the form from the saved values. */}
-              <EditForm key={listing.data.version} listing={listing.data} />
+              {/* Keyed by listing, not version: a failed photo upload refetches the listing, and the form must
+                  keep what you typed and which photos are done. Success leaves the page anyway. */}
+              <EditForm key={listing.data.id} listing={listing.data} />
             </Reveal>
           )
         ) : problemStatus(listing.error) === 404 ? (
@@ -78,6 +81,7 @@ function EditForm({ listing }: { listing: GetListingByIdResponse }) {
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState<Intent | null>(null)
   const isDraft = listing.status === 'Draft'
+  const photos = usePhotoDrafts(listing.photos)
 
   const update = useUpdateListing({ mutation: { meta: { errorToast: false } } })
   const publish = usePublishListing({ mutation: { meta: { errorToast: false } } })
@@ -88,8 +92,11 @@ function EditForm({ listing }: { listing: GetListingByIdResponse }) {
     setPending(intent)
 
     let saved: Awaited<ReturnType<typeof update.mutateAsync>> | undefined
+    let photosSaved = false
     try {
       saved = await update.mutateAsync({ id: listing.id, data: valuesToRequest(values, listing.currency) })
+      await photos.save(listing.id)
+      photosSaved = true
       if (intent === 'publish') await publish.mutateAsync({ id: listing.id })
       await refreshListings()
       if (intent === 'publish') {
@@ -102,7 +109,13 @@ function EditForm({ listing }: { listing: GetListingByIdResponse }) {
     } catch (err) {
       setPending(null)
       if (saved) await refreshListings()
-      setError(saved ? `Saved your changes, but the listing couldn’t be published: ${problemMessage(err)}` : problemMessage(err))
+      setError(
+        !saved
+          ? problemMessage(err)
+          : !photosSaved
+            ? `Saved your changes, but a photo couldn’t be saved: ${problemMessage(err)} Try again; photos that already saved won’t be sent twice.`
+            : `Saved your changes, but the listing couldn’t be published: ${problemMessage(err)}`,
+      )
     }
   }
 
@@ -110,7 +123,7 @@ function EditForm({ listing }: { listing: GetListingByIdResponse }) {
     <Card>
       <CardHeader>
         <CardTitle className="font-display text-xl">Listing details</CardTitle>
-        <CardDescription>Be specific: edition, condition, what’s included.</CardDescription>
+        <CardDescription>Photos first, then be specific: edition, condition, what’s included.</CardDescription>
       </CardHeader>
       <CardContent>
         <ListingForm
@@ -118,6 +131,7 @@ function EditForm({ listing }: { listing: GetListingByIdResponse }) {
           currency={listing.currency}
           error={error}
           onSubmit={onSubmit}
+          photos={<PhotoPicker photos={photos} disabled={!!pending} />}
           actions={
             <>
               {isDraft && (

@@ -33,7 +33,8 @@ const order: FieldName[] = ['title', 'price', 'originalPrice', 'purchasedOn']
 
 /**
  * The fields of a listing, shared by "Sell something" and "Edit listing". The page supplies the submit
- * buttons; each one carries an `intent` value (`name="intent"`), passed back to `onSubmit`.
+ * buttons; each one carries an `intent` value (`name="intent"`), passed back to `onSubmit`, and
+ * the Photos field (`photos`, a <PhotoPicker>), shown first.
  * Field errors appear once a field is left or the form is submitted, then update live; a submit with
  * errors focuses the first invalid field and never calls the API. Server errors go in `error`.
  */
@@ -44,6 +45,7 @@ export function ListingForm({
   autoFocus = false,
   onSubmit,
   actions,
+  photos,
 }: {
   initialValues: ListingFormValues
   currency: string
@@ -51,6 +53,7 @@ export function ListingForm({
   autoFocus?: boolean
   onSubmit: (values: ListingFormValues, intent: string) => void
   actions: ReactNode
+  photos?: ReactNode
 }) {
   const [values, setValues] = useState(initialValues)
   const [touched, setTouched] = useState<Partial<Record<FieldName, boolean>>>({})
@@ -108,6 +111,8 @@ export function ListingForm({
           </motion.p>
         )}
       </AnimatePresence>
+
+      {photos}
 
       <Field id="title" label="Title" error={shown('title')}>
         <Input {...control('title')} maxLength={MAX_TITLE} placeholder="Calculus I, 3rd edition" autoFocus={autoFocus} />

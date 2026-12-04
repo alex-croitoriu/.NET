@@ -2,6 +2,7 @@ import { BookOpenIcon, CopyIcon, LogOutIcon, PlusIcon, Trash2Icon } from 'lucide
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import { PhotoPicker, usePhotoDrafts } from '@/features/listings'
 import { cn } from '@/shared/lib/utils'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
@@ -54,6 +55,12 @@ const samplePhotos: CarouselPhoto[] = [
   { src: book, alt: 'Sample photo 2: a book' },
   { src: computer, alt: 'Sample photo 3: a computer' },
 ]
+
+/** The listing form's Photos field, live: pick, drop and remove files (they're only staged here). */
+function PhotoPickerDemo() {
+  const photos = usePhotoDrafts()
+  return <PhotoPicker photos={photos} />
+}
 
 const supportsSquircle = typeof CSS !== 'undefined' && CSS.supports('corner-shape', 'squircle')
 
@@ -340,12 +347,14 @@ export function StyleguideSections({ scope }: { scope: 'light' | 'dark' }) {
 
       <Section
         title="Photos"
-        description="PhotoCarousel: swipe on touch, arrows on hover or keyboard focus (cards), or always (a listing's page, with counter and thumbnails). Dots show the position."
+        description="PhotoCarousel: swipe on touch, arrows on hover or keyboard focus (cards), or always (a listing's page, with counter and thumbnails). Dots show the position. The listing form's PhotoPicker (light column) stages photos: drop or pick files, remove them; the first is the cover."
       >
         <div className="grid gap-6 sm:grid-cols-2">
           <PhotoCarousel photos={samplePhotos} label="Card photos" />
           <PhotoCarousel photos={samplePhotos} label="Listing page photos" controls="always" counter thumbnails />
         </div>
+        {/* Once per page: the field has a fixed id (its label points at it). */}
+        {scope === 'light' && <PhotoPickerDemo />}
       </Section>
 
       <Section title="Tabs">

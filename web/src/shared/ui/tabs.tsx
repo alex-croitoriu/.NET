@@ -32,6 +32,11 @@ const tabsListVariants = cva(
         default: "bg-muted",
         line: "gap-1 bg-transparent",
       },
+      // Below `sm`, the tabs wrap into a grid instead of scrolling sideways (a scroll box would also clip
+      // the active tab's shadow). Set the columns with `grid-cols-*` so the longest label fits at 360px.
+      wrap: {
+        true: "grid w-full gap-1 group-data-[orientation=horizontal]/tabs:h-auto *:data-[slot=tabs-trigger]:min-h-8 pointer-coarse:*:data-[slot=tabs-trigger]:min-h-10 sm:flex sm:w-fit sm:gap-0 sm:group-data-[orientation=horizontal]/tabs:h-9 sm:*:data-[slot=tabs-trigger]:min-h-0",
+      },
     },
     defaultVariants: {
       variant: "default",
@@ -42,6 +47,7 @@ const tabsListVariants = cva(
 function TabsList({
   className,
   variant = "default",
+  wrap,
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.List> &
   VariantProps<typeof tabsListVariants>) {
@@ -49,7 +55,7 @@ function TabsList({
     <TabsPrimitive.List
       data-slot="tabs-list"
       data-variant={variant}
-      className={cn(tabsListVariants({ variant }), className)}
+      className={cn(tabsListVariants({ variant, wrap }), className)}
       {...props}
     />
   )

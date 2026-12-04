@@ -75,9 +75,9 @@ export function ListingsPage() {
       </Reveal>
 
       <Tabs value={category ?? ALL} onValueChange={(value) => update({ category: value })} className="gap-6">
-        {/* Scrolls sideways on narrow screens instead of wrapping. */}
-        <Reveal className="-mx-4 overflow-x-auto px-4 scrollbar-none sm:mx-0 sm:px-0">
-          <TabsList aria-label="Filter by category">
+        {/* Phones: two columns of categories inside the same bar, all visible, nothing to scroll. */}
+        <Reveal>
+          <TabsList wrap aria-label="Filter by category" className="grid-cols-2">
             <TabsTrigger value={ALL} className="px-3 pointer-coarse:px-4">
               Everything
             </TabsTrigger>

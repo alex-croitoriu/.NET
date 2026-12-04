@@ -111,9 +111,9 @@ export function MyListingsPage() {
       </Reveal>
 
       <Tabs value={current.id} onValueChange={(id) => setParams({ tab: id })} className="gap-6">
-        {/* Scrolls sideways on narrow screens instead of wrapping. */}
-        <Reveal className="-mx-4 overflow-x-auto px-4 scrollbar-none sm:mx-0 sm:px-0">
-          <TabsList aria-label="Filter by status">
+        {/* Phones: a 2 × 2 grid inside the same bar, all four statuses visible, nothing to scroll. */}
+        <Reveal>
+          <TabsList wrap aria-label="Filter by status" className="grid-cols-2">
             {tabs.map((t) => (
               <TabsTrigger key={t.id} value={t.id} className="px-3 pointer-coarse:px-4">
                 {t.label}

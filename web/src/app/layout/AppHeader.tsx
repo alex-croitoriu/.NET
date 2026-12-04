@@ -57,14 +57,14 @@ function HomeLink() {
  * TabsList on My listings) that slides between tabs when you navigate (shared layoutId, a snappy
  * spring, no bounce). Reduced motion: MotionConfig drops the slide and the pill just moves.
  */
-function NavTab({ to, children }: { to: string; children: string }) {
+function NavTab({ to, children, short }: { to: string; children: string; /** Label on phones, where the row is narrow. */ short?: string }) {
   return (
     <MotionNavLink
       to={to}
       {...pressShrink}
       className={({ isActive }) =>
         cn(
-          'squircle relative inline-flex h-9 shrink-0 touch-manipulation items-center rounded-xl px-3.5 text-sm font-medium outline-none transition-colors duration-150 ease-out focus-visible:ring-[3px] focus-visible:ring-ring/50 pointer-coarse:h-10',
+          'squircle relative inline-flex h-9 min-w-0 flex-1 touch-manipulation items-center justify-center rounded-xl px-2 text-sm font-medium whitespace-nowrap sm:flex-none sm:px-3.5 outline-none transition-colors duration-150 ease-out focus-visible:ring-[3px] focus-visible:ring-ring/50 pointer-coarse:h-10',
           isActive
             ? 'text-foreground'
             : 'text-muted-foreground hover:bg-background/50 hover:text-foreground dark:hover:bg-input/20',
@@ -81,7 +81,14 @@ function NavTab({ to, children }: { to: string; children: string }) {
               className="squircle absolute inset-0 rounded-xl bg-background shadow-sm dark:border dark:border-input dark:bg-input/30"
             />
           )}
-          <span className="relative">{children}</span>
+          {short ? (
+            <span className="relative">
+              <span className="sm:hidden">{short}</span>
+              <span className="hidden sm:inline">{children}</span>
+            </span>
+          ) : (
+            <span className="relative">{children}</span>
+          )}
         </>
       )}
     </MotionNavLink>
@@ -91,7 +98,8 @@ function NavTab({ to, children }: { to: string; children: string }) {
 /**
  * Floating header: a frosted squircle bar inset from the page edges. Content scrolls underneath it,
  * blurred by the bar; once the page has scrolled it gets a shadow so it reads as lifted.
- * Narrow screens: the tabs move to a second, scrollable row inside the same bar.
+ * Narrow screens: the tabs move to a second row inside the same bar and share its width (never a
+ * scroll box: it would clip the active tab's shadow).
  */
 export function AppHeader() {
   const signedIn = useAuthToken() !== null
@@ -107,10 +115,14 @@ export function AppHeader() {
         <HomeLink />
         <nav
           aria-label="Main"
-          className="order-last -mx-0.5 flex w-full gap-1 overflow-x-auto px-0.5 scrollbar-none sm:order-0 sm:w-auto sm:overflow-visible"
+          className="order-last flex w-full gap-1 sm:order-0 sm:w-auto"
         >
           <NavTab to="/listings">Listings</NavTab>
-          {signedIn && <NavTab to="/reservations">My reservations</NavTab>}
+          {signedIn && (
+            <NavTab to="/reservations" short="Reservations">
+              My reservations
+            </NavTab>
+          )}
           <NavTab to="/styleguide">Styleguide</NavTab>
         </nav>
         <div className="ml-auto flex items-center gap-1 pr-0.5">

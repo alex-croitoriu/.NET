@@ -1,3 +1,4 @@
+using CampusMarket.Features.Listings.SuggestPrice;
 using CampusMarket.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
@@ -21,6 +22,8 @@ public sealed class CampusMarketApiFactory : WebApplicationFactory<Program>
 
     public FakeTimeProvider Clock { get; } = new(new DateTimeOffset(2026, 1, 15, 10, 0, 0, TimeSpan.Zero));
 
+    public FakePricePredictor Pricing { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         _connection.Open();
@@ -41,6 +44,9 @@ public sealed class CampusMarketApiFactory : WebApplicationFactory<Program>
 
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(Clock);
+
+            services.RemoveAll<IPricePredictor>();
+            services.AddSingleton<IPricePredictor>(Pricing);
 
             services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
                 options.TokenValidationParameters.LifetimeValidator = (notBefore, expires, _, _) =>

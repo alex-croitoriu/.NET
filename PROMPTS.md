@@ -46,3 +46,9 @@ Another project
 - **Skill used:** code-review-c
 - **Result:** Appended a "CampusMarket" section (commit 29a7dd5) to REVIEW.md with 0 findings ("No issues found"); SaveChangesCount asserts and the unique favorites index were not reported because the classmate's own skills allow them. A real page-overflow bug in GetListingsHandler/GetMembersHandler (`(Page - 1) * PageSize`) was left out because it fits none of the six categories. No code changed in either repo.
 - **Skill change / why:** none
+
+## 6. Implement Part A (SuggestPrice endpoint) and review the repo
+- **Prompt:** "Citește C:\Users\PC\Downloads\SKILL.md și urmează-l pas cu pas ca să implementezi partea A." then "/code-review-c"
+- **Skill used:** code-review-c (the price-suggestion-endpoint SKILL.md was read as a file and followed, not loaded through the Skill tool)
+- **Result:** Created the SuggestPrice slice, the IPricePredictor contract, UnavailablePricePredictor with a temporary Program.cs registration, unit and integration tests and the regenerated web client; all tests pass with 100% coverage. The skill's `const decimal MinimumPrice` had to become `static readonly` to reach 100% coverage. Not committed yet. The review replaced the ".NET" section of REVIEW.md with 13 findings (9 Major, 4 Minor), including missing DB-state asserts in the new SuggestPriceTests.
+- **Skill change / why:** none

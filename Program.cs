@@ -4,10 +4,12 @@ using CampusMarket.Domain.Members;
 using CampusMarket.Features.Auth;
 using CampusMarket.Features.Common;
 using CampusMarket.Features.Listings;
+using CampusMarket.Features.Listings.SuggestPrice;
 using CampusMarket.Features.Members;
 using CampusMarket.Infrastructure.Authentication;
 using CampusMarket.Infrastructure.OpenApi;
 using CampusMarket.Infrastructure.Persistence;
+using CampusMarket.Infrastructure.Pricing;
 using CampusMarket.Infrastructure.Storage;
 using Microsoft.EntityFrameworkCore;
 using CampusMarket.Features.Reservations;
@@ -37,6 +39,10 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddPersistence(builder.Configuration.GetConnectionString("Default") ?? "Data Source=campusmarket.db");
 
 builder.Services.AddPhotoStorage(builder.Configuration);
+
+// TEMPORARY, until the model-loading branch replaces this line with AddPricing(...):
+// the API starts and POST /api/v1/listings/price-suggestion answers 503.
+builder.Services.AddSingleton<IPricePredictor, UnavailablePricePredictor>();
 
 builder.Services.AddJwtAuthentication(builder.Configuration);
 

@@ -9,9 +9,9 @@ import { ContentSwap, Reveal, RevealGroup } from '@/shared/ui/reveal'
 
 const COUNT = 6
 
-/** The newest published listings, straight from GET /listings?status=Active&sort=Newest. */
+/** The newest public listings, straight from GET /listings?sort=Newest (the API never lists drafts). */
 export function FeaturedListings() {
-  const listings = useGetListings({ status: 'Active', sort: 'Newest', pageSize: COUNT })
+  const listings = useGetListings({ sort: 'Newest', pageSize: COUNT })
   const items = listings.data?.items
 
   return (

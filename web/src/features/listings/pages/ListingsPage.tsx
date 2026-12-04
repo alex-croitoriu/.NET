@@ -1,9 +1,10 @@
-import { ChevronLeftIcon, ChevronRightIcon, PackageOpenIcon, PlusIcon, RotateCwIcon } from 'lucide-react'
+import { ChevronLeftIcon, ChevronRightIcon, PackageOpenIcon, PlusIcon, RotateCwIcon, SearchXIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
 import { ListingCard, ListingCardSkeleton } from '../components/ListingCard'
 import { categoryLabel } from '../components/labels'
+import { ListingSearch } from '../components/ListingSearch'
 import { useGetListings } from '@/shared/api/generated/listings/listings'
 import { ListingCategory } from '@/shared/api/generated/model'
 import { Button } from '@/shared/ui/button'
@@ -23,10 +24,12 @@ export function ListingsPage() {
   const [params, setParams] = useSearchParams()
   const category = parseCategory(params.get('category'))
   const page = Math.max(1, Number(params.get('page')) || 1)
+  const query = params.get('q')?.trim() ?? ''
 
-  // Only listings that can be reserved right now: drafts, reserved and sold ones stay off this page.
+  // No status filter: the API decides what's public (Active, Reserved and Sold; never a draft, not even
+  // the seller's own). Cards show each listing's status, and only available ones can be reserved.
   const listings = useGetListings(
-    { status: 'Active', category, page, pageSize: PAGE_SIZE },
+    { search: query || undefined, category, page, pageSize: PAGE_SIZE },
     { query: { placeholderData: (previous) => previous } },
   )
 
@@ -37,10 +40,15 @@ export function ListingsPage() {
   // (The flag only matters for cards mounted afterwards, so it can flip once the first entrance ran.)
   const [revealed, setRevealed] = useState(false)
 
-  function update(next: { category?: string; page?: number }) {
+  function update(next: { category?: string; page?: number; q?: string }) {
     setParams(
       (current) => {
         const result = new URLSearchParams(current)
+        if (next.q !== undefined) {
+          if (next.q) result.set('q', next.q)
+          else result.delete('q')
+          result.delete('page')
+        }
         if (next.category !== undefined) {
           if (next.category === ALL) result.delete('category')
           else result.set('category', next.category)
@@ -51,7 +59,10 @@ export function ListingsPage() {
           else result.set('page', String(next.page))
         }
         return result
-      })
+      },
+      // Typing a search refines the same view: replace the history entry instead of adding one per pause.
+      { replace: next.q !== undefined && params.has('q') },
+    )
     // A new page of results starts at the top; changing category keeps your place.
     if (next.page !== undefined) window.scrollTo({ top: 0 })
   }
@@ -72,6 +83,22 @@ export function ListingsPage() {
             Sell something
           </Link>
         </Button>
+      </Reveal>
+
+      <Reveal className="flex flex-col gap-2">
+        <ListingSearch
+          value={query}
+          onSearch={(q) => update({ q })}
+          searching={listings.isFetching && listings.isPlaceholderData}
+        />
+        {/* Only for this search's own results (not the previous ones kept on screen while it loads), and
+            only when there are some: with none, the card below says so. */}
+        {query && data && !listings.isPlaceholderData && data.totalCount > 0 && (
+          <p className="text-sm text-muted-foreground" aria-live="polite">
+            {data.totalCount} {data.totalCount === 1 ? 'listing matches' : 'listings match'} “{query}”
+            {category ? ` in ${categoryLabel[category].toLowerCase()}` : ''}.
+          </p>
+        )}
       </Reveal>
 
       <Tabs value={category ?? ALL} onValueChange={(value) => update({ category: value })} className="gap-6">
@@ -114,6 +141,29 @@ export function ListingsPage() {
                     <RotateCwIcon />
                     Try again
                   </Button>
+                </Card>
+              </Reveal>
+            ) : data && data.items.length === 0 && query ? (
+              <Reveal>
+                <Card className="items-center gap-3 px-6 py-12 text-center">
+                  <SearchXIcon className="size-6 text-muted-foreground" aria-hidden />
+                  <p className="font-medium">
+                    Nothing matches “{query}”{category ? ` in ${categoryLabel[category].toLowerCase()}` : ''}
+                  </p>
+                  <p className="max-w-xs text-sm text-pretty text-muted-foreground">
+                    Check the spelling, or try fewer or shorter words. Every word has to appear in the title or
+                    description.
+                  </p>
+                  <div className="mt-2 flex flex-wrap justify-center gap-2">
+                    {category && (
+                      <Button variant="outline" onClick={() => update({ category: ALL })}>
+                        Search all categories
+                      </Button>
+                    )}
+                    <Button variant={category ? 'ghost' : 'outline'} onClick={() => update({ q: '' })}>
+                      Clear search
+                    </Button>
+                  </div>
                 </Card>
               </Reveal>
             ) : data && data.items.length === 0 ? (

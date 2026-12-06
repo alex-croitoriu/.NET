@@ -11,6 +11,8 @@ public sealed record CrossValidationScores(double MaeMean, double MaeStdDev, dou
 // Share*: scores on the predicted share of the list price (what the model learns).
 // Ron*: the same predictions converted to RON (share × list price) against the real sold price,
 // comparable with the baseline and with models trained before the share target.
+// *NewItems: the test rows at most NewItemMaxAgeInMonths old, null when the test set has none. One overall score
+// hid that the first model suggested several times the list price for brand-new items.
 public sealed record TrainingReport(
     int TrainRows,
     int TestRows,
@@ -20,6 +22,9 @@ public sealed record TrainingReport(
     RegressionScores RonOnTest,
     RegressionScores RonOnTrain,
     RegressionScores Baseline,
+    int TestNewItems,
+    RegressionScores? RonOnTestNewItems,
+    RegressionScores? BaselineNewItems,
     CrossValidationScores CrossValidation,
     PriceModelMetadata Metadata)
 {
@@ -36,6 +41,18 @@ public sealed record TrainingReport(
         WriteRow(output, "Model (test)", RonOnTest, "0.00");
         WriteRow(output, "Baseline (test)", Baseline, "0.00");
         WriteRow(output, "Model (train)", RonOnTrain, "0.00");
+        output.WriteLine();
+        output.WriteLine($"Items 0–{PriceModelTrainer.NewItemMaxAgeInMonths} months old, in RON ({TestNewItems} test rows):");
+        if (RonOnTestNewItems is not null && BaselineNewItems is not null)
+        {
+            output.WriteLine($"{"",-18}{"MAE",10}{"RMSE",10}{"R²",10}");
+            WriteRow(output, "Model (test)", RonOnTestNewItems, "0.00");
+            WriteRow(output, "Baseline (test)", BaselineNewItems, "0.00");
+        }
+        else
+        {
+            output.WriteLine("  none in the test set, so this corner is not measured.");
+        }
         output.WriteLine();
         output.WriteLine("As a share of the list price (the API's range is ± test RMSE × list price):");
         output.WriteLine($"{"",-18}{"MAE",10}{"RMSE",10}{"R²",10}");
@@ -66,6 +83,7 @@ public static class PriceModelTrainer
     public const int MinimumRows = 30;
     public const double TestFraction = 0.2;
     public const int CrossValidationFolds = 5;
+    public const int NewItemMaxAgeInMonths = 1;
 
     public const string ModelFileName = "price-model.zip";
     public const string MetadataFileName = "price-model.json";
@@ -105,11 +123,19 @@ public static class PriceModelTrainer
         var trainPredictions = model.Transform(trainSet);
         var shareOnTest = ToScores(ml.Regression.Evaluate(testPredictions, Label));
         var shareOnTrain = ToScores(ml.Regression.Evaluate(trainPredictions, Label));
-        var ronOnTest = InRon(testRows, testPredictions);
-        var ronOnTrain = InRon(trainRows, trainPredictions);
+        var testPrices = PricesInRon(testRows, testPredictions);
+        var ronOnTest = RegressionScores.Compute(testPrices);
+        var ronOnTrain = RegressionScores.Compute(PricesInRon(trainRows, trainPredictions));
         var crossValidation = CrossValidate(ml, ml.Data.LoadFromEnumerable(usable.Select(ToModelInput)), pipeline, seed);
 
-        var baseline = CategoryAverageBaseline.Fit(trainRows).Evaluate(testRows);
+        var baselineModel = CategoryAverageBaseline.Fit(trainRows);
+        var baseline = baselineModel.Evaluate(testRows);
+
+        var newItems = Enumerable.Range(0, testRows.Count)
+            .Where(i => testRows[i].AgeMonths <= NewItemMaxAgeInMonths)
+            .ToList();
+        var ronOnTestNewItems = newItems.Count == 0 ? null : RegressionScores.Compute([.. newItems.Select(i => testPrices[i])]);
+        var baselineNewItems = newItems.Count == 0 ? null : baselineModel.Evaluate(newItems.Select(i => testRows[i]));
 
         var metadata = new PriceModelMetadata(
             trainedAt,
@@ -134,7 +160,8 @@ public static class PriceModelTrainer
 
         return new TrainingReport(
             trainRows.Count, testRows.Count, rows.Count - usable.Count,
-            shareOnTest, shareOnTrain, ronOnTest, ronOnTrain, baseline, crossValidation, metadata);
+            shareOnTest, shareOnTrain, ronOnTest, ronOnTrain, baseline,
+            newItems.Count, ronOnTestNewItems, baselineNewItems, crossValidation, metadata);
     }
 
     // The same features as the API (PriceModelInput.ForItem), plus the label: the share of the list price
@@ -174,11 +201,11 @@ public static class PriceModelTrainer
                 numberOfTrees: 100,
                 minimumExampleCountPerLeaf: 10));
 
-    // Rows and predictions are in the same order: Transform keeps the order of the rows it was given.
-    private static RegressionScores InRon(IReadOnlyList<SaleRow> rows, IDataView predictions) =>
-        RegressionScores.Compute(rows
-            .Zip(predictions.GetColumn<float>(Score), (row, share) => ((double)row.SoldPrice, ToPrice(share, row.ListPrice)))
-            .ToList());
+    // (sold price, predicted price) per row, in RON. Rows and predictions are in the same order: Transform keeps
+    // the order of the rows it was given.
+    private static List<(double Actual, double Predicted)> PricesInRon(IReadOnlyList<SaleRow> rows, IDataView predictions) =>
+        rows.Zip(predictions.GetColumn<float>(Score), (row, share) => ((double)row.SoldPrice, ToPrice(share, row.ListPrice)))
+            .ToList();
 
     private static CrossValidationScores CrossValidate(
         MLContext ml,

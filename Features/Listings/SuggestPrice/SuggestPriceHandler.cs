@@ -27,7 +27,9 @@ public sealed class SuggestPriceHandler(IPricePredictor predictor) : IQueryHandl
         if (!predictor.IsAvailable)
             return PricingErrors.ModelUnavailable;
 
-        var suggested = AtLeastMinimum(predictor.Predict(features.Value).Price);
+        // A second-hand item is never suggested above what it cost new, whatever the model predicts.
+        var newPrice = listPrice.Value.Amount;
+        var suggested = Math.Min(AtLeastMinimum(predictor.Predict(features.Value).Price), newPrice);
         var rmse = predictor.Rmse;
 
         var sales = predictor.SalesPerCategory.GetValueOrDefault(query.Category);
@@ -36,7 +38,7 @@ public sealed class SuggestPriceHandler(IPricePredictor predictor) : IQueryHandl
         return new SuggestPriceResponse(
             suggested,
             AtLeastMinimum(suggested - rmse),
-            Round(suggested + rmse),
+            Math.Min(Round(suggested + rmse), newPrice),
             listPrice.Value.Currency,
             isColdStart ? SuggestionBasis.ColdStart : SuggestionBasis.Model,
             isColdStart ? ColdStartWarning(query.Category, sales) : null,

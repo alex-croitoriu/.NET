@@ -49,6 +49,22 @@ public sealed class SuggestPriceTests : IntegrationTestBase
     }
 
     [Fact]
+    public async Task Given_RangeReachingAboveListPrice_When_SuggestingPrice_Then_MaxPriceIsTheListPrice()
+    {
+        AuthenticateAs(TestIds.MemberId);
+        var request = new SuggestPriceRequest(
+            ListingCategory.ProblemSet, ItemCondition.New, 0, new ListPriceRequest(150m, "RON"));
+
+        var response = await Client.PostAsJsonAsync(Route, request, Json);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await ReadBodyAsync<SuggestPriceResponse>(response);
+        Assert.Equal(75m, body.SuggestedPrice);
+        Assert.Equal(0.01m, body.MinPrice);
+        Assert.Equal(150m, body.MaxPrice);
+    }
+
+    [Fact]
     public async Task Given_NoCurrency_When_SuggestingPrice_Then_Returns200InRon()
     {
         AuthenticateAs(TestIds.MemberId);

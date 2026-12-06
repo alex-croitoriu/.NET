@@ -81,6 +81,45 @@ public sealed class SuggestPriceHandlerTests
     }
 
     [Fact]
+    public async Task Given_PredictionAboveListPrice_When_Suggesting_Then_SuggestionIsCappedAtListPrice()
+    {
+        _predictor.PredictedPrice = 323m;
+        _predictor.Rmse = 100m;
+
+        var result = await _handler.HandleAsync(ValidQuery(ListingCategory.ProblemSet, amount: 50m), CancellationToken.None);
+
+        result.Value.SuggestedPrice.Should().Be(50m);
+        result.Value.MinPrice.Should().Be(0.01m);
+        result.Value.MaxPrice.Should().Be(50m);
+    }
+
+    [Fact]
+    public async Task Given_PredictionBelowListPrice_When_Suggesting_Then_SuggestionIsUnchanged()
+    {
+        _predictor.PredictedPrice = 30m;
+        _predictor.Rmse = 5m;
+
+        var result = await _handler.HandleAsync(ValidQuery(ListingCategory.ProblemSet, amount: 50m), CancellationToken.None);
+
+        result.Value.SuggestedPrice.Should().Be(30m);
+        result.Value.MinPrice.Should().Be(25m);
+        result.Value.MaxPrice.Should().Be(35m);
+    }
+
+    [Fact]
+    public async Task Given_PredictionPlusRmseAboveListPrice_When_Suggesting_Then_MaxPriceIsCappedAtListPrice()
+    {
+        _predictor.PredictedPrice = 40m;
+        _predictor.Rmse = 100m;
+
+        var result = await _handler.HandleAsync(ValidQuery(ListingCategory.ProblemSet, amount: 50m), CancellationToken.None);
+
+        result.Value.SuggestedPrice.Should().Be(40m);
+        result.Value.MinPrice.Should().Be(0.01m);
+        result.Value.MaxPrice.Should().Be(50m);
+    }
+
+    [Fact]
     public async Task Given_UnavailableModel_When_SuggestingPrice_Then_ReturnsModelUnavailable()
     {
         _predictor.IsAvailable = false;

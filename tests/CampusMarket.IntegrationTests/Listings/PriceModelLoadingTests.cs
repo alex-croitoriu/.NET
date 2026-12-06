@@ -77,6 +77,91 @@ public sealed class PriceModelLoadingTests() : IntegrationTestBase(new CampusMar
         Assert.Equal(metadata.TrainedAt, body.ModelTrainedAt);
     }
 
+    // The corner the first model got wrong: a new 50 RON problem set was suggested 323 RON. The handler caps
+    // the suggestion at the list price, so "below 50", not "at most 50", is what shows the model itself is sane.
+    [Fact]
+    public async Task Given_NewProblemSetListedAt50_When_Suggesting_Then_AtMost50()
+    {
+        AuthenticateAs(TestIds.MemberId);
+
+        var body = await SuggestAsync(Item(ListingCategory.ProblemSet, ItemCondition.New, 0, 50m));
+
+        Assert.True(body.SuggestedPrice < 50m, $"A new 50 RON problem set was suggested {body.SuggestedPrice} RON.");
+        Assert.True(body.MaxPrice <= 50m, $"The range reaches {body.MaxPrice} RON, above the 50 RON list price.");
+    }
+
+    [Theory]
+    [MemberData(nameof(Categories))]
+    public async Task Given_SameItemOlder_When_Suggesting_Then_NotMoreExpensive(ListingCategory category, decimal listPrice)
+    {
+        AuthenticateAs(TestIds.MemberId);
+
+        var brandNew = await SuggestAsync(Item(category, ItemCondition.New, 0, listPrice));
+        var yearOld = await SuggestAsync(Item(category, ItemCondition.New, 12, listPrice));
+
+        Assert.True(yearOld.SuggestedPrice <= brandNew.SuggestedPrice,
+            $"{category}: 12 months ({yearOld.SuggestedPrice}) should not cost more than 0 months ({brandNew.SuggestedPrice}).");
+    }
+
+    // The first model barely reacted to the list price (10 RON gave 301, 50 RON gave 323), and a price in RON can't go
+    // past the prices it was trained on (a 10000 RON laptop got 3023 against 2452 at 5000). A share × list price can.
+    [Theory]
+    [MemberData(nameof(Categories))]
+    public async Task Given_DoubleTheListPrice_When_Suggesting_Then_SuggestionRisesByAtLeastHalf(ListingCategory category, decimal listPrice)
+    {
+        AuthenticateAs(TestIds.MemberId);
+
+        var cheaper = await SuggestAsync(Item(category, ItemCondition.Good, 6, listPrice));
+        var dearer = await SuggestAsync(Item(category, ItemCondition.Good, 6, listPrice * 2));
+
+        Assert.True(dearer.SuggestedPrice >= cheaper.SuggestedPrice * 1.5m,
+            $"{category}: doubling the list price from {listPrice} to {listPrice * 2} moved the suggestion only from {cheaper.SuggestedPrice} to {dearer.SuggestedPrice}.");
+    }
+
+    // At 0 months, where the first model suggested 94 RON for a Good problem set and 323 RON for a New one.
+    [Theory]
+    [MemberData(nameof(Categories))]
+    public async Task Given_WornInsteadOfNew_When_Suggesting_Then_NotMoreExpensive(ListingCategory category, decimal listPrice)
+    {
+        AuthenticateAs(TestIds.MemberId);
+
+        var asNew = await SuggestAsync(Item(category, ItemCondition.New, 0, listPrice));
+        var good = await SuggestAsync(Item(category, ItemCondition.Good, 0, listPrice));
+        var worn = await SuggestAsync(Item(category, ItemCondition.Worn, 0, listPrice));
+
+        Assert.True(worn.SuggestedPrice <= good.SuggestedPrice && good.SuggestedPrice <= asNew.SuggestedPrice,
+            $"{category}: expected Worn ({worn.SuggestedPrice}) <= Good ({good.SuggestedPrice}) <= New ({asNew.SuggestedPrice}).");
+    }
+
+    // The first model added ± one RMSE in RON (about 100) to everything, so a problem set's range was as wide as a
+    // laptop's. With the error as a share of the list price, 100 times the price gives about 100 times the range.
+    [Fact]
+    public async Task Given_ProblemSetAndLaptop_When_Suggesting_Then_RangeScalesWithListPrice()
+    {
+        AuthenticateAs(TestIds.MemberId);
+
+        var problemSet = await SuggestAsync(Item(ListingCategory.ProblemSet, ItemCondition.Good, 12, 50m));
+        var laptop = await SuggestAsync(Item(ListingCategory.Laptop, ItemCondition.Good, 12, LaptopListPrice));
+
+        var problemSetWidth = problemSet.MaxPrice - problemSet.MinPrice;
+        var laptopWidth = laptop.MaxPrice - laptop.MinPrice;
+        Assert.True(problemSetWidth * 10 < laptopWidth,
+            $"The problem set's range ({problemSetWidth} RON) should be far narrower than the laptop's ({laptopWidth} RON).");
+    }
+
+    // One typical list price per category, inside the range the model was trained on.
+    public static TheoryData<ListingCategory, decimal> Categories => new()
+    {
+        { ListingCategory.Textbook, 100m },
+        { ListingCategory.ProblemSet, 50m },
+        { ListingCategory.Laptop, LaptopListPrice },
+        { ListingCategory.LabEquipment, 400m },
+        { ListingCategory.Other, 200m }
+    };
+
+    private static SuggestPriceRequest Item(ListingCategory category, ItemCondition condition, int ageInMonths, decimal listPrice) =>
+        new(category, condition, ageInMonths, new ListPriceRequest(listPrice, "RON"));
+
     private async Task<SuggestPriceResponse> SuggestAsync(SuggestPriceRequest request)
     {
         var response = await Client.PostAsJsonAsync(Route, request, Json);

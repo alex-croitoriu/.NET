@@ -30,15 +30,16 @@ public sealed class SuggestPriceHandler(IPricePredictor predictor) : IQueryHandl
         // A second-hand item is never suggested above what it cost new, whatever the model predicts.
         var newPrice = listPrice.Value.Amount;
         var suggested = Math.Min(AtLeastMinimum(predictor.Predict(features.Value).Price), newPrice);
-        var rmse = predictor.Rmse;
+        // The model's error is a share of the list price, so the range scales with the item.
+        var spread = predictor.RmseShare * newPrice;
 
         var sales = predictor.SalesPerCategory.GetValueOrDefault(query.Category);
         var isColdStart = sales < predictor.MinSalesPerCategory;
 
         return new SuggestPriceResponse(
             suggested,
-            AtLeastMinimum(suggested - rmse),
-            Math.Min(Round(suggested + rmse), newPrice),
+            AtLeastMinimum(suggested - spread),
+            Math.Min(Round(suggested + spread), newPrice),
             listPrice.Value.Currency,
             isColdStart ? SuggestionBasis.ColdStart : SuggestionBasis.Model,
             isColdStart ? ColdStartWarning(query.Category, sales) : null,

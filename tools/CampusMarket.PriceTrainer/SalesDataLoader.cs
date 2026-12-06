@@ -1,26 +1,25 @@
 using CampusMarket.Domain.Listings;
 using CampusMarket.Domain.Pricing;
 using CampusMarket.Infrastructure.Persistence;
-using CampusMarket.Infrastructure.Pricing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.ML;
 
 namespace CampusMarket.PriceTrainer;
 
-public sealed record LoadedSales(IReadOnlyList<PriceModelInput> Rows, int SoldListings)
+public sealed record LoadedSales(IReadOnlyList<SaleRow> Rows, int SoldListings)
 {
     public int Skipped => SoldListings - Rows.Count;
 }
 
 public static class SalesDataLoader
 {
-    public static IReadOnlyList<PriceModelInput> LoadCsv(MLContext ml, string path)
+    public static IReadOnlyList<SaleRow> LoadCsv(MLContext ml, string path)
     {
         if (!File.Exists(path))
             throw new FileNotFoundException($"CSV file not found: {path}", path);
 
-        var data = ml.Data.LoadFromTextFile<PriceModelInput>(path, hasHeader: true, separatorChar: ',');
-        return ml.Data.CreateEnumerable<PriceModelInput>(data, reuseRowObject: false).ToList();
+        var data = ml.Data.LoadFromTextFile<SaleRow>(path, hasHeader: true, separatorChar: ',');
+        return ml.Data.CreateEnumerable<SaleRow>(data, reuseRowObject: false).ToList();
     }
 
     public static async Task<LoadedSales> LoadDatabaseAsync(string databasePath, CancellationToken cancellationToken = default)
@@ -48,14 +47,14 @@ public static class SalesDataLoader
 
         var rows = sold
             .Select(ToRow)
-            .OfType<PriceModelInput>()
+            .OfType<SaleRow>()
             .ToList();
 
         return new LoadedSales(rows, sold.Count);
     }
 
     
-    public static PriceModelInput? ToRow(Listing listing)
+    public static SaleRow? ToRow(Listing listing)
     {
         if (listing.Status != ListingStatus.Sold
             || listing.SoldPrice is null
@@ -72,7 +71,7 @@ public static class SalesDataLoader
         if (ageInMonths > PricingFeatures.MaxAgeInMonths)
             return null;
 
-        return new PriceModelInput
+        return new SaleRow
         {
             Category = listing.Category.ToString(),
             Condition = listing.Condition.ToString(),
@@ -82,6 +81,6 @@ public static class SalesDataLoader
         };
     }
 
-    public static IReadOnlyList<PriceModelInput> Combine(params IReadOnlyList<PriceModelInput>[] sources) =>
+    public static IReadOnlyList<SaleRow> Combine(params IReadOnlyList<SaleRow>[] sources) =>
         sources.SelectMany(source => source).ToList();
 }

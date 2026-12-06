@@ -7,6 +7,7 @@ using Microsoft.ML;
 namespace CampusMarket.Infrastructure.Pricing;
 
 // The trained FastTree model (Models/price-model.zip) and its metrics (Models/price-model.json).
+// The model predicts the share of the list price an item resells for; the price is that share × list price.
 // Registered as a Singleton, so the model is loaded once. A PredictionEngine is not thread-safe,
 // so every prediction rents one from a pool instead of sharing a single engine across requests.
 public sealed class MlNetPricePredictor : IPricePredictor
@@ -16,7 +17,7 @@ public sealed class MlNetPricePredictor : IPricePredictor
     public MlNetPricePredictor(MLContext ml, ITransformer model, PriceModelMetadata metadata, int minSalesPerCategory)
     {
         _engines = new DefaultObjectPoolProvider().Create(new PredictionEnginePolicy(ml, model));
-        Rmse = (decimal)metadata.Rmse;
+        RmseShare = (decimal)metadata.Rmse;
         SalesPerCategory = ToCategories(metadata.SalesPerCategory);
         MinSalesPerCategory = minSalesPerCategory;
         DataSource = metadata.DataSource;
@@ -25,7 +26,7 @@ public sealed class MlNetPricePredictor : IPricePredictor
 
     public bool IsAvailable => true;
 
-    public decimal Rmse { get; }
+    public decimal RmseShare { get; }
 
     public IReadOnlyDictionary<ListingCategory, int> SalesPerCategory { get; }
 
@@ -41,7 +42,8 @@ public sealed class MlNetPricePredictor : IPricePredictor
         try
         {
             var output = engine.Predict(ToModelInput(features));
-            return new PricePrediction((decimal)output.Score);
+            var share = (decimal)Math.Clamp(output.Score, 0f, 1f);
+            return new PricePrediction(share * features.ListPrice.Amount);
         }
         finally
         {
@@ -50,13 +52,11 @@ public sealed class MlNetPricePredictor : IPricePredictor
     }
 
     // The model was trained on strings and floats (see PriceModelInput); the enum names are the category values.
-    private static PriceModelInput ToModelInput(PricingFeatures features) => new()
-    {
-        Category = features.Category.ToString(),
-        Condition = features.Condition.ToString(),
-        AgeMonths = features.AgeInMonths,
-        ListPrice = (float)features.ListPrice.Amount
-    };
+    private static PriceModelInput ToModelInput(PricingFeatures features) => PriceModelInput.ForItem(
+        features.Category.ToString(),
+        features.Condition.ToString(),
+        features.AgeInMonths,
+        (float)features.ListPrice.Amount);
 
     // A category missing from the metadata counts as 0 sales (cold start); unknown names are ignored.
     private static Dictionary<ListingCategory, int> ToCategories(IReadOnlyDictionary<string, int> salesPerCategory) =>

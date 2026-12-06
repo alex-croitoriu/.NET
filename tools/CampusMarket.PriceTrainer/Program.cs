@@ -46,7 +46,7 @@ static async Task<int> TrainAsync(Dictionary<string, string> options)
 
     var ml = new MLContext(seed);
 
-    (IReadOnlyList<PriceModelInput> Rows, string DataSource) loaded = source switch
+    (IReadOnlyList<SaleRow> Rows, string DataSource) loaded = source switch
     {
         "synthetic" => (LoadCsv(ml, csvPath), PriceModelMetadata.Synthetic),
         "db" => (await LoadDatabaseAsync(databasePath), PriceModelMetadata.Real),
@@ -65,14 +65,14 @@ static async Task<int> TrainAsync(Dictionary<string, string> options)
     return 0;
 }
 
-static IReadOnlyList<PriceModelInput> LoadCsv(MLContext ml, string path)
+static IReadOnlyList<SaleRow> LoadCsv(MLContext ml, string path)
 {
     var rows = SalesDataLoader.LoadCsv(ml, path);
     Console.WriteLine($"CSV {path}: {rows.Count} rows");
     return rows;
 }
 
-static async Task<IReadOnlyList<PriceModelInput>> LoadDatabaseAsync(string path)
+static async Task<IReadOnlyList<SaleRow>> LoadDatabaseAsync(string path)
 {
     var sales = await SalesDataLoader.LoadDatabaseAsync(path);
     Console.WriteLine($"Database {path}: {sales.SoldListings} sold listings, {sales.Rows.Count} usable, " +
@@ -116,7 +116,8 @@ static int Usage()
               Writes a SYNTHETIC sales CSV.
 
           train [--source synthetic|db|combined] [--csv <synthetic csv>] [--db campusmarket.db] [--out Models] [--seed 42]
-              Trains the FastTree model, compares it with the category-average baseline
+              Trains the FastTree model (it predicts the share of the list price an item resells for),
+              compares it with the category-average baseline in RON
               and writes price-model.zip and price-model.json to the output folder.
         """);
     return 1;

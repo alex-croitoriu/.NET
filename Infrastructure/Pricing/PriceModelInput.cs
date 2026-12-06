@@ -1,23 +1,32 @@
-using Microsoft.ML.Data;
-
 namespace CampusMarket.Infrastructure.Pricing;
 
+// What the price model reads. The trainer and the API both build it through ForItem, so the features are
+// computed the same way when training and when predicting.
 public sealed class PriceModelInput
 {
-    [LoadColumn(0)]
     public string Category { get; set; } = string.Empty;
 
-    [LoadColumn(1)]
     public string Condition { get; set; } = string.Empty;
 
-    [LoadColumn(2)]
     public float AgeMonths { get; set; }
 
-    // Listing.OriginalPrice
-    [LoadColumn(3)]
-    public float ListPrice { get; set; }
+    // log(list price): one feature for cheap and expensive items, in case they lose value at different rates.
+    public float LogListPrice { get; set; }
 
-    // label
-    [LoadColumn(4)]
-    public float SoldPrice { get; set; }
+    // Label: the share of the list price the item sold for (sold price ÷ list price, 0 to 1).
+    // Set by the trainer only; the API predicts it, so it leaves it at 0.
+    public float RetainedShare { get; set; }
+
+    public static PriceModelInput ForItem(string category, string condition, float ageMonths, float listPrice)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(listPrice);
+
+        return new PriceModelInput
+        {
+            Category = category,
+            Condition = condition,
+            AgeMonths = ageMonths,
+            LogListPrice = MathF.Log(listPrice)
+        };
+    }
 }

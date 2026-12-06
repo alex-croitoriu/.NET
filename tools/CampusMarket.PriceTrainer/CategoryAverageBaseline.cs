@@ -1,5 +1,3 @@
-using CampusMarket.Infrastructure.Pricing;
-
 namespace CampusMarket.PriceTrainer;
 
 
@@ -17,7 +15,7 @@ public sealed class CategoryAverageBaseline
     
     public double OverallAverage { get; }
 
-    public static CategoryAverageBaseline Fit(IReadOnlyCollection<PriceModelInput> trainRows)
+    public static CategoryAverageBaseline Fit(IReadOnlyCollection<SaleRow> trainRows)
     {
         if (trainRows.Count == 0)
             throw new ArgumentException("The baseline needs at least one training row.", nameof(trainRows));
@@ -31,10 +29,10 @@ public sealed class CategoryAverageBaseline
         return new CategoryAverageBaseline(averages, overallAverage);
     }
 
-    public double Predict(PriceModelInput row) =>
+    public double Predict(SaleRow row) =>
         _averages.TryGetValue(row.Category, out var average) ? average : OverallAverage;
 
-    public RegressionScores Evaluate(IEnumerable<PriceModelInput> testRows) =>
+    public RegressionScores Evaluate(IEnumerable<SaleRow> testRows) =>
         RegressionScores.Compute(testRows
             .Select(row => ((double)row.SoldPrice, Predict(row)))
             .ToList());

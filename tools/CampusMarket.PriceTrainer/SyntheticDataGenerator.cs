@@ -18,14 +18,14 @@ public static class SyntheticDataGenerator
 
     public const double MinSoldPrice = 1;
 
-    public static IReadOnlyList<PriceModelInput> Generate(int rows, int seed)
+    public static IReadOnlyList<SaleRow> Generate(int rows, int seed)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(rows);
         
         var random = new Random(seed);
         var categories = Enum.GetValues<ListingCategory>();
         var conditions = Enum.GetValues<ItemCondition>();
-        var result = new List<PriceModelInput>(rows);
+        var result = new List<SaleRow>(rows);
 
         for (var i = 0; i < rows; i++)
         {
@@ -40,7 +40,7 @@ public static class SyntheticDataGenerator
             var soldPrice = ExpectedSoldPrice(category, condition, ageInMonths, listPrice) * (1 + noise);
             soldPrice = Math.Max(MinSoldPrice, Math.Round(soldPrice, 2));
 
-            result.Add(new PriceModelInput
+            result.Add(new SaleRow
             {
                 Category = category.ToString(),
                 Condition = condition.ToString(),
@@ -82,7 +82,7 @@ public static class SyntheticDataGenerator
         _ => throw new ArgumentOutOfRangeException(nameof(category), category, "Add a depreciation rate for this category.")
     };
 
-    public static void WriteCsv(string path, IEnumerable<PriceModelInput> rows)
+    public static void WriteCsv(string path, IEnumerable<SaleRow> rows)
     {
         var directory = Path.GetDirectoryName(Path.GetFullPath(path));
         if (!string.IsNullOrEmpty(directory))

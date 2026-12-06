@@ -51,11 +51,23 @@ public static class PricingServiceCollectionExtensions
         var metadata = JsonSerializer.Deserialize<PriceModelMetadata>(File.ReadAllText(metadataPath))
                        ?? throw new InvalidOperationException($"The price model metadata {metadataPath} is empty.");
 
+        // A model trained for another target (an older model predicted the sold price in RON) would give wrong
+        // prices with this code, so treat it as missing: the API starts and SuggestPrice answers 503.
+        if (metadata.Target != PriceModelMetadata.RetainedShareTarget)
+        {
+            logger.LogWarning(
+                "Price model not loaded: {MetadataPath} has target {Target}, this API needs {ExpectedTarget}. " +
+                "POST /api/v1/listings/price-suggestion will answer 503 until the model is retrained " +
+                "(tools/CampusMarket.PriceTrainer) and the API restarted.",
+                metadataPath, metadata.Target ?? "(none)", PriceModelMetadata.RetainedShareTarget);
+            return new UnavailablePricePredictor();
+        }
+
         var ml = new MLContext();
         var model = ml.Model.Load(modelPath, out _);
 
         logger.LogInformation(
-            "Price model loaded from {ModelPath} ({DataSource} data, {RowCount} rows, trained {TrainedAt:O}, RMSE {Rmse}).",
+            "Price model loaded from {ModelPath} ({DataSource} data, {RowCount} rows, trained {TrainedAt:O}, RMSE {Rmse} of the list price).",
             modelPath, metadata.DataSource, metadata.RowCount, metadata.TrainedAt, metadata.Rmse);
 
         return new MlNetPricePredictor(ml, model, metadata, minSalesPerCategory);

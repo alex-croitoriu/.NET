@@ -1,17 +1,21 @@
 {
-  "TrainedAt": "2026-12-04T22:41:49.1823436+00:00",
+  "TrainedAt": "2026-12-06T12:18:52.1022251+00:00",
   "DataSource": "combined",
   "RowCount": 1001,
-  "Rmse": 100.78,
-  "Mae": 48.43,
-  "R2": 0.9872,
-  "BaselineMae": 202.58,
-  "BaselineR2": 0.7272,
+  "Target": "RetainedShare",
+  "Rmse": 0.039,
+  "Mae": 0.0304,
+  "R2": 0.9116,
+  "RmseRon": 97.47,
+  "MaeRon": 34.58,
+  "R2Ron": 0.9878,
+  "BaselineMae": 215.64,
+  "BaselineR2": 0.648,
   "SalesPerCategory": {
-    "Textbook": 171,
-    "ProblemSet": 153,
-    "Laptop": 178,
-    "LabEquipment": 168,
-    "Other": 144
+    "Textbook": 167,
+    "ProblemSet": 144,
+    "Laptop": 182,
+    "LabEquipment": 162,
+    "Other": 146
   }
 }

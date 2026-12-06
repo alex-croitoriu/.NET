@@ -21,13 +21,13 @@ public sealed class SuggestPriceHandlerTests
     public async Task Given_ValidInput_When_SuggestingPrice_Then_ReturnsRoundedSuggestionWithRange()
     {
         _predictor.PredictedPrice = 1234.567m;
-        _predictor.Rmse = 97.55m;
+        _predictor.RmseShare = 0.0325m;
 
         var result = await _handler.HandleAsync(ValidQuery(), CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Should().Be(new SuggestPriceResponse(
-            1234.57m, 1137.02m, 1332.12m, "RON", SuggestionBasis.Model, null,
+            1234.57m, 1137.07m, 1332.07m, "RON", SuggestionBasis.Model, null,
             "synthetic", FakePricePredictor.DefaultTrainedAt, "Suggestion only – the seller sets the price."));
         result.Value.ModelDataSource.Should().Be("synthetic");
         result.Value.ModelTrainedAt.Should().Be(FakePricePredictor.DefaultTrainedAt);
@@ -55,41 +55,56 @@ public sealed class SuggestPriceHandlerTests
     }
 
     [Fact]
-    public async Task Given_PredictionSmallerThanRmse_When_SuggestingPrice_Then_MinPriceIsClampedToOneCent()
+    public async Task Given_SameRmseShare_When_SuggestingForCheaperItem_Then_RangeIsNarrowerInProportion()
+    {
+        _predictor.RmseShare = 0.1m;
+        _predictor.PredictedPrice = 1500m;
+        var laptop = await _handler.HandleAsync(ValidQuery(amount: 3000m), CancellationToken.None);
+        _predictor.PredictedPrice = 25m;
+        var problemSet = await _handler.HandleAsync(ValidQuery(ListingCategory.ProblemSet, amount: 50m), CancellationToken.None);
+
+        laptop.Value.MinPrice.Should().Be(1200m);
+        laptop.Value.MaxPrice.Should().Be(1800m);
+        problemSet.Value.MinPrice.Should().Be(20m);
+        problemSet.Value.MaxPrice.Should().Be(30m);
+    }
+
+    [Fact]
+    public async Task Given_PredictionSmallerThanSpread_When_SuggestingPrice_Then_MinPriceIsClampedToOneCent()
     {
         _predictor.PredictedPrice = 50m;
-        _predictor.Rmse = 100m;
+        _predictor.RmseShare = 0.05m;
 
         var result = await _handler.HandleAsync(ValidQuery(), CancellationToken.None);
 
         result.Value.SuggestedPrice.Should().Be(50m);
         result.Value.MinPrice.Should().Be(0.01m);
-        result.Value.MaxPrice.Should().Be(150m);
+        result.Value.MaxPrice.Should().Be(200m);
     }
 
     [Fact]
     public async Task Given_NegativePrediction_When_SuggestingPrice_Then_SuggestedAndMinPriceAreOneCent()
     {
         _predictor.PredictedPrice = -20m;
-        _predictor.Rmse = 100m;
+        _predictor.RmseShare = 0.05m;
 
         var result = await _handler.HandleAsync(ValidQuery(), CancellationToken.None);
 
         result.Value.SuggestedPrice.Should().Be(0.01m);
         result.Value.MinPrice.Should().Be(0.01m);
-        result.Value.MaxPrice.Should().Be(100.01m);
+        result.Value.MaxPrice.Should().Be(150.01m);
     }
 
     [Fact]
     public async Task Given_PredictionAboveListPrice_When_Suggesting_Then_SuggestionIsCappedAtListPrice()
     {
         _predictor.PredictedPrice = 323m;
-        _predictor.Rmse = 100m;
+        _predictor.RmseShare = 0.1m;
 
         var result = await _handler.HandleAsync(ValidQuery(ListingCategory.ProblemSet, amount: 50m), CancellationToken.None);
 
         result.Value.SuggestedPrice.Should().Be(50m);
-        result.Value.MinPrice.Should().Be(0.01m);
+        result.Value.MinPrice.Should().Be(45m);
         result.Value.MaxPrice.Should().Be(50m);
     }
 
@@ -97,7 +112,7 @@ public sealed class SuggestPriceHandlerTests
     public async Task Given_PredictionBelowListPrice_When_Suggesting_Then_SuggestionIsUnchanged()
     {
         _predictor.PredictedPrice = 30m;
-        _predictor.Rmse = 5m;
+        _predictor.RmseShare = 0.1m;
 
         var result = await _handler.HandleAsync(ValidQuery(ListingCategory.ProblemSet, amount: 50m), CancellationToken.None);
 
@@ -109,13 +124,13 @@ public sealed class SuggestPriceHandlerTests
     [Fact]
     public async Task Given_PredictionPlusRmseAboveListPrice_When_Suggesting_Then_MaxPriceIsCappedAtListPrice()
     {
-        _predictor.PredictedPrice = 40m;
-        _predictor.Rmse = 100m;
+        _predictor.PredictedPrice = 48m;
+        _predictor.RmseShare = 0.1m;
 
         var result = await _handler.HandleAsync(ValidQuery(ListingCategory.ProblemSet, amount: 50m), CancellationToken.None);
 
-        result.Value.SuggestedPrice.Should().Be(40m);
-        result.Value.MinPrice.Should().Be(0.01m);
+        result.Value.SuggestedPrice.Should().Be(48m);
+        result.Value.MinPrice.Should().Be(43m);
         result.Value.MaxPrice.Should().Be(50m);
     }
 

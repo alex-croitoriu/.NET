@@ -16,7 +16,8 @@ public sealed class FakePricePredictor : IPricePredictor
     // Half of what the item cost new.
     public PricePrediction Predict(PricingFeatures features) => new(features.ListPrice.Amount / 2);
 
-    public decimal Rmse => 100m;
+    // A range of ± 5% of the list price unless a test sets another share.
+    public decimal RmseShare { get; set; } = 0.05m;
 
     // Plenty of sales for every category except Other, which is therefore a cold start.
     public IReadOnlyDictionary<ListingCategory, int> SalesPerCategory { get; } =

@@ -14,7 +14,7 @@ public sealed class FakePricePredictor : IPricePredictor
 
     public decimal PredictedPrice { get; set; } = 1500m;
 
-    public decimal Rmse { get; set; } = 100m;
+    public decimal RmseShare { get; set; } = 0.05m;
 
     public int MinSalesPerCategory { get; set; } = 5;
 

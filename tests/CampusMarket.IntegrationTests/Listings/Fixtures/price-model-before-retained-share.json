@@ -1,0 +1,17 @@
+{
+  "TrainedAt": "2026-12-04T22:41:49.1823436+00:00",
+  "DataSource": "combined",
+  "RowCount": 1001,
+  "Rmse": 100.78,
+  "Mae": 48.43,
+  "R2": 0.9872,
+  "BaselineMae": 202.58,
+  "BaselineR2": 0.7272,
+  "SalesPerCategory": {
+    "Textbook": 171,
+    "ProblemSet": 153,
+    "Laptop": 178,
+    "LabEquipment": 168,
+    "Other": 144
+  }
+}

@@ -27,7 +27,8 @@ public sealed class PriceModelLoadingTests() : IntegrationTestBase(new CampusMar
         var metadata = ReadCommittedMetadata();
         var loaded = Assert.IsType<MlNetPricePredictor>(predictor);
         Assert.True(loaded.IsAvailable);
-        Assert.Equal((decimal)metadata.Rmse, loaded.Rmse);
+        Assert.Equal(PriceModelMetadata.RetainedShareTarget, metadata.Target);
+        Assert.Equal((decimal)metadata.Rmse, loaded.RmseShare);
         Assert.Equal(metadata.DataSource, loaded.DataSource);
         Assert.Equal(metadata.TrainedAt, loaded.TrainedAt);
         Assert.Equal(5, loaded.MinSalesPerCategory); // appsettings.json
@@ -59,17 +60,17 @@ public sealed class PriceModelLoadingTests() : IntegrationTestBase(new CampusMar
     }
 
     [Fact]
-    public async Task Given_ValidRequest_When_SuggestingWithTheRealModel_Then_ReturnsAPriceBelowListPriceWithRmseRange()
+    public async Task Given_ValidRequest_When_SuggestingWithTheRealModel_Then_ReturnsAPriceBelowListPriceWithRangeScaledToIt()
     {
         AuthenticateAs(TestIds.MemberId);
         var metadata = ReadCommittedMetadata();
-        var rmse = (decimal)metadata.Rmse;
+        var spread = Math.Round((decimal)metadata.Rmse * LaptopListPrice, 2);
 
         var body = await SuggestAsync(Laptop(ItemCondition.Good));
 
         Assert.InRange(body.SuggestedPrice, 0.01m, LaptopListPrice);
-        Assert.Equal(body.SuggestedPrice - rmse, body.MinPrice);
-        Assert.Equal(body.SuggestedPrice + rmse, body.MaxPrice);
+        Assert.Equal(body.SuggestedPrice - spread, body.MinPrice);
+        Assert.Equal(body.SuggestedPrice + spread, body.MaxPrice);
         Assert.Equal(SuggestionBasis.Model, body.Basis);
         Assert.Null(body.Warning);
         Assert.Equal(metadata.DataSource, body.ModelDataSource);

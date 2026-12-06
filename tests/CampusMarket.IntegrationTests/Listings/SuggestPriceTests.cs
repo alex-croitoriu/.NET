@@ -24,7 +24,7 @@ public sealed class SuggestPriceTests : IntegrationTestBase
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var body = await ReadBodyAsync<SuggestPriceResponse>(response);
         Assert.Equal(new SuggestPriceResponse(
-            1500m, 1400m, 1600m, "RON", SuggestionBasis.Model, null,
+            1500m, 1350m, 1650m, "RON", SuggestionBasis.Model, null,
             "synthetic", FakePricePredictor.ModelTrainedAt, Disclaimer), body);
     }
 
@@ -40,8 +40,8 @@ public sealed class SuggestPriceTests : IntegrationTestBase
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var body = await ReadBodyAsync<SuggestPriceResponse>(response);
         Assert.Equal(100m, body.SuggestedPrice);
-        Assert.Equal(0.01m, body.MinPrice);
-        Assert.Equal(200m, body.MaxPrice);
+        Assert.Equal(90m, body.MinPrice);
+        Assert.Equal(110m, body.MaxPrice);
         Assert.Equal(SuggestionBasis.ColdStart, body.Basis);
         Assert.Equal(
             "The model was trained on only 2 Other sales (at least 5 are needed), so this suggestion is a rough guess.",
@@ -52,6 +52,7 @@ public sealed class SuggestPriceTests : IntegrationTestBase
     public async Task Given_RangeReachingAboveListPrice_When_SuggestingPrice_Then_MaxPriceIsTheListPrice()
     {
         AuthenticateAs(TestIds.MemberId);
+        Factory.Pricing.RmseShare = 0.6m; // 75 ± 90 RON would reach 165, above the 150 RON list price
         var request = new SuggestPriceRequest(
             ListingCategory.ProblemSet, ItemCondition.New, 0, new ListPriceRequest(150m, "RON"));
 

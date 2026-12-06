@@ -3846,7 +3846,7 @@
     },
     {
       "name": "17 Listings - SuggestPrice",
-      "description": "POST /api/v{version}/listings/price-suggestion - suggests a price and a range (± the model's test RMSE) from category, condition, age in months and list price (what the item cost new). Nothing is saved. Uses the committed ML.NET model in Models/; the API answers 503 when it isn't loaded.",
+      "description": "POST /api/v{version}/listings/price-suggestion - suggests a price and a range (± the model's test RMSE as a share of the list price, never above the list price) from category, condition, age in months and list price (what the item cost new). Nothing is saved. Uses the committed ML.NET model in Models/; the API answers 503 when it isn't loaded.",
       "item": [
         {
           "name": "200 happy path: a suggestion below the list price, with a range",

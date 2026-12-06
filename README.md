@@ -125,10 +125,10 @@ sequenceDiagram
 ## 7. AI module: SuggestPrice (ML.NET)
 
 - **Model:** regression with FastTree (`Microsoft.ML.FastTree`).
-- **Features:** category, condition, product age in months, list price (what the item cost new). **Label:** the price it actually sold for.
+- **Features:** category, condition, product age in months, `log(list price)` (what the item cost new). **Label:** the retained share, `sold price ÷ list price` (0 to 1). The API converts it back: `suggested = share × list price`, never above the list price.
 - **Train tool:** `tools/CampusMarket.PriceTrainer` trains the model and writes `Models/price-model.zip` (the model) and `Models/price-model.json` (its metrics and the number of training sales per category). Both files are committed.
-- **Loading:** the API loads both files once at startup (`AddPricing` in `Infrastructure/Pricing`, paths in the `Pricing` section of `appsettings.json`, resolved against the content root) into a singleton `MlNetPricePredictor`, which rents a `PredictionEngine` from a pool for each prediction (an engine is not thread-safe). If a file is missing, the API logs a warning and still starts; the endpoint then answers **503**.
-- **Endpoint:** `POST /api/v1/listings/price-suggestion` (needs a token) returns a suggested price and a range (± the RMSE measured on the test set), `basis` (`Model` or `ColdStart`), an optional `warning`, which data the model was trained on and when, and a note that the seller sets the price. Nothing is saved.
+- **Loading:** the API loads both files once at startup, only if `price-model.json` says `"Target": "RetainedShare"` (`AddPricing` in `Infrastructure/Pricing`, paths in the `Pricing` section of `appsettings.json`, resolved against the content root) into a singleton `MlNetPricePredictor`, which rents a `PredictionEngine` from a pool for each prediction (an engine is not thread-safe). If a file is missing, or the model was trained for another target (an older model that predicted the price in RON), the API logs a warning and still starts; the endpoint then answers **503**.
+- **Endpoint:** `POST /api/v1/listings/price-suggestion` (needs a token) returns a suggested price and a range (± the share RMSE measured on the test set × the list price, so it scales with the item), `basis` (`Model` or `ColdStart`), an optional `warning`, which data the model was trained on and when, and a note that the seller sets the price. Nothing is saved.
 
 ### Synthetic data notice
 
@@ -163,20 +163,22 @@ dotnet run --project tools/CampusMarket.PriceTrainer -- train      # writes Mode
 
 ### Results
 
-Synthetic data, 1000 rows, seed 42, 80/20 train/test split. The baseline predicts the average sold price of the item's category.
+Combined data (1000 synthetic rows + 1 real sale), seed 42, 80/20 train/test split. Errors in RON are the predicted share × list price against the sold price. The baseline predicts the average sold price of the item's category.
 
-| Data | Rows | Model MAE | Model RMSE | Model R² | Baseline MAE | Baseline R² |
-|---|---|---|---|---|---|---|
-| synthetic | 1000 | 46.47 | 97.55 | 0.9880 | 202.17 | 0.7272 |
+| Data | Rows | Model MAE (RON) | Model RMSE (RON) | Model R² (RON) | Share RMSE | Baseline MAE | Baseline R² |
+|---|---|---|---|---|---|---|---|
+| combined | 1001 | 34.58 | 97.47 | 0.9878 | 0.039 | 215.64 | 0.6480 |
 
-The model beats the baseline: about a quarter of its error and a much higher R².
+The model beats the baseline: about a sixth of its error and a much higher R².
+
+**Why the share and not the price.** The first model predicted the sold price in RON. List prices go from 10 RON (problem sets) to 8000 RON (laptops), and 8-leaf trees mixed the two, so a new 50 RON problem set was suggested 323 RON. On the same test split, predicting the share instead lowers the MAE from 52.23 to 34.58 RON overall, from 103.29 to 39.85 RON for items 0–1 months old, and from 7.53 to 1.48 RON for items under 100 RON; no prediction is above the list price any more (the old model had 7 in 200).
 
 ### Pitfalls
 
 1. **Cold start.** One-hot encoding silently ignores a category the model never (or rarely) saw, so it would still return a confident-looking number. `price-model.json` stores the training sales per category; below `Pricing:MinSalesPerCategory` (5) the response has `basis: "ColdStart"` and a `warning`.
 2. **Synthetic data teaches its own rule.** R² ≈ 0.99 only shows that the model rediscovered the formula above. It says nothing about how well it would price real student sales.
-3. **Overfitting.** Train MAE is 26.16 against 46.47 on the test set. To keep the gap small: conservative FastTree settings (8 leaves, 100 trees, at least 10 rows per leaf), 5-fold cross-validation reported next to the test score, and training refuses to run on fewer than 30 rows.
-4. **One range for everything.** The range is ± one global RMSE (97.55 RON): far too wide for a 20 RON problem set (the lower bound is clamped at 0.01) and too narrow for a laptop worth thousands.
+3. **Overfitting.** Train MAE is 28.50 against 34.58 RON on the test set. To keep the gap small: conservative FastTree settings (8 leaves, 100 trees, at least 10 rows per leaf), 5-fold cross-validation reported next to the test score, and training refuses to run on fewer than 30 rows.
+4. **One range for everything** (fixed). The first model's range was ± one global RMSE in RON (about 100 RON): far too wide for a 20 RON problem set and too narrow for a laptop worth thousands. The error is now a share of the list price, so the range is about ±2 RON for a 50 RON problem set and ±200 RON for a 5000 RON laptop.
 5. **Label caveat.** `SoldPrice` equals the asking price at the time of sale (there is no negotiation in the app), so with real data the model learns accepted asking prices, not what buyers would have paid.
 6. **"List price"** means the original retail price (`OriginalPrice`), not the seller's asking price.
 

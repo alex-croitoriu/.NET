@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "CampusMarket - CQRS handlers, JWT auth, URL-segment API versioning",
-    "description": "18 folders covering every endpoint: Auth (login, /auth/me), 6 Members, 8 Listings and 1 Reservations slice. Routes are versioned by URL segment (/api/v{version}/...); the version comes from the apiVersion collection variable and every versioned response must report the api-supported-versions header.\n\nAuth: the collection sends Authorization: Bearer {{sellerToken}} by default. Folder 02 logs in three members and saves sellerToken, otherToken and buyerToken; requests acting as someone else override the auth with one of the others, and anonymous requests (sign-up, login, listing reads) use No Auth. Without a valid token, protected routes answer a bare 401 with WWW-Authenticate: Bearer.\n\nExpected failures come back as ProblemDetails (400 validation, 401 bad credentials on login, 403 not your resource, 404 not found, 409 conflict with the entity's current state).\n\nRun the collection top to bottom with the Collection Runner: folders are ordered by dependency and the tests save ids and tokens in collection variables. The API stores data in SQLite (campusmarket.db), so the first request picks a new runId and every run uses fresh emails; the collection can be re-run without resetting the database.\n\nBefore starting the API, set the JWT signing key (at least 32 bytes), e.g. dotnet user-secrets set \"Jwt:SigningKey\" \"<random 32+ characters>\".",
+    "description": "19 folders covering every endpoint: Auth (login, /auth/me), 6 Members, 8 Listings and 1 Reservations slice. Routes are versioned by URL segment (/api/v{version}/...); the version comes from the apiVersion collection variable and every versioned response must report the api-supported-versions header.\n\nAuth: the collection sends Authorization: Bearer {{sellerToken}} by default. Folder 02 logs in three members and saves sellerToken, otherToken and buyerToken; requests acting as someone else override the auth with one of the others, and anonymous requests (sign-up, login, listing reads) use No Auth. Without a valid token, protected routes answer a bare 401 with WWW-Authenticate: Bearer.\n\nExpected failures come back as ProblemDetails (400 validation, 401 bad credentials on login, 403 not your resource, 404 not found, 409 conflict with the entity's current state, 429 too many login attempts).\n\nRun the collection top to bottom with the Collection Runner: folders are ordered by dependency and the tests save ids and tokens in collection variables. The API stores data in SQLite (campusmarket.db), so the first request picks a new runId and every run uses fresh emails; the collection can be re-run without resetting the database.\n\nBefore starting the API, set the JWT signing key (at least 32 bytes), e.g. dotnet user-secrets set \"Jwt:SigningKey\" \"<random 32+ characters>\".\n\nLogin is rate limited per client IP (5 attempts per minute by default, every attempt counts). Folder 02 logs in 6 times, so start the API with a higher limit, as CI does: RateLimiting__Login__PermitLimit=10 dotnet run. Folder 19 runs last and uses up the window on purpose; wait a minute before running the collection again.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -21,10 +21,10 @@
         "type": "text/javascript",
         "exec": [
           "// Every request routed to a supported version must advertise it (ReportApiVersions = true).",
-          "// Exceptions: requests rejected before the versioned endpoint runs, i.e. a 401 from the auth middleware",
+          "// Exceptions: requests rejected before the versioned endpoint runs, i.e. a 401 from the auth middleware, a 429 from the rate limiter",
           "// and a 404 for a route that matches no endpoint, such as an id that is not a GUID (a problem details body without",
           "// a detail: only ToProblem() sets one).",
-          "const rejectedBeforeEndpoint = pm.response.code === 401 || (pm.response.code === 404 && pm.response.json().detail === undefined);",
+          "const rejectedBeforeEndpoint = pm.response.code === 401 || pm.response.code === 429 || (pm.response.code === 404 && pm.response.json().detail === undefined);",
           "if (pm.request.url.getPath().startsWith(\"/api/v\" + pm.collectionVariables.get(\"apiVersion\") + \"/\") && !rejectedBeforeEndpoint) {",
           "    pm.test(\"api-supported-versions header reports 1.0\", () => pm.expect(pm.response.headers.get(\"api-supported-versions\")).to.include(\"1.0\"));",
           "}"
@@ -4233,6 +4233,66 @@
                   "type": "string"
                 }
               ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "19 Auth - Login rate limit",
+      "description": "POST /api/v{version}/auth/login is limited per client IP (RateLimiting:Login in appsettings.json: 5 attempts per 60-second window; CI raises it so folder 02 fits). Every attempt counts, successful or not. This folder runs last because it uses up the window: it repeats a login with the correct password until the API answers 429, then checks the ProblemDetails body and the Retry-After header. Wait for the window to end before running the collection again.",
+      "item": [
+        {
+          "name": "429 edge case: logging in again and again is rejected, even with the correct password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Repeat this request until the limiter rejects it; give up after 50 attempts.",
+                  "const attempts = Number(pm.collectionVariables.get(\"loginAttempts\") || 0) + 1;",
+                  "pm.collectionVariables.set(\"loginAttempts\", attempts);",
+                  "if (pm.response.code === 200 && attempts < 50) {",
+                  "    pm.execution.setNextRequest(pm.info.requestName);",
+                  "    return;",
+                  "}",
+                  "pm.collectionVariables.unset(\"loginAttempts\");",
+                  "pm.test(\"429 Too Many Requests\", () => pm.response.to.have.status(429));",
+                  "pm.test(\"title is Too many requests\", () => pm.expect(pm.response.json().title).to.eql(\"Too many requests\"));",
+                  "const retryAfter = Number(pm.response.headers.get(\"Retry-After\"));",
+                  "pm.test(\"Retry-After says how many seconds to wait\", () => pm.expect(retryAfter).to.be.within(1, 60));",
+                  "pm.test(\"detail repeats the wait\", () => pm.expect(pm.response.json().detail).to.eql(`Too many attempts. Try again in ${retryAfter} seconds.`));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"alice.{{runId}}@campus.ro\",\n  \"password\": \"{{password}}\"\n}"
             }
           }
         }

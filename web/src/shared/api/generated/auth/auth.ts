@@ -57,7 +57,7 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 };
 
 /**
- * Exchanges email and password for a JWT access token. Send it as `Authorization: Bearer <accessToken>` until `expiresAt`.
+ * Exchanges email and password for a JWT access token. Send it as `Authorization: Bearer <accessToken>` until `expiresAt`. Limited to a few attempts per client IP per minute: further attempts get 429 with a `Retry-After` header.
  * @summary Log in
  */
 export const login = (
@@ -112,7 +112,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type LoginMutationVariables = {data: BodyType<LoginRequest>}
 
     /**
- * Exchanges email and password for a JWT access token. Send it as `Authorization: Bearer <accessToken>` until `expiresAt`.
+ * Exchanges email and password for a JWT access token. Send it as `Authorization: Bearer <accessToken>` until `expiresAt`. Limited to a few attempts per client IP per minute: further attempts get 429 with a `Retry-After` header.
  * @summary Log in
  */
 export const useLogin = <TError = ErrorType<ProblemDetails>,

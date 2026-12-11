@@ -72,6 +72,58 @@ public sealed class LoginTests : IntegrationTestBase
         Assert.Equal(1, await QueryDbAsync(db => db.Members.CountAsync()));
     }
 
+    // appsettings.json allows 5 login attempts per client IP per 60-second window; each test gets a fresh host,
+    // so a fresh limiter.
+    private const int LoginPermitLimit = 5;
+
+    [Fact]
+    public async Task Given_FiveFailedAttempts_When_LoggingInAgainWithCorrectPassword_Then_Returns429WithRetryAfter()
+    {
+        await SeedMemberAsync();
+        for (var attempt = 0; attempt < LoginPermitLimit; attempt++)
+        {
+            var failed = await Client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest("ana.pop@uaic.ro", "wrong-password"), Json);
+            Assert.Equal(HttpStatusCode.Unauthorized, failed.StatusCode);
+        }
+
+        var response = await Client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest("ana.pop@uaic.ro", CorrectPassword), Json);
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        var retryAfter = response.Headers.RetryAfter?.Delta;
+        Assert.NotNull(retryAfter);
+        Assert.InRange(retryAfter.Value, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(60));
+        await AssertProblemAsync(response, HttpStatusCode.TooManyRequests, "Too many requests",
+            $"Too many attempts. Try again in {(int)retryAfter.Value.TotalSeconds} seconds.");
+    }
+
+    [Fact]
+    public async Task Given_FiveSuccessfulLogins_When_LoggingInAgain_Then_Returns429()
+    {
+        await SeedMemberAsync();
+        for (var attempt = 0; attempt < LoginPermitLimit; attempt++)
+        {
+            var ok = await Client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest("ana.pop@uaic.ro", CorrectPassword), Json);
+            Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+        }
+
+        var response = await Client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest("ana.pop@uaic.ro", CorrectPassword), Json);
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Given_LoginLimitReached_When_CallingAnotherEndpoint_Then_ItIsNotLimited()
+    {
+        await SeedMemberAsync();
+        for (var attempt = 0; attempt <= LoginPermitLimit; attempt++)
+            await Client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest("ana.pop@uaic.ro", "wrong-password"), Json);
+
+        var response = await Client.GetAsync("/api/v1/listings");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
     private async Task<Member> SeedMemberAsync()
     {
         var passwordHash = Factory.Services.GetRequiredService<IPasswordHasher>().Hash(Password.Create(CorrectPassword).Value);

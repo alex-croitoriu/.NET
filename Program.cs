@@ -11,6 +11,7 @@ using CampusMarket.Infrastructure.ErrorHandling;
 using CampusMarket.Infrastructure.OpenApi;
 using CampusMarket.Infrastructure.Persistence;
 using CampusMarket.Infrastructure.Pricing;
+using CampusMarket.Infrastructure.RateLimiting;
 using CampusMarket.Infrastructure.Storage;
 using Microsoft.EntityFrameworkCore;
 using CampusMarket.Features.Reservations;
@@ -49,6 +50,8 @@ builder.Services.AddHandlers();
 
 builder.Services.AddErrorHandling();
 
+builder.Services.AddCampusMarketRateLimiting(builder.Configuration);
+
 var app = builder.Build();
 
 app.UseErrorHandling();
@@ -71,6 +74,9 @@ await using (var scope = app.Services.CreateAsyncScope())
 
 app.UseAuthentication();
 app.UseAuthorization();
+
+// After routing (implicit in WebApplication), so endpoint policies such as RequireRateLimiting("login") apply.
+app.UseRateLimiter();
 
 var apiVersionSet = app.NewApiVersionSet()
     .HasApiVersion(new ApiVersion(1, 0))

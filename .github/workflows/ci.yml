@@ -110,6 +110,8 @@ jobs:
       # Development serves /openapi/v1.json and seeds sample data; the collection creates its own data.
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__Default: Data Source=${{ github.workspace }}/ci.db
+      # The collection logs in 6 times (folder 02); the default login limit is 5 per minute per IP.
+      RateLimiting__Login__PermitLimit: 10
     steps:
       - uses: actions/checkout@v7
 

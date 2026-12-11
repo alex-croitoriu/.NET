@@ -26,6 +26,7 @@ A second-hand marketplace for students. Read this file first in every session; i
 - New behaviour gets unit and integration tests in the same change. `dotnet test tests/CampusMarket.UnitTests` fails below 100% coverage of Domain + handlers.
 - **After changing an endpoint, request or response:** run the API (`dotnet run`, Development) and `npm run gen:api` in `web/`, then fix the type errors it surfaces. Commit the regenerated client.
 - **Every error response is ProblemDetails.** Business failures go through `ToProblem()`; never `throw` for them and never catch a generic exception in a handler or endpoint. Unexpected exceptions are left to `Infrastructure/ErrorHandling/GlobalExceptionHandler` (500, fixed title, exception only logged): never put an exception message or stack trace in a response. Enforced by `tests/CampusMarket.IntegrationTests/ErrorHandling/ErrorHandlingTests.cs` and the problem-details checks in `OpenApiDocumentTests` and the Postman collection.
+- **Rate limiting** lives in `Infrastructure/RateLimiting` (limits in the `RateLimiting` section of `appsettings.json`, policy names in `Features/Common/RateLimitPolicies.cs`); an endpoint opts in with `.RequireRateLimiting(...)` and documents `.ProducesProblem(429)`. Rejections are ProblemDetails with `Retry-After`. `POST /auth/login` allows 5 attempts per IP per minute, so to run the Postman collection locally start the API with `RateLimiting__Login__PermitLimit=10`, as CI does.
 - Secrets (the JWT signing key) live in user secrets, never in the repo.
 
 ## Commands

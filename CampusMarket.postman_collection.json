@@ -4250,7 +4250,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "// Repeat this request until the limiter rejects it; give up after 50 attempts.",
+                  "// Repeat this request until the limiter rejects it; give up after 50 attempts. Logs in as the buyer (carla):",
+                  "// folder 06 changes alice's email and folder 18 deletes bob, so only carla's folder 02 credentials still work here.",
                   "const attempts = Number(pm.collectionVariables.get(\"loginAttempts\") || 0) + 1;",
                   "pm.collectionVariables.set(\"loginAttempts\", attempts);",
                   "if (pm.response.code === 200 && attempts < 50) {",
@@ -4292,7 +4293,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"alice.{{runId}}@campus.ro\",\n  \"password\": \"{{password}}\"\n}"
+              "raw": "{\n  \"email\": \"carla.{{runId}}@campus.ro\",\n  \"password\": \"{{password}}\"\n}"
             }
           }
         }

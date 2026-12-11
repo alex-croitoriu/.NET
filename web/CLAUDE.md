@@ -17,6 +17,7 @@ Don't add alternatives to these. Ask first if something seems missing.
 | Server state | TanStack Query |
 | Routing | React Router (data router, `src/app/router.tsx`) |
 | Toasts | sonner, through `src/shared/ui/sonner.tsx` |
+| Tests | Vitest + React Testing Library (jsdom), helpers in `src/test` (see Tests) |
 
 ## Commands
 
@@ -28,6 +29,7 @@ npm run lint       # oxlint, including the import-boundary rules below (warnings
 npm run lint:tailwind      # fails on non-canonical Tailwind classes; lint:tailwind:fix rewrites them
 npm run typecheck
 npm run build
+npm test           # Vitest, once (npm run test:watch to re-run on save)
 ```
 
 **`npm run check` must pass before a change is done.** A Claude Code Stop hook (`../.claude/hooks/check-web.mjs`, configured in `../.claude/settings.json`) runs it automatically whenever `web/` has uncommitted changes, and hands failures back to Claude to fix.
@@ -56,6 +58,7 @@ src/
                             + reveal.tsx (PageTransition, Reveal, RevealGroup, ContentSwap), field.tsx (Field)
     lib/                    utils (cn), motion presets, theme, auth token, formatters
     api/                    http.ts (axios + orval mutator), problem.ts, generated/
+  test/                     setup.ts, render.tsx (renderWithProviders), fake-api.ts (fakeApi): test helpers only
 ```
 
 Current features:
@@ -72,7 +75,8 @@ Current features:
 - Inside a feature, use **relative imports** (`./components/X`, `../hooks/use-session`).
 - `shared/` never imports from `features/` or `app/`.
 - `app/` composes features (via their `index.ts`) and `shared/`.
-- Only `src/shared/api/**` may import `axios`. `fetch` is banned everywhere.
+- Only `src/shared/api/**` and `src/test/**` (the fake API) may import `axios`. `fetch` is banned everywhere.
+- `src/test/` never imports from `features/` or `app/`.
 
 To add a feature, create `src/features/<name>/` with the folders above, export its routes from `index.ts`, and spread them into `src/app/router.tsx`. Name it after the backend feature it talks to.
 
@@ -170,6 +174,17 @@ The API uses JWT bearer auth only (no cookies or refresh tokens):
 - Registration is `POST /v1/members`, which returns no token, so the client signs in right after.
 
 The token lives in `localStorage` (`src/shared/lib/auth-token.ts`) and is cleared at `expiresAt`. Use `useSession()` / `useAuthToken()` from `@/features/members`. Wrap pages that need sign-in in the `ProtectedRoute` layout route.
+
+## Tests
+
+Unit and component tests use Vitest + React Testing Library in jsdom (`npm test`). They're not part of `npm run check`, so the Stop hook and CI don't run them yet: run `npm test` yourself before finishing a change that touches tested code.
+
+- **Where:** next to the code, as `<file>.test.ts` or `<file>.test.tsx`, with relative imports like the code itself. Import `describe`, `it`, `expect` and `vi` from `vitest` (no globals).
+- **Pure logic** (`shared/lib`, `listing-values.ts`, …) gets plain unit tests. Use `vi.useFakeTimers()` / `vi.setSystemTime()` for anything that reads the clock.
+- **Components and pages** render with `renderWithProviders(ui, { url, path })` (`src/test/render.tsx`): a fresh QueryClient without retries, a memory data router (check `router.state.location` for URL changes) and `MotionConfig`. Use the returned `user` (user-event) to click and type.
+- **Data comes from `fakeApi`** (`src/test/fake-api.ts`). It replaces the transport of the axios instance in `http.ts`, so the generated hooks, TanStack Query, the auth header and `problemMessage()` all run for real. Describe the server with `fakeApi.on('GET', '/v1/listings/:id', (req) => ({ body }))`, return `problem(status, detail)` for ProblemDetails errors and `deferred()` to hold a response for loading states, then assert requests with `fakeApi.calls(...)`. A request without a route fails and logs an error. **Never `vi.mock` the generated hooks or `http.ts`**: hand-written hook results break as soon as a component reads another field, and tests must survive refactors.
+- **Query like a user:** `getByRole(…, { name })`, `getByLabelText`, `getByText`. No snapshots, no class names, no test ids for things a user can see, no assertions on internal state.
+- `setup.ts` runs before every file: jest-dom matchers, cleanup and a cleared `localStorage` after each test, a fake API reset, stubs for `matchMedia`, `IntersectionObserver`, `ResizeObserver` and `scrollTo`, and `MotionGlobalConfig.skipAnimations` so content is on screen at once.
 
 ## Keeping these rules current
 

@@ -17,7 +17,7 @@ Don't add alternatives to these. Ask first if something seems missing.
 | Server state | TanStack Query |
 | Routing | React Router (data router, `src/app/router.tsx`) |
 | Toasts | sonner, through `src/shared/ui/sonner.tsx` |
-| Tests | Vitest + React Testing Library (jsdom), helpers in `src/test` (see Tests) |
+| Tests | Vitest + React Testing Library (jsdom), helpers in `src/test`; Playwright for end-to-end tests in `e2e/` (see Tests) |
 
 ## Commands
 
@@ -30,11 +30,12 @@ npm run lint:tailwind      # fails on non-canonical Tailwind classes; lint:tailw
 npm run typecheck
 npm run build
 npm test           # Vitest, once (npm run test:watch to re-run on save)
+npm run test:e2e   # Playwright; starts its own API and dev server (see Tests). First time: npx playwright install chromium
 ```
 
 **`npm run check` must pass before a change is done.** A Claude Code Stop hook (`../.claude/hooks/check-web.mjs`, configured in `../.claude/settings.json`) runs it automatically whenever `web/` has uncommitted changes, and hands failures back to Claude to fix.
 
-`tsconfig.node.json` lists `vite.config.ts` under `"files"`, not `"include"`: TypeScript 7 resolves `include` by listing the folder, and while OneDrive syncs `web/` that listing can come back empty (`TS18003: No inputs were found`). Name single files in `"files"`.
+`tsconfig.node.json` lists `vite.config.ts`, `playwright.config.ts` and each file in `e2e/` under `"files"`, not `"include"` (add new e2e files there): TypeScript 7 resolves `include` by listing the folder, and while OneDrive syncs `web/` that listing can come back empty (`TS18003: No inputs were found`). Name single files in `"files"`.
 
 `gen:api` reads `http://localhost:5080/openapi/v1.json`, which the API serves in Development only. Start the API first (`dotnet run` from the repo root), or point at another instance with `OPENAPI_URL=… npm run gen:api`.
 
@@ -185,6 +186,15 @@ Unit and component tests use Vitest + React Testing Library in jsdom (`npm test`
 - **Data comes from `fakeApi`** (`src/test/fake-api.ts`). It replaces the transport of the axios instance in `http.ts`, so the generated hooks, TanStack Query, the auth header and `problemMessage()` all run for real. Describe the server with `fakeApi.on('GET', '/v1/listings/:id', (req) => ({ body }))`, return `problem(status, detail)` for ProblemDetails errors and `deferred()` to hold a response for loading states, then assert requests with `fakeApi.calls(...)`. A request without a route fails and logs an error. **Never `vi.mock` the generated hooks or `http.ts`**: hand-written hook results break as soon as a component reads another field, and tests must survive refactors.
 - **Query like a user:** `getByRole(…, { name })`, `getByLabelText`, `getByText`. No snapshots, no class names, no test ids for things a user can see, no assertions on internal state.
 - `setup.ts` runs before every file: jest-dom matchers, cleanup and a cleared `localStorage` after each test, a fake API reset, stubs for `matchMedia`, `IntersectionObserver`, `ResizeObserver` and `scrollTo`, and `MotionGlobalConfig.skipAnimations` so content is on screen at once.
+
+### End-to-end tests (Playwright)
+
+`npm run test:e2e` runs `e2e/*.spec.ts` in Chromium against the real app. Locally only for now: CI doesn't run it. Install the browser once with `npx playwright install chromium`.
+
+- **Its own servers.** `playwright.config.ts` starts the API (`dotnet run`, Development) and Vite on the ports in `e2e/ports.ts` (5081 / 5174), next to the usual ones, so your running `dotnet run` / `npm run dev` and their database are never touched. The API gets the same settings as CI's api-contract job: its own SQLite file (`campusmarket-e2e.db` in the system temp folder), a throwaway JWT key and a looser login rate limit. The first run builds the API, so it takes longer.
+- **Each test makes its own data** through the API helpers in `e2e/api.ts` (`aMember`, `registerAndSignIn`, `publishListing`, unique names from `unique()`), then uses the browser only for the flow it's about. Never rely on the Development seed data or on another test: tests run in parallel and again on the same database.
+- Query like a user here too (`getByRole`, `getByLabel`). A text that appears both in a toast and on the page is scoped to its region (`getByRole('main')`, `getByRole('region', { name: /Notifications/ })`).
+- A failure leaves a screenshot and a trace in `test-results/` (`npx playwright show-trace …`) and an HTML report in `playwright-report/`; both are ignored by git.
 
 ## Keeping these rules current
 

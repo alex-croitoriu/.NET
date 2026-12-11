@@ -43,6 +43,7 @@ npm run dev                     # http://localhost:5173, /api proxied to the API
 npm run gen:api                 # regenerate the API client (API must be running)
 npm run check                   # typecheck + lint + Tailwind classes (required before finishing)
 npm test                        # Vitest unit and component tests (see web/CLAUDE.md, Tests)
+npm run test:e2e                # Playwright end-to-end tests; starts its own API (:5081) and dev server (:5174)
 npm run lint:tailwind:fix       # rewrite non-canonical Tailwind classes
 ```
 

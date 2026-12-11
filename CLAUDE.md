@@ -8,7 +8,7 @@ A second-hand marketplace for students. Read this file first in every session; i
 | --- | --- |
 | `Features/`, `Domain/`, `Infrastructure/`, `Program.cs` | ASP.NET Core 10 API, vertical slices (CQRS handlers, `Result`, one `ToProblem()` mapping, JWT auth, EF Core + SQLite) |
 | `tests/` | `CampusMarket.UnitTests` (100% coverage of Domain + handlers, enforced) and `CampusMarket.IntegrationTests` (HTTP + SQLite) |
-| `web/` | React client. **Its own rules are in [`web/CLAUDE.md`](web/CLAUDE.md).** |
+| `web/` | React client, with Vitest tests next to the code. **Its own rules are in [`web/CLAUDE.md`](web/CLAUDE.md).** |
 | `.claude/skills/` | Project skills (see below) |
 
 ## Frontend work (anything under `web/`)
@@ -42,6 +42,8 @@ npm install
 npm run dev                     # http://localhost:5173, /api proxied to the API
 npm run gen:api                 # regenerate the API client (API must be running)
 npm run check                   # typecheck + lint + Tailwind classes (required before finishing)
+npm test                        # Vitest unit and component tests (see web/CLAUDE.md, Tests)
+npm run test:e2e                # Playwright end-to-end tests; starts its own API (:5081) and dev server (:5174)
 npm run lint:tailwind:fix       # rewrite non-canonical Tailwind classes
 ```
 

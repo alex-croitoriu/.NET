@@ -1,6 +1,6 @@
 # Courses summary
 
-This file is a reference for Claude. It summarizes the principles, patterns and common mistakes from lectures 01–06. Every change to the project should follow these rules.
+This file is a reference for Claude. It summarizes the principles, patterns and common mistakes from lectures 01–08. Every change to the project should follow these rules.
 
 ---
 
@@ -145,3 +145,86 @@ This file is a reference for Claude. It summarizes the principles, patterns and 
      * `ErrorType.Conflict` $\rightarrow$ **409 Conflict**
 5. **Assembly Scanning for DI (`AddHandlers`):**
    * Scans the assembly once at startup using reflection to find all non-abstract classes implementing `ICommandHandler<,>` and registers them as **Scoped** (matching the `DbContext` lifetime), without needing third-party libraries like MediatR.
+
+---
+
+## Lecture 07: CQRS Queries
+**Core Theme:** The read side of CQRS: dedicated query handlers that read the `DbContext` directly, with projections, `AsNoTracking`, stable pagination, optional filters and no N+1.
+
+### Key Concepts
+1. **Query & Handler Contracts:**
+   * **Query:** A `sealed record` implementing the marker interface `IQuery<TResult>`; it reads and changes nothing (e.g., `public sealed record GetEventByIdQuery(Guid EventId) : IQuery<EventDetails>;`).
+   * **Handler:** `IQueryHandler<in TQuery, TResult>` with `Task<Result<TResult>> Handle(TQuery, CancellationToken)`, the same `Result` as commands, so errors stay values.
+   * `AddHandlers` scans for both contracts: `Type[] handlerContracts = [typeof(ICommandHandler<,>), typeof(IQueryHandler<,>)];`.
+   * The flow is unchanged: thin endpoint $\rightarrow$ handler $\rightarrow$ `Result` $\rightarrow$ `TypedResults.Ok(...)` or `error.ToProblem()` (e.g., `NotFound` $\rightarrow$ **404**).
+2. **No Repository on Reads (Projection + `AsNoTracking`):**
+   * Query handlers inject the `DbContext` directly, not repositories or domain entities.
+   * Always `.AsNoTracking()` and `.Select(e => new EventDetails(...))` into a slice-specific DTO: EF emits a `SELECT` with only the needed columns and tracks nothing.
+   * A missing row (`FirstOrDefaultAsync` returns `null`) $\rightarrow$ return the domain `NotFound` error (e.g., `EventErrors.NotFound`).
+   * Joins are projected straight into the DTO too (e.g., `Registrations` join `Events` $\rightarrow$ `MyRegistration`). Check that the parent exists first (`db.Participants.AnyAsync(...)`, else `ParticipantErrors.NotFound`) so an unknown parent is a 404, not an empty list.
+3. **Stable Pagination (`PagedResult<T>`):**
+   * `PagedResult<T>(Items, Page, PageSize, TotalCount)` with computed `TotalPages` (`TotalCount / PageSize`, rounded up).
+   * Clamp input: `page = Math.Max(query.Page, 1)`, `pageSize = Math.Clamp(query.PageSize, 1, MaxPageSize)` (`MaxPageSize = 100`); endpoint defaults are `page = 1`, `pageSize = 20`.
+   * **Rule:** `Skip`/`Take` are meaningless without `ORDER BY`. Always order with a unique tiebreaker: `.OrderBy(e => e.Range.StartUtc).ThenBy(e => e.Id)`.
+   * `TotalCount` comes from a separate `CountAsync` over the **filtered** query, before `Skip`/`Take`.
+4. **Optional Filters on `IQueryable`:**
+   * Query parameters are nullable (`EventType? Type`, `DateTime? FromUtc`, ...), bound with `[AsParameters]` on a request record and mapped to the query; a `null` filter is skipped: `if (query.Type is { } type) events = events.Where(e => e.Type == type);`.
+   * `Where` composes; SQL runs only at `CountAsync` / `ToListAsync`.
+   * **Interval filter:** an event is included if it overlaps `[from, to]` (ends at or after `from` and starts at or before `to`); each bound is optional; `DateTime` values from the query string are normalized to UTC.
+5. **The N+1 Problem:**
+   * **Wrong:** load the list, then query related data per item in a loop (1 + N queries).
+   * **Right:** express derived values inside `Select` (e.g., `e.Registrations.Count(r => r.Status == RegistrationStatus.Confirmed)`), which EF translates into a single `SELECT` with a subquery.
+
+### Common Mistakes
+| Mistake | Why it hurts | Fix |
+| --- | --- | --- |
+| `Skip`/`Take` without `OrderBy` | pages have no guaranteed order | `OrderBy` + `ThenBy(Id)` |
+| `Count` inside a loop | N+1: one extra query per item | `Count` inside `Select` |
+| Reading the whole entity | EF tracks objects you never modify | `AsNoTracking` + `Select` into a DTO |
+
+---
+
+## Lecture 08: Validation and API Errors
+**Core Theme:** Validating request shape at the edge with an endpoint filter, and returning one uniform `ProblemDetails` (RFC 9457) shape for 400, 404, 409 and 500.
+
+### Key Concepts
+1. **Shape vs. Business Validation:**
+   * **Shape** (empty field, length, minimum value, `Guid.Empty`) is checked at the API edge, on the request.
+   * **Business rules** (e.g., "must not start in the past") stay in the domain (`Event.Create`) and come back as `Result` errors. **Never** duplicate them in `Validate()`: they would be bypassed through other paths.
+2. **Self-Validating Requests (`IValidatable`):**
+   * The request record implements `IValidatable` with `IDictionary<string, string[]> Validate()`, returning field $\rightarrow$ messages.
+   * `ValidationErrors.Add(nameof(Title), "...")` converts field names to camelCase so they match the JSON (`Title` $\rightarrow$ `title`). Max lengths reuse domain constants (e.g., `Event.MaxTitleLength`).
+   * A missing `Guid` field deserializes to `Guid.Empty`, so check for it explicitly.
+3. **Endpoint Filter (`ValidationFilter<TRequest>`):**
+   * Generic `IEndpointFilter` where `TRequest : class, IValidatable`; finds the request in `context.Arguments`, and:
+     * missing/invalid body $\rightarrow$ `ValidationProblem` with key `body`;
+     * errors $\rightarrow$ `TypedResults.ValidationProblem(errors)` $\rightarrow$ **400**;
+     * otherwise `await next(context)`, so the handler only ever sees shape-valid data.
+   * Attached with one line per endpoint: `.AddEndpointFilter<ValidationFilter<CreateEventRequest>>()` (on every endpoint with a body: create, update, register, ...).
+4. **Domain Errors as `ProblemDetails` (`ToProblem`):**
+   * The single mapping: `Validation` $\rightarrow$ **400**, `NotFound` $\rightarrow$ **404**, `Conflict` $\rightarrow$ **409**, anything else $\rightarrow$ **500**.
+   * `TypedResults.Problem(detail: error.Message, statusCode: status, title: error.Code, extensions: { ["code"] = error.Code })`.
+   * Endpoints declare `Results<Created<TResponse>, ProblemHttpResult>` (or `Ok<...>`).
+5. **Global Exception Handler (safety net):**
+   * `GlobalExceptionHandler : IExceptionHandler` logs the exception on the server and writes a `ProblemDetails` with **500** and a fixed title through `IProblemDetailsService`.
+   * **Never** return the exception message or stack trace to the client. Business errors are `Result`s, never exceptions (an exception for a business error ends up as a 500).
+6. **`Program.cs` Wiring:**
+   ```csharp
+   builder.Services.AddProblemDetails();
+   builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+   builder.Services.AddOpenApi();
+   var app = builder.Build();
+   app.UseExceptionHandler();   // before the endpoints
+   app.UseStatusCodePages();    // body for responses that have none (e.g., route 404)
+   if (app.Environment.IsDevelopment()) app.MapOpenApi();   // /openapi/v1.json
+   ```
+7. **Postman Error Tests:**
+   * The collection covers the error paths, not just the happy path: validation **400** (empty title, capacity 0), not found **404** (`{{$guid}}`), conflict **409** (registering twice), plus the **201** success.
+   * Tests assert the status code and that the body is `ProblemDetails` (has a `status` property).
+
+### Common Mistakes
+| Mistake | Why it hurts | Fix |
+| --- | --- | --- |
+| Business rules in `Validate()` | duplicated and bypassed through other paths | keep them in the domain (`Event.Create`) |
+| Exception for a business error | lands in the global handler as a 500 | `Result` + `Error`, mapped by `ToProblem` |
+| Exception message returned to the client | exposes server internals | global handler returns a fixed title, logs the details |

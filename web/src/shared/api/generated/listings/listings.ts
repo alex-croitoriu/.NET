@@ -90,7 +90,7 @@ export const createListing = (
 
 export const getCreateListingMutationKey = () => ['createListing'] as const;
 
-export const getCreateListingMutationOptions = <TError = ErrorType<ProblemDetails | void>,
+export const getCreateListingMutationOptions = <TError = ErrorType<ProblemDetails>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createListing>>, TError,CreateListingMutationVariables, TContext>, request?: SecondParameter<typeof http>}
 ): UseMutationOptions<Awaited<ReturnType<typeof createListing>>, TError,CreateListingMutationVariables, TContext> => {
 
@@ -119,14 +119,14 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type CreateListingMutationResult = NonNullable<Awaited<ReturnType<typeof createListing>>>
     export type CreateListingMutationBody = BodyType<CreateListingRequest>
-    export type CreateListingMutationError = ErrorType<ProblemDetails | void>
+    export type CreateListingMutationError = ErrorType<ProblemDetails>
     export type CreateListingMutationVariables = {data: BodyType<CreateListingRequest>}
 
     /**
  * Creates a Draft listing with you as the seller. `currency` defaults to RON; `originalPrice` must use the same currency and `purchasedOn` cannot be in the future. Publish it to make it reservable.
  * @summary Create a listing
  */
-export const useCreateListing = <TError = ErrorType<ProblemDetails | void>,
+export const useCreateListing = <TError = ErrorType<ProblemDetails>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createListing>>, TError,CreateListingMutationVariables, TContext>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof createListing>>,
@@ -263,7 +263,7 @@ export const publishListing = (
 
 export const getPublishListingMutationKey = () => ['publishListing'] as const;
 
-export const getPublishListingMutationOptions = <TError = ErrorType<void | ProblemDetails>,
+export const getPublishListingMutationOptions = <TError = ErrorType<ProblemDetails>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof publishListing>>, TError,PublishListingMutationVariables, TContext>, request?: SecondParameter<typeof http>}
 ): UseMutationOptions<Awaited<ReturnType<typeof publishListing>>, TError,PublishListingMutationVariables, TContext> => {
 
@@ -292,14 +292,14 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type PublishListingMutationResult = NonNullable<Awaited<ReturnType<typeof publishListing>>>
 
-    export type PublishListingMutationError = ErrorType<void | ProblemDetails>
+    export type PublishListingMutationError = ErrorType<ProblemDetails>
     export type PublishListingMutationVariables = {id: string}
 
     /**
  * Moves your Draft listing to Active so buyers can reserve it. Only the seller can publish, and only from Draft.
  * @summary Publish a listing
  */
-export const usePublishListing = <TError = ErrorType<void | ProblemDetails>,
+export const usePublishListing = <TError = ErrorType<ProblemDetails>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof publishListing>>, TError,PublishListingMutationVariables, TContext>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof publishListing>>,
@@ -438,7 +438,7 @@ export const updateListing = (
 
 export const getUpdateListingMutationKey = () => ['updateListing'] as const;
 
-export const getUpdateListingMutationOptions = <TError = ErrorType<ProblemDetails | void>,
+export const getUpdateListingMutationOptions = <TError = ErrorType<ProblemDetails>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateListing>>, TError,UpdateListingMutationVariables, TContext>, request?: SecondParameter<typeof http>}
 ): UseMutationOptions<Awaited<ReturnType<typeof updateListing>>, TError,UpdateListingMutationVariables, TContext> => {
 
@@ -467,14 +467,14 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type UpdateListingMutationResult = NonNullable<Awaited<ReturnType<typeof updateListing>>>
     export type UpdateListingMutationBody = BodyType<UpdateListingRequest>
-    export type UpdateListingMutationError = ErrorType<ProblemDetails | void>
+    export type UpdateListingMutationError = ErrorType<ProblemDetails>
     export type UpdateListingMutationVariables = {id: string;data: BodyType<UpdateListingRequest>}
 
     /**
  * Replaces the details of your listing. Reserved and Sold listings cannot be edited (400). 409 when someone else changed it at the same time.
  * @summary Update a listing
  */
-export const useUpdateListing = <TError = ErrorType<ProblemDetails | void>,
+export const useUpdateListing = <TError = ErrorType<ProblemDetails>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateListing>>, TError,UpdateListingMutationVariables, TContext>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateListing>>,
@@ -505,7 +505,7 @@ export const deleteListing = (
 
 export const getDeleteListingMutationKey = () => ['deleteListing'] as const;
 
-export const getDeleteListingMutationOptions = <TError = ErrorType<void | ProblemDetails>,
+export const getDeleteListingMutationOptions = <TError = ErrorType<ProblemDetails>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteListing>>, TError,DeleteListingMutationVariables, TContext>, request?: SecondParameter<typeof http>}
 ): UseMutationOptions<Awaited<ReturnType<typeof deleteListing>>, TError,DeleteListingMutationVariables, TContext> => {
 
@@ -534,14 +534,14 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type DeleteListingMutationResult = NonNullable<Awaited<ReturnType<typeof deleteListing>>>
 
-    export type DeleteListingMutationError = ErrorType<void | ProblemDetails>
+    export type DeleteListingMutationError = ErrorType<ProblemDetails>
     export type DeleteListingMutationVariables = {id: string}
 
     /**
  * Deletes your Draft or Active listing. Reserved and Sold listings cannot be deleted (409).
  * @summary Delete a listing
  */
-export const useDeleteListing = <TError = ErrorType<void | ProblemDetails>,
+export const useDeleteListing = <TError = ErrorType<ProblemDetails>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteListing>>, TError,DeleteListingMutationVariables, TContext>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof deleteListing>>,
@@ -572,7 +572,7 @@ export const reserveListing = (
 
 export const getReserveListingMutationKey = () => ['reserveListing'] as const;
 
-export const getReserveListingMutationOptions = <TError = ErrorType<ProblemDetails | void>,
+export const getReserveListingMutationOptions = <TError = ErrorType<ProblemDetails>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reserveListing>>, TError,ReserveListingMutationVariables, TContext>, request?: SecondParameter<typeof http>}
 ): UseMutationOptions<Awaited<ReturnType<typeof reserveListing>>, TError,ReserveListingMutationVariables, TContext> => {
 
@@ -601,14 +601,14 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type ReserveListingMutationResult = NonNullable<Awaited<ReturnType<typeof reserveListing>>>
 
-    export type ReserveListingMutationError = ErrorType<ProblemDetails | void>
+    export type ReserveListingMutationError = ErrorType<ProblemDetails>
     export type ReserveListingMutationVariables = {id: string}
 
     /**
  * Reserves an Active listing for you for 48 hours. 409 when it is your own listing, it is not Active, you already hold 3 active reservations, or another buyer reserved it at the same moment.
  * @summary Reserve a listing
  */
-export const useReserveListing = <TError = ErrorType<ProblemDetails | void>,
+export const useReserveListing = <TError = ErrorType<ProblemDetails>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reserveListing>>, TError,ReserveListingMutationVariables, TContext>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof reserveListing>>,
@@ -639,7 +639,7 @@ export const confirmSale = (
 
 export const getConfirmSaleMutationKey = () => ['confirmSale'] as const;
 
-export const getConfirmSaleMutationOptions = <TError = ErrorType<void | ProblemDetails>,
+export const getConfirmSaleMutationOptions = <TError = ErrorType<ProblemDetails>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmSale>>, TError,ConfirmSaleMutationVariables, TContext>, request?: SecondParameter<typeof http>}
 ): UseMutationOptions<Awaited<ReturnType<typeof confirmSale>>, TError,ConfirmSaleMutationVariables, TContext> => {
 
@@ -668,14 +668,14 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type ConfirmSaleMutationResult = NonNullable<Awaited<ReturnType<typeof confirmSale>>>
 
-    export type ConfirmSaleMutationError = ErrorType<void | ProblemDetails>
+    export type ConfirmSaleMutationError = ErrorType<ProblemDetails>
     export type ConfirmSaleMutationVariables = {id: string}
 
     /**
  * Marks your Reserved listing as Sold to the buyer holding the active reservation. Only the seller can confirm, and only while the listing is Reserved.
  * @summary Confirm the sale
  */
-export const useConfirmSale = <TError = ErrorType<void | ProblemDetails>,
+export const useConfirmSale = <TError = ErrorType<ProblemDetails>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmSale>>, TError,ConfirmSaleMutationVariables, TContext>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof confirmSale>>,
@@ -713,7 +713,7 @@ if(addListingPhotoBody.file !== undefined) {
 
 export const getAddListingPhotoMutationKey = () => ['addListingPhoto'] as const;
 
-export const getAddListingPhotoMutationOptions = <TError = ErrorType<ProblemDetails | void>,
+export const getAddListingPhotoMutationOptions = <TError = ErrorType<ProblemDetails>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addListingPhoto>>, TError,AddListingPhotoMutationVariables, TContext>, request?: SecondParameter<typeof http>}
 ): UseMutationOptions<Awaited<ReturnType<typeof addListingPhoto>>, TError,AddListingPhotoMutationVariables, TContext> => {
 
@@ -742,14 +742,14 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type AddListingPhotoMutationResult = NonNullable<Awaited<ReturnType<typeof addListingPhoto>>>
     export type AddListingPhotoMutationBody = BodyType<AddListingPhotoBody>
-    export type AddListingPhotoMutationError = ErrorType<ProblemDetails | void>
+    export type AddListingPhotoMutationError = ErrorType<ProblemDetails>
     export type AddListingPhotoMutationVariables = {id: string;data: BodyType<AddListingPhotoBody>}
 
     /**
  * Uploads one photo for your Draft or Active listing as multipart/form-data, in the `file` field. JPEG, PNG or WebP (detected from the file's content), at most 5 MB, and at most 5 photos per listing. The first photo is the cover. 409 when the listing is Reserved or Sold, already has 5 photos, or was changed at the same moment.
  * @summary Add a photo to a listing
  */
-export const useAddListingPhoto = <TError = ErrorType<ProblemDetails | void>,
+export const useAddListingPhoto = <TError = ErrorType<ProblemDetails>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addListingPhoto>>, TError,AddListingPhotoMutationVariables, TContext>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof addListingPhoto>>,
@@ -781,7 +781,7 @@ export const removeListingPhoto = (
 
 export const getRemoveListingPhotoMutationKey = () => ['removeListingPhoto'] as const;
 
-export const getRemoveListingPhotoMutationOptions = <TError = ErrorType<void | ProblemDetails>,
+export const getRemoveListingPhotoMutationOptions = <TError = ErrorType<ProblemDetails>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeListingPhoto>>, TError,RemoveListingPhotoMutationVariables, TContext>, request?: SecondParameter<typeof http>}
 ): UseMutationOptions<Awaited<ReturnType<typeof removeListingPhoto>>, TError,RemoveListingPhotoMutationVariables, TContext> => {
 
@@ -810,14 +810,14 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type RemoveListingPhotoMutationResult = NonNullable<Awaited<ReturnType<typeof removeListingPhoto>>>
 
-    export type RemoveListingPhotoMutationError = ErrorType<void | ProblemDetails>
+    export type RemoveListingPhotoMutationError = ErrorType<ProblemDetails>
     export type RemoveListingPhotoMutationVariables = {id: string;photoId: string}
 
     /**
  * Deletes one photo of your Draft or Active listing. 409 when the listing is Reserved or Sold, or was changed at the same moment.
  * @summary Remove a photo from a listing
  */
-export const useRemoveListingPhoto = <TError = ErrorType<void | ProblemDetails>,
+export const useRemoveListingPhoto = <TError = ErrorType<ProblemDetails>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeListingPhoto>>, TError,RemoveListingPhotoMutationVariables, TContext>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof removeListingPhoto>>,
@@ -963,7 +963,7 @@ export const suggestPrice = (
 
 export const getSuggestPriceMutationKey = () => ['suggestPrice'] as const;
 
-export const getSuggestPriceMutationOptions = <TError = ErrorType<ProblemDetails | void>,
+export const getSuggestPriceMutationOptions = <TError = ErrorType<ProblemDetails>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof suggestPrice>>, TError,SuggestPriceMutationVariables, TContext>, request?: SecondParameter<typeof http>}
 ): UseMutationOptions<Awaited<ReturnType<typeof suggestPrice>>, TError,SuggestPriceMutationVariables, TContext> => {
 
@@ -992,14 +992,14 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type SuggestPriceMutationResult = NonNullable<Awaited<ReturnType<typeof suggestPrice>>>
     export type SuggestPriceMutationBody = BodyType<SuggestPriceRequest>
-    export type SuggestPriceMutationError = ErrorType<ProblemDetails | void>
+    export type SuggestPriceMutationError = ErrorType<ProblemDetails>
     export type SuggestPriceMutationVariables = {data: BodyType<SuggestPriceRequest>}
 
     /**
  * Suggests a selling price and a range from the item's category, condition, age in months (0 to 240) and list price, i.e. what it cost new. Only RON is supported; `listPrice.currency` defaults to it. The suggestion and the top of the range are never above the list price. Nothing is saved: the seller still sets the price. `basis` is `ColdStart`, with a `warning`, when the model saw few sales of that category. 503 when the price model is not loaded.
  * @summary Suggest a price for an item
  */
-export const useSuggestPrice = <TError = ErrorType<ProblemDetails | void>,
+export const useSuggestPrice = <TError = ErrorType<ProblemDetails>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof suggestPrice>>, TError,SuggestPriceMutationVariables, TContext>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof suggestPrice>>,

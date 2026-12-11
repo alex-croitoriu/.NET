@@ -144,13 +144,9 @@ public sealed class OpenApiDocumentTests : IntegrationTestBase
         {
             foreach (var response in o.Operation.GetProperty("responses").EnumerateObject().Where(r => r.Name.StartsWith('4')))
             {
-                // A 401 from the JWT middleware has no body; every other error goes through ToProblem().
-                if (!response.Value.TryGetProperty("content", out var content))
-                {
-                    Assert.Equal("401", response.Name);
-                    continue;
-                }
-
+                // ToProblem() for business failures, UseStatusCodePages for the JWT middleware's 401.
+                Assert.True(response.Value.TryGetProperty("content", out var content),
+                    $"{o.Method} {o.Path} {response.Name} documents no body");
                 Assert.True(content.TryGetProperty("application/problem+json", out _),
                     $"{o.Method} {o.Path} {response.Name} is not problem details");
             }

@@ -13,8 +13,12 @@ public sealed class FakePricePredictor : IPricePredictor
 
     public bool IsAvailable { get; set; } = true;
 
+    // Set to make Predict throw, as a stand-in for any unexpected failure inside a handler.
+    public Exception? ThrowOnPredict { get; set; }
+
     // Half of what the item cost new.
-    public PricePrediction Predict(PricingFeatures features) => new(features.ListPrice.Amount / 2);
+    public PricePrediction Predict(PricingFeatures features) =>
+        ThrowOnPredict is { } exception ? throw exception : new(features.ListPrice.Amount / 2);
 
     // A range of ± 5% of the list price unless a test sets another share.
     public decimal RmseShare { get; set; } = 0.05m;

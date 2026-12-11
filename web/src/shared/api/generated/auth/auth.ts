@@ -151,7 +151,7 @@ export const getGetCurrentMemberQueryKey = () => {
     }
 
 
-export const getGetCurrentMemberQueryOptions = <TData = Awaited<ReturnType<typeof getCurrentMember>>, TError = ErrorType<void | ProblemDetails>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCurrentMember>>, TError, TData>>, request?: SecondParameter<typeof http>}
+export const getGetCurrentMemberQueryOptions = <TData = Awaited<ReturnType<typeof getCurrentMember>>, TError = ErrorType<ProblemDetails>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCurrentMember>>, TError, TData>>, request?: SecondParameter<typeof http>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -170,14 +170,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 }
 
 export type GetCurrentMemberQueryResult = NonNullable<Awaited<ReturnType<typeof getCurrentMember>>>
-export type GetCurrentMemberQueryError = ErrorType<void | ProblemDetails>
+export type GetCurrentMemberQueryError = ErrorType<ProblemDetails>
 
 
 /**
  * Returns the member identified by the access token.
  * @summary Get the logged-in member
  */
-export function useGetCurrentMember<TData = Awaited<ReturnType<typeof getCurrentMember>>, TError = ErrorType<void | ProblemDetails>>(
+export function useGetCurrentMember<TData = Awaited<ReturnType<typeof getCurrentMember>>, TError = ErrorType<ProblemDetails>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCurrentMember>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getCurrentMember>>,
@@ -191,7 +191,7 @@ export function useGetCurrentMember<TData = Awaited<ReturnType<typeof getCurrent
  * Returns the member identified by the access token.
  * @summary Get the logged-in member
  */
-export function useGetCurrentMember<TData = Awaited<ReturnType<typeof getCurrentMember>>, TError = ErrorType<void | ProblemDetails>>(
+export function useGetCurrentMember<TData = Awaited<ReturnType<typeof getCurrentMember>>, TError = ErrorType<ProblemDetails>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCurrentMember>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getCurrentMember>>,
@@ -205,7 +205,7 @@ export function useGetCurrentMember<TData = Awaited<ReturnType<typeof getCurrent
  * Returns the member identified by the access token.
  * @summary Get the logged-in member
  */
-export function useGetCurrentMember<TData = Awaited<ReturnType<typeof getCurrentMember>>, TError = ErrorType<void | ProblemDetails>>(
+export function useGetCurrentMember<TData = Awaited<ReturnType<typeof getCurrentMember>>, TError = ErrorType<ProblemDetails>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCurrentMember>>, TError, TData>>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
@@ -213,7 +213,7 @@ export function useGetCurrentMember<TData = Awaited<ReturnType<typeof getCurrent
  * Returns the member identified by the access token.
  * @summary Get the logged-in member
  */
-export function useGetCurrentMember<TData = Awaited<ReturnType<typeof getCurrentMember>>, TError = ErrorType<void | ProblemDetails>>(
+export function useGetCurrentMember<TData = Awaited<ReturnType<typeof getCurrentMember>>, TError = ErrorType<ProblemDetails>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCurrentMember>>, TError, TData>>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {

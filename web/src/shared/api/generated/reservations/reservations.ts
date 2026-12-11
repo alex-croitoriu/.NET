@@ -50,7 +50,7 @@ export const cancelReservation = (
 
 export const getCancelReservationMutationKey = () => ['cancelReservation'] as const;
 
-export const getCancelReservationMutationOptions = <TError = ErrorType<void | ProblemDetails>,
+export const getCancelReservationMutationOptions = <TError = ErrorType<ProblemDetails>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelReservation>>, TError,CancelReservationMutationVariables, TContext>, request?: SecondParameter<typeof http>}
 ): UseMutationOptions<Awaited<ReturnType<typeof cancelReservation>>, TError,CancelReservationMutationVariables, TContext> => {
 
@@ -79,14 +79,14 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type CancelReservationMutationResult = NonNullable<Awaited<ReturnType<typeof cancelReservation>>>
 
-    export type CancelReservationMutationError = ErrorType<void | ProblemDetails>
+    export type CancelReservationMutationError = ErrorType<ProblemDetails>
     export type CancelReservationMutationVariables = {id: string}
 
     /**
  * Cancels your active reservation and makes the listing Active again. Only the buyer who made it can cancel it.
  * @summary Cancel a reservation
  */
-export const useCancelReservation = <TError = ErrorType<void | ProblemDetails>,
+export const useCancelReservation = <TError = ErrorType<ProblemDetails>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelReservation>>, TError,CancelReservationMutationVariables, TContext>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof cancelReservation>>,

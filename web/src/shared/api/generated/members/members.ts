@@ -159,7 +159,7 @@ export const getGetMembersQueryKey = (params?: GetMembersParams,) => {
     }
 
 
-export const getGetMembersQueryOptions = <TData = Awaited<ReturnType<typeof getMembers>>, TError = ErrorType<ProblemDetails | void>>(params?: GetMembersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMembers>>, TError, TData>>, request?: SecondParameter<typeof http>}
+export const getGetMembersQueryOptions = <TData = Awaited<ReturnType<typeof getMembers>>, TError = ErrorType<ProblemDetails>>(params?: GetMembersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMembers>>, TError, TData>>, request?: SecondParameter<typeof http>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -178,14 +178,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 }
 
 export type GetMembersQueryResult = NonNullable<Awaited<ReturnType<typeof getMembers>>>
-export type GetMembersQueryError = ErrorType<ProblemDetails | void>
+export type GetMembersQueryError = ErrorType<ProblemDetails>
 
 
 /**
  * Pages through members, optionally filtered by display name.
  * @summary List members
  */
-export function useGetMembers<TData = Awaited<ReturnType<typeof getMembers>>, TError = ErrorType<ProblemDetails | void>>(
+export function useGetMembers<TData = Awaited<ReturnType<typeof getMembers>>, TError = ErrorType<ProblemDetails>>(
  params: undefined |  GetMembersParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMembers>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getMembers>>,
@@ -199,7 +199,7 @@ export function useGetMembers<TData = Awaited<ReturnType<typeof getMembers>>, TE
  * Pages through members, optionally filtered by display name.
  * @summary List members
  */
-export function useGetMembers<TData = Awaited<ReturnType<typeof getMembers>>, TError = ErrorType<ProblemDetails | void>>(
+export function useGetMembers<TData = Awaited<ReturnType<typeof getMembers>>, TError = ErrorType<ProblemDetails>>(
  params?: GetMembersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMembers>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getMembers>>,
@@ -213,7 +213,7 @@ export function useGetMembers<TData = Awaited<ReturnType<typeof getMembers>>, TE
  * Pages through members, optionally filtered by display name.
  * @summary List members
  */
-export function useGetMembers<TData = Awaited<ReturnType<typeof getMembers>>, TError = ErrorType<ProblemDetails | void>>(
+export function useGetMembers<TData = Awaited<ReturnType<typeof getMembers>>, TError = ErrorType<ProblemDetails>>(
  params?: GetMembersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMembers>>, TError, TData>>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
@@ -221,7 +221,7 @@ export function useGetMembers<TData = Awaited<ReturnType<typeof getMembers>>, TE
  * Pages through members, optionally filtered by display name.
  * @summary List members
  */
-export function useGetMembers<TData = Awaited<ReturnType<typeof getMembers>>, TError = ErrorType<ProblemDetails | void>>(
+export function useGetMembers<TData = Awaited<ReturnType<typeof getMembers>>, TError = ErrorType<ProblemDetails>>(
  params?: GetMembersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMembers>>, TError, TData>>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
@@ -264,7 +264,7 @@ export const getGetMemberByIdQueryKey = (id: string,) => {
     }
 
 
-export const getGetMemberByIdQueryOptions = <TData = Awaited<ReturnType<typeof getMemberById>>, TError = ErrorType<void | ProblemDetails>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemberById>>, TError, TData>>, request?: SecondParameter<typeof http>}
+export const getGetMemberByIdQueryOptions = <TData = Awaited<ReturnType<typeof getMemberById>>, TError = ErrorType<ProblemDetails>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemberById>>, TError, TData>>, request?: SecondParameter<typeof http>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -283,14 +283,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 }
 
 export type GetMemberByIdQueryResult = NonNullable<Awaited<ReturnType<typeof getMemberById>>>
-export type GetMemberByIdQueryError = ErrorType<void | ProblemDetails>
+export type GetMemberByIdQueryError = ErrorType<ProblemDetails>
 
 
 /**
  * Returns one member's public profile.
  * @summary Get a member
  */
-export function useGetMemberById<TData = Awaited<ReturnType<typeof getMemberById>>, TError = ErrorType<void | ProblemDetails>>(
+export function useGetMemberById<TData = Awaited<ReturnType<typeof getMemberById>>, TError = ErrorType<ProblemDetails>>(
  id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemberById>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getMemberById>>,
@@ -304,7 +304,7 @@ export function useGetMemberById<TData = Awaited<ReturnType<typeof getMemberById
  * Returns one member's public profile.
  * @summary Get a member
  */
-export function useGetMemberById<TData = Awaited<ReturnType<typeof getMemberById>>, TError = ErrorType<void | ProblemDetails>>(
+export function useGetMemberById<TData = Awaited<ReturnType<typeof getMemberById>>, TError = ErrorType<ProblemDetails>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemberById>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getMemberById>>,
@@ -318,7 +318,7 @@ export function useGetMemberById<TData = Awaited<ReturnType<typeof getMemberById
  * Returns one member's public profile.
  * @summary Get a member
  */
-export function useGetMemberById<TData = Awaited<ReturnType<typeof getMemberById>>, TError = ErrorType<void | ProblemDetails>>(
+export function useGetMemberById<TData = Awaited<ReturnType<typeof getMemberById>>, TError = ErrorType<ProblemDetails>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemberById>>, TError, TData>>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
@@ -326,7 +326,7 @@ export function useGetMemberById<TData = Awaited<ReturnType<typeof getMemberById
  * Returns one member's public profile.
  * @summary Get a member
  */
-export function useGetMemberById<TData = Awaited<ReturnType<typeof getMemberById>>, TError = ErrorType<void | ProblemDetails>>(
+export function useGetMemberById<TData = Awaited<ReturnType<typeof getMemberById>>, TError = ErrorType<ProblemDetails>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemberById>>, TError, TData>>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
@@ -367,7 +367,7 @@ export const updateMember = (
 
 export const getUpdateMemberMutationKey = () => ['updateMember'] as const;
 
-export const getUpdateMemberMutationOptions = <TError = ErrorType<ProblemDetails | void>,
+export const getUpdateMemberMutationOptions = <TError = ErrorType<ProblemDetails>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMember>>, TError,UpdateMemberMutationVariables, TContext>, request?: SecondParameter<typeof http>}
 ): UseMutationOptions<Awaited<ReturnType<typeof updateMember>>, TError,UpdateMemberMutationVariables, TContext> => {
 
@@ -396,14 +396,14 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type UpdateMemberMutationResult = NonNullable<Awaited<ReturnType<typeof updateMember>>>
     export type UpdateMemberMutationBody = BodyType<UpdateMemberRequest>
-    export type UpdateMemberMutationError = ErrorType<ProblemDetails | void>
+    export type UpdateMemberMutationError = ErrorType<ProblemDetails>
     export type UpdateMemberMutationVariables = {id: string;data: BodyType<UpdateMemberRequest>}
 
     /**
  * Changes the display name and email of your own account. The email must stay unique.
  * @summary Update your account
  */
-export const useUpdateMember = <TError = ErrorType<ProblemDetails | void>,
+export const useUpdateMember = <TError = ErrorType<ProblemDetails>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMember>>, TError,UpdateMemberMutationVariables, TContext>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateMember>>,
@@ -434,7 +434,7 @@ export const deleteMember = (
 
 export const getDeleteMemberMutationKey = () => ['deleteMember'] as const;
 
-export const getDeleteMemberMutationOptions = <TError = ErrorType<void | ProblemDetails>,
+export const getDeleteMemberMutationOptions = <TError = ErrorType<ProblemDetails>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteMember>>, TError,DeleteMemberMutationVariables, TContext>, request?: SecondParameter<typeof http>}
 ): UseMutationOptions<Awaited<ReturnType<typeof deleteMember>>, TError,DeleteMemberMutationVariables, TContext> => {
 
@@ -463,14 +463,14 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type DeleteMemberMutationResult = NonNullable<Awaited<ReturnType<typeof deleteMember>>>
 
-    export type DeleteMemberMutationError = ErrorType<void | ProblemDetails>
+    export type DeleteMemberMutationError = ErrorType<ProblemDetails>
     export type DeleteMemberMutationVariables = {id: string}
 
     /**
  * Deletes your own account. Fails with 409 while you still have listings.
  * @summary Delete your account
  */
-export const useDeleteMember = <TError = ErrorType<void | ProblemDetails>,
+export const useDeleteMember = <TError = ErrorType<ProblemDetails>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteMember>>, TError,DeleteMemberMutationVariables, TContext>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof deleteMember>>,
@@ -506,7 +506,7 @@ export const getGetMyReservationsQueryKey = (memberId: string,) => {
     }
 
 
-export const getGetMyReservationsQueryOptions = <TData = Awaited<ReturnType<typeof getMyReservations>>, TError = ErrorType<void | ProblemDetails>>(memberId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyReservations>>, TError, TData>>, request?: SecondParameter<typeof http>}
+export const getGetMyReservationsQueryOptions = <TData = Awaited<ReturnType<typeof getMyReservations>>, TError = ErrorType<ProblemDetails>>(memberId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyReservations>>, TError, TData>>, request?: SecondParameter<typeof http>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -525,14 +525,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 }
 
 export type GetMyReservationsQueryResult = NonNullable<Awaited<ReturnType<typeof getMyReservations>>>
-export type GetMyReservationsQueryError = ErrorType<void | ProblemDetails>
+export type GetMyReservationsQueryError = ErrorType<ProblemDetails>
 
 
 /**
  * Reservations you made as a buyer. `memberId` must be your own id.
  * @summary List your reservations
  */
-export function useGetMyReservations<TData = Awaited<ReturnType<typeof getMyReservations>>, TError = ErrorType<void | ProblemDetails>>(
+export function useGetMyReservations<TData = Awaited<ReturnType<typeof getMyReservations>>, TError = ErrorType<ProblemDetails>>(
  memberId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyReservations>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getMyReservations>>,
@@ -546,7 +546,7 @@ export function useGetMyReservations<TData = Awaited<ReturnType<typeof getMyRese
  * Reservations you made as a buyer. `memberId` must be your own id.
  * @summary List your reservations
  */
-export function useGetMyReservations<TData = Awaited<ReturnType<typeof getMyReservations>>, TError = ErrorType<void | ProblemDetails>>(
+export function useGetMyReservations<TData = Awaited<ReturnType<typeof getMyReservations>>, TError = ErrorType<ProblemDetails>>(
  memberId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyReservations>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getMyReservations>>,
@@ -560,7 +560,7 @@ export function useGetMyReservations<TData = Awaited<ReturnType<typeof getMyRese
  * Reservations you made as a buyer. `memberId` must be your own id.
  * @summary List your reservations
  */
-export function useGetMyReservations<TData = Awaited<ReturnType<typeof getMyReservations>>, TError = ErrorType<void | ProblemDetails>>(
+export function useGetMyReservations<TData = Awaited<ReturnType<typeof getMyReservations>>, TError = ErrorType<ProblemDetails>>(
  memberId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyReservations>>, TError, TData>>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
@@ -568,7 +568,7 @@ export function useGetMyReservations<TData = Awaited<ReturnType<typeof getMyRese
  * Reservations you made as a buyer. `memberId` must be your own id.
  * @summary List your reservations
  */
-export function useGetMyReservations<TData = Awaited<ReturnType<typeof getMyReservations>>, TError = ErrorType<void | ProblemDetails>>(
+export function useGetMyReservations<TData = Awaited<ReturnType<typeof getMyReservations>>, TError = ErrorType<ProblemDetails>>(
  memberId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyReservations>>, TError, TData>>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
@@ -614,7 +614,7 @@ export const getGetMyListingsQueryKey = (memberId: string,
     }
 
 
-export const getGetMyListingsQueryOptions = <TData = Awaited<ReturnType<typeof getMyListings>>, TError = ErrorType<void | ProblemDetails>>(memberId: string,
+export const getGetMyListingsQueryOptions = <TData = Awaited<ReturnType<typeof getMyListings>>, TError = ErrorType<ProblemDetails>>(memberId: string,
     params?: GetMyListingsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyListings>>, TError, TData>>, request?: SecondParameter<typeof http>}
 ) => {
 
@@ -634,14 +634,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 }
 
 export type GetMyListingsQueryResult = NonNullable<Awaited<ReturnType<typeof getMyListings>>>
-export type GetMyListingsQueryError = ErrorType<void | ProblemDetails>
+export type GetMyListingsQueryError = ErrorType<ProblemDetails>
 
 
 /**
  * Your own listings in every status, with the buyer of the active reservation where there is one. `memberId` must be your own id.
  * @summary List your listings
  */
-export function useGetMyListings<TData = Awaited<ReturnType<typeof getMyListings>>, TError = ErrorType<void | ProblemDetails>>(
+export function useGetMyListings<TData = Awaited<ReturnType<typeof getMyListings>>, TError = ErrorType<ProblemDetails>>(
  memberId: string,
     params: undefined |  GetMyListingsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyListings>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -656,7 +656,7 @@ export function useGetMyListings<TData = Awaited<ReturnType<typeof getMyListings
  * Your own listings in every status, with the buyer of the active reservation where there is one. `memberId` must be your own id.
  * @summary List your listings
  */
-export function useGetMyListings<TData = Awaited<ReturnType<typeof getMyListings>>, TError = ErrorType<void | ProblemDetails>>(
+export function useGetMyListings<TData = Awaited<ReturnType<typeof getMyListings>>, TError = ErrorType<ProblemDetails>>(
  memberId: string,
     params?: GetMyListingsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyListings>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -671,7 +671,7 @@ export function useGetMyListings<TData = Awaited<ReturnType<typeof getMyListings
  * Your own listings in every status, with the buyer of the active reservation where there is one. `memberId` must be your own id.
  * @summary List your listings
  */
-export function useGetMyListings<TData = Awaited<ReturnType<typeof getMyListings>>, TError = ErrorType<void | ProblemDetails>>(
+export function useGetMyListings<TData = Awaited<ReturnType<typeof getMyListings>>, TError = ErrorType<ProblemDetails>>(
  memberId: string,
     params?: GetMyListingsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyListings>>, TError, TData>>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient
@@ -680,7 +680,7 @@ export function useGetMyListings<TData = Awaited<ReturnType<typeof getMyListings
  * Your own listings in every status, with the buyer of the active reservation where there is one. `memberId` must be your own id.
  * @summary List your listings
  */
-export function useGetMyListings<TData = Awaited<ReturnType<typeof getMyListings>>, TError = ErrorType<void | ProblemDetails>>(
+export function useGetMyListings<TData = Awaited<ReturnType<typeof getMyListings>>, TError = ErrorType<ProblemDetails>>(
  memberId: string,
     params?: GetMyListingsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyListings>>, TError, TData>>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient

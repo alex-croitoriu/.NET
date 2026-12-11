@@ -7,6 +7,7 @@ using CampusMarket.Features.Listings;
 using CampusMarket.Features.Listings.SuggestPrice;
 using CampusMarket.Features.Members;
 using CampusMarket.Infrastructure.Authentication;
+using CampusMarket.Infrastructure.ErrorHandling;
 using CampusMarket.Infrastructure.OpenApi;
 using CampusMarket.Infrastructure.Persistence;
 using CampusMarket.Infrastructure.Pricing;
@@ -46,7 +47,12 @@ builder.Services.AddJwtAuthentication(builder.Configuration);
 
 builder.Services.AddHandlers();
 
+builder.Services.AddErrorHandling();
+
 var app = builder.Build();
+
+app.UseErrorHandling();
+app.UseHttpsInProduction();
 
 // Load the price model now rather than on the first price suggestion (it logs whether it was found).
 app.Services.GetRequiredService<IPricePredictor>();

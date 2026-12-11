@@ -1,6 +1,6 @@
 ---
 name: code-review-c
-description: Read-only code review of a vertical-slice ASP.NET Core API (CampusMarket, or a classmate's repo of the same assignment) against the course rules (lectures 01–06) built into this skill - 1. CQRS commands/queries/handlers with a Result-returning domain, a Unit of Work and one central ToProblem() mapping, including the reservation slices, 2. EF Core + SQLite persistence, 3. unit tests and coverage, 4. integration tests, 5. JWT authentication and authorization. Returns exactly one Markdown table (# | File:Line | Severity | Category | Problem | Proposed fix), preceded by a one-line summary with counts, rows sorted by severity, every row verified at a real file and line. Categories are fixed (Slice boundaries, CQRS violations, Domain invariants, Security, Test quality, Naming, Error handling). If nothing is wrong it says so. Writes the result into REVIEW.md at the root of the current repository (creates the file, appends a section for a new repository, or replaces that repository's section on a re-run). Use when asked to "review the code", "run the code review", "produce REVIEW.md", or to review another repository by path. Never edits any other file.
+description: Read-only code review of a vertical-slice ASP.NET Core API (CampusMarket, or a classmate's repo of the same assignment) against the course rules (lectures 01–08) built into this skill - 1. CQRS commands/queries/handlers with a Result-returning domain, a Unit of Work and one central ToProblem() mapping, including the reservation slices, the read side (pagination, projections, N+1) and request validation with uniform ProblemDetails errors, 2. EF Core + SQLite persistence, 3. unit tests and coverage, 4. integration tests, 5. JWT authentication and authorization. Returns exactly one Markdown table (# | File:Line | Severity | Category | Problem | Proposed fix), preceded by a one-line summary with counts, rows sorted by severity, every row verified at a real file and line. Categories are fixed (Slice boundaries, CQRS violations, Domain invariants, Security, Test quality, Naming, Error handling). If nothing is wrong it says so. Writes the result into REVIEW.md at the root of the current repository (creates the file, appends a section for a new repository, or replaces that repository's section on a re-run). Use when asked to "review the code", "run the code review", "produce REVIEW.md", or to review another repository by path. Never edits any other file.
 argument-hint: "[path to the repository root; defaults to the current repository]"
 allowed-tools: Read, Grep, Glob, Write, Edit, Bash(git status:*), Bash(git ls-files:*), Bash(git log:*), Bash(git diff:*), Bash(git rev-parse:*), Bash(git remote:*)
 ---
@@ -14,10 +14,11 @@ repository.
 
 **Scope.** Review all five parts, every time:
 1. `Domain/` and `Features/` (entities, value objects, error catalogs, `Result`, commands, queries,
-   handlers, endpoints, `ToProblem()`, DI registration);
-2. `Infrastructure/Persistence/` and the database wiring in `Program.cs`;
+   handlers, endpoints, `ToProblem()`, DI registration, request validation and endpoint filters);
+2. `Infrastructure/Persistence/`, the database wiring and the error pipeline (`AddProblemDetails`,
+   `UseExceptionHandler`, any `IExceptionHandler`) in `Program.cs`;
 3. `tests/*UnitTests/`, `COVERAGE.md`, the coverage settings in the test `*.csproj`;
-4. `tests/*IntegrationTests/`;
+4. `tests/*IntegrationTests/` and the Postman collection (`*.postman_collection.json`);
 5. auth: `Features/Auth/`, `ICurrentUser`, `Infrastructure/Authentication/`, `Password`/`IPasswordHasher`,
    `UseAuthentication`/`UseAuthorization`, `RequireAuthorization`/`AllowAnonymous` on every route,
    `appsettings*.json`, `Properties/launchSettings.json`.
@@ -26,7 +27,7 @@ Every `Features/<Area>/<UseCase>/` folder is a slice; list them from `git ls-fil
 (CampusMarket has 17, including ReserveListing, ConfirmSale, CancelReservation, GetMyReservations, Login,
 GetCurrentMember).
 
-**Rule order.** (1) The course rules in the checklist below (tagged L01–L06) apply to every repository
+**Rule order.** (1) The course rules in the checklist below (tagged L01–L08) apply to every repository
 and **override** the target's own skills and README. (2) Accepted deviations are never reported.
 (3) The target's own documented rules apply where the course says nothing. (4) The reference design
 below applies when the target has no rule of its own.
@@ -128,7 +129,7 @@ A classmate may document their own in their README.
 1. `git ls-files` in the target (Glob `**/*.cs` if it is not a git repository). Read its
    `.claude/skills/*/SKILL.md`, `README.md` and `COVERAGE.md`, noting documented deviations.
 2. Read every file in `Domain/`, `Features/`, `Infrastructure/`, plus `Program.cs`, `appsettings*.json`,
-   `Properties/launchSettings.json`, every `*.csproj` and every test file. Grep only to locate; read the
+   `Properties/launchSettings.json`, every `*.csproj`, every test file and the Postman collection. Grep only to locate; read the
    surrounding lines before writing a finding.
 3. Build the route table: for each `Map<Area>Endpoints`, whether the group calls `RequireAuthorization()`,
    and any `AllowAnonymous()`/`RequireAuthorization()` per route.
@@ -195,7 +196,42 @@ places to look, not findings.
 - A `Location` header from a hard-coded `"/api/v1/..."` string instead of a named route (`.WithName` +
   `CreatedAtRoute`), or pointing to another resource than the one created. [Error handling] → Minor
 - `.Result`, `.Wait()`, `GetAwaiter().GetResult()` in production code. [Error handling] → Major
+- A missing route resource answered with `Ok` and an empty list (e.g. the reservations of an unknown
+  member) instead of checking the parent exists and returning `NotFound` (L07). [Error handling] → Major
 - A repository or Unit of Work call without the `CancellationToken`. [Error handling] → Minor
+
+**Read side (L07)**
+- `Skip`/`Take` without `OrderBy`, or ordered only by a non-unique key (no `ThenBy(Id)` tiebreaker), so
+  pages can repeat or drop rows; cite the `Skip`. [CQRS violations] → Major
+- `page` or `pageSize` not checked or clamped (no lower bound of 1, no maximum such as 100), so
+  `pageSize=0` or `pageSize=100000` reaches the query; name the input. [CQRS violations] → Minor
+- A total count taken after `Skip`/`Take` or before the filters, so the reported total does not match the
+  filtered rows. [CQRS violations] → Critical
+- N+1: a query (repository call, `Count`, `Load`, lazy navigation) inside a loop or a per-item `Select`
+  over a materialized list; cite the loop. [CQRS violations] → Major
+- A query handler returning a domain entity, or a read-only list that is never projected into a slice
+  DTO. [Slice boundaries] → Major
+- An optional filter applied when its parameter is absent (a non-nullable filter parameter that always
+  narrows the result). [CQRS violations] → Minor
+
+**Validation and API errors (L08)**
+- Request shape (required field, length, minimum, `Guid.Empty`) reaching the handler unchecked, with an
+  input that then returns 500 or a wrong status; name the input. [Error handling] → Critical
+- A business rule checked in request validation or an endpoint filter instead of the domain (it is
+  duplicated and bypassed through other paths). [Domain invariants] → Major
+- An endpoint filter or validation that answers 400 without a `ValidationProblem`/ProblemDetails body,
+  or with field names that do not match the JSON (camelCase). [Error handling] → Minor
+- No `AddProblemDetails()` + `UseExceptionHandler()` (with or without an `IExceptionHandler`) in
+  `Program.cs`, so an unexpected exception or a framework 400/404/405 answers without a ProblemDetails
+  body. [Error handling] → Major
+- `UseExceptionHandler()` placed after the endpoints are mapped, or after middleware that can throw.
+  [Error handling] → Minor
+- An exception message, stack trace or inner exception returned to the client outside Development.
+  [Security] → Critical
+- An exception thrown for an expected business failure, which reaches the global handler as a 500.
+  [Error handling] → Critical
+- OpenAPI not served (`AddOpenApi`/`MapOpenApi`) or served outside Development without a reason in the
+  README. [Error handling] → Minor
 
 **Persistence (L04, L05)**
 - A repository calling `SaveChangesAsync` or returning `bool` for a save. [Slice boundaries] → Major
@@ -272,6 +308,9 @@ places to look, not findings.
 - Several behaviors in one test; copy-pasted `[Fact]`s that should be a `[Theory]` (cite the first);
   asserting implementation details (`SaveCount` is allowed); AAA blocks not separated by blank lines; a test
   folder not mirroring production; entity setup repeated instead of the shared builders. → Minor
+- The Postman collection without a request and test for each error status the API uses (400, 404, 409,
+  plus 401/403 where routes are protected), or tests that check only the status and not the
+  ProblemDetails body (L08). → Minor
 - `COVERAGE.md` missing, an exclusion not justified there, or an excluded file that can be unit-tested
   (domain, handlers, `ErrorExtensions`). → Major
 

@@ -5,6 +5,7 @@ using System.Text;
 using CampusMarket.Domain.Listings;
 using CampusMarket.Domain.Reservations;
 using CampusMarket.Infrastructure.Authentication;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -99,7 +100,11 @@ public sealed class AuthorizationTests : IntegrationTestBase
     {
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Equal("Bearer", Assert.Single(response.Headers.WwwAuthenticate).Scheme);
-        Assert.Empty(await response.Content.ReadAsByteArrayAsync());
+        // The JWT middleware writes no body; UseStatusCodePages gives it the API's ProblemDetails shape.
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        var problem = await ReadBodyAsync<ProblemDetails>(response);
+        Assert.Equal(401, problem.Status);
+        Assert.Equal("Unauthorized", problem.Title);
     }
 
     private async Task AssertDatabaseUnchangedAsync(Guid reservationId)

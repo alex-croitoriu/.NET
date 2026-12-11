@@ -11,6 +11,8 @@ public static class OpenApiServiceCollectionExtensions
 
     private const string EndpointSuffix = "Endpoint";
     private const string BearerSchemeId = "Bearer";
+    // Registered by the endpoints' .ProducesProblem(...) calls.
+    private const string ProblemDetailsSchemaId = "ProblemDetails";
 
     private static readonly Dictionary<string, string> TagDescriptions = new()
     {
@@ -83,9 +85,20 @@ public static class OpenApiServiceCollectionExtensions
                         [new OpenApiSecuritySchemeReference(BearerSchemeId, context.Document)] = []
                     });
 
-                    // The JWT middleware answers before the handler runs, with an empty body.
+                    // The JWT middleware answers before the handler runs; UseStatusCodePages gives that empty 401
+                    // the same ProblemDetails body as every other error.
                     operation.Responses ??= new OpenApiResponses();
-                    operation.Responses.TryAdd("401", new OpenApiResponse { Description = "Missing, invalid or expired access token." });
+                    operation.Responses.TryAdd("401", new OpenApiResponse
+                    {
+                        Description = "Missing, invalid or expired access token.",
+                        Content = new Dictionary<string, OpenApiMediaType>
+                        {
+                            ["application/problem+json"] = new()
+                            {
+                                Schema = new OpenApiSchemaReference(ProblemDetailsSchemaId, context.Document)
+                            }
+                        }
+                    });
                 }
 
                 return Task.CompletedTask;

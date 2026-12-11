@@ -25,6 +25,7 @@ A second-hand marketplace for students. Read this file first in every session; i
 - **Every endpoint documents itself for Swagger** (`/swagger`, Development): `.WithSummary(...)`, `.WithDescription(...)`, and one `.ProducesProblem(status)` per error status its handler can return through `ToProblem()`; describe query parameters with `[Description]`. The 401 and lock for protected routes come from `Infrastructure/OpenApi` automatically. Enforced by `tests/CampusMarket.IntegrationTests/OpenApi/OpenApiDocumentTests.cs` (anonymous routes are listed there).
 - New behaviour gets unit and integration tests in the same change. `dotnet test tests/CampusMarket.UnitTests` fails below 100% coverage of Domain + handlers.
 - **After changing an endpoint, request or response:** run the API (`dotnet run`, Development) and `npm run gen:api` in `web/`, then fix the type errors it surfaces. Commit the regenerated client.
+- **Every error response is ProblemDetails.** Business failures go through `ToProblem()`; never `throw` for them and never catch a generic exception in a handler or endpoint. Unexpected exceptions are left to `Infrastructure/ErrorHandling/GlobalExceptionHandler` (500, fixed title, exception only logged): never put an exception message or stack trace in a response. Enforced by `tests/CampusMarket.IntegrationTests/ErrorHandling/ErrorHandlingTests.cs` and the problem-details checks in `OpenApiDocumentTests` and the Postman collection.
 - Secrets (the JWT signing key) live in user secrets, never in the repo.
 
 ## Commands

@@ -83,7 +83,7 @@ sequenceDiagram
 
 ## 5. Architecture and API
 
-One .NET 10 minimal API organized in vertical slices (request, validation, handler and endpoint per use case). Expected errors are returned as `Result<T>` and mapped to problem details in one place, `ToProblem()` (400, 401, 403, 404, 409, 503).
+One .NET 10 minimal API organized in vertical slices (request, validation, handler and endpoint per use case). Expected errors are returned as `Result<T>` and mapped to problem details in one place, `ToProblem()` (400, 401, 403, 404, 409, 503). Everything else also answers with problem details (`Infrastructure/ErrorHandling`): `UseStatusCodePages` fills in the empty 401/403 from the JWT middleware and the 404/405 of unknown routes, and `GlobalExceptionHandler` turns an unexpected exception into a 500 with a fixed title and the trace id (the exception is only logged). In Production the API also sends HSTS and redirects HTTP to HTTPS; behind a proxy that terminates TLS, add `UseForwardedHeaders` first. Dependabot (`.github/dependabot.yml`) opens weekly update PRs against `dev`.
 
 The full, always-current endpoint reference is the Swagger documentation (see [API documentation](#api-documentation-swagger)).
 
@@ -215,7 +215,7 @@ The API describes itself with OpenAPI 3.1, built at runtime from the endpoint co
 2. Open **http://localhost:5080/swagger** for the interactive Swagger UI, or **http://localhost:5080/openapi/v1.json** for the raw document (Postman can import it too).
 3. To call a protected route (lock icon): expand `POST /api/v1/auth/login`, choose **Try it out**, log in with a seeded account (`ana.pop@campus.ro` or `ion.rusu@campus.ro`, password `campus-pass-123`), copy `accessToken`, press **Authorize** and paste it. The token stays set across page reloads.
 
-What each operation shows: a summary and description, path and query parameters with their meaning, request and response schemas (enums as strings), every error status the handler can return as `application/problem+json`, and a `401` on every route that needs a token. `tests/CampusMarket.IntegrationTests/OpenApi/OpenApiDocumentTests.cs` fails if a slice is missing from the document, lacks a summary or description, or its lock doesn't match the real authorization rules.
+What each operation shows: a summary and description, path and query parameters with their meaning, request and response schemas (enums as strings), every error status the handler can return as `application/problem+json`, and a `401` (problem details too) on every route that needs a token. `tests/CampusMarket.IntegrationTests/OpenApi/OpenApiDocumentTests.cs` fails if a slice is missing from the document, lacks a summary or description, or its lock doesn't match the real authorization rules.
 
 ## Tests and coverage
 

@@ -73,6 +73,18 @@ public sealed class LoginHandlerTests
     }
 
     [Fact]
+    public async Task Given_MemberWhoOnlySignsInWithGoogle_When_LoggingInWithPassword_Then_ReturnsUnauthorized()
+    {
+        _members.Seed(Build.NewGoogleMember(email: "ion@campus.ro", id: TestIds.OtherMemberId));
+        var command = new LoginCommand("ion@campus.ro", "campus-pass-123");
+
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
+
+        result.Error!.Type.Should().Be(ErrorType.Unauthorized);
+        result.Error.Message.Should().Be("Invalid email or password.");
+    }
+
+    [Fact]
     public async Task Given_NullPassword_When_LoggingIn_Then_ReturnsUnauthorized()
     {
         var command = new LoginCommand("ana@campus.ro", null);

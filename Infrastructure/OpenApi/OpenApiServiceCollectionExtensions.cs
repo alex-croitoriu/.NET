@@ -16,7 +16,7 @@ public static class OpenApiServiceCollectionExtensions
 
     private static readonly Dictionary<string, string> TagDescriptions = new()
     {
-        ["Auth"] = "Log in with email and password to get a JWT access token, and read the logged-in member.",
+        ["Auth"] = "Log in with email and password or with a Google ID token to get a JWT access token, and read the logged-in member.",
         ["Members"] = "Student accounts: sign up, browse, update or delete your own account, and see your own listings and reservations.",
         ["Listings"] = "Items for sale: create a draft, publish it, browse and filter, reserve it as a buyer and confirm the sale as the seller.",
         ["Reservations"] = "Cancel a reservation you made as a buyer."
@@ -48,7 +48,7 @@ public static class OpenApiServiceCollectionExtensions
                     Type = SecuritySchemeType.Http,
                     Scheme = "bearer",
                     BearerFormat = "JWT",
-                    Description = "Access token from POST /api/v1/auth/login (the `accessToken` field)."
+                    Description = "Access token from POST /api/v1/auth/login or POST /api/v1/auth/google (the `accessToken` field)."
                 };
 
                 document.Tags ??= new HashSet<OpenApiTag>();

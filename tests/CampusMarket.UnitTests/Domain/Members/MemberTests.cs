@@ -74,6 +74,74 @@ public sealed class MemberTests
     }
 
     [Fact]
+    public void Given_ValidGoogleData_When_CreatingWithGoogle_Then_MemberHasGoogleSubjectAndNoPassword()
+    {
+        var id = TestIds.MemberId;
+
+        var member = Member.CreateWithGoogle("  Ana Pop  ", Email.Create("ana@campus.ro").Value, Build.GoogleSubject, Build.Now, id).Value;
+
+        member.Id.Should().Be(id);
+        member.DisplayName.Should().Be("Ana Pop");
+        member.Email.Value.Should().Be("ana@campus.ro");
+        member.GoogleSubject.Should().Be(Build.GoogleSubject);
+        member.PasswordHash.Should().BeNull();
+        member.CreatedAt.Should().Be(Build.Now);
+    }
+
+    [Fact]
+    public void Given_PasswordData_When_Creating_Then_GoogleSubjectIsNull()
+    {
+        var member = Member.Create("Ana Pop", Email.Create("ana@campus.ro").Value, "password-hash", Build.Now).Value;
+
+        member.GoogleSubject.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Given_BlankGoogleSubject_When_CreatingWithGoogle_Then_ReturnsValidation(string? googleSubject)
+    {
+        var result = Member.CreateWithGoogle("Ana Pop", Email.Create("ana@campus.ro").Value, googleSubject, Build.Now);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Type.Should().Be(ErrorType.Validation);
+        result.Error.Message.Should().Be("GoogleSubject is required.");
+    }
+
+    [Fact]
+    public void Given_GoogleSubjectLongerThan255Characters_When_CreatingWithGoogle_Then_ReturnsValidation()
+    {
+        var googleSubject = new string('1', 256);
+
+        var result = Member.CreateWithGoogle("Ana Pop", Email.Create("ana@campus.ro").Value, googleSubject, Build.Now);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Type.Should().Be(ErrorType.Validation);
+        result.Error.Message.Should().Be("GoogleSubject must be at most 255 characters.");
+    }
+
+    [Fact]
+    public void Given_BlankDisplayName_When_CreatingWithGoogle_Then_ReturnsValidation()
+    {
+        var result = Member.CreateWithGoogle("   ", Email.Create("ana@campus.ro").Value, Build.GoogleSubject, Build.Now);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Type.Should().Be(ErrorType.Validation);
+        result.Error.Message.Should().Be("DisplayName is required.");
+    }
+
+    [Fact]
+    public void Given_NoEmail_When_CreatingWithGoogle_Then_ReturnsValidation()
+    {
+        var result = Member.CreateWithGoogle("Ana Pop", null, Build.GoogleSubject, Build.Now);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Type.Should().Be(ErrorType.Validation);
+        result.Error.Message.Should().Be("Email is required.");
+    }
+
+    [Fact]
     public void Given_Member_When_UpdatingWithValidData_Then_NameAndEmailChange()
     {
         var member = Build.NewMember();

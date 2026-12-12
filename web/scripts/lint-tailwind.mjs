@@ -42,6 +42,18 @@ function sourceFiles(dir, out = []) {
   return out
 }
 
+/** Where the string literal opening at `start` closes (its closing quote, or the end of the line or file). */
+function stringEnd(code, start) {
+  const quote = code[start]
+  let i = start + 1
+  while (i < code.length && code[i] !== quote) {
+    // A quote string can't span lines; stop there so stray apostrophes in JSX text stay contained.
+    if (quote !== '`' && code[i] === '\n') break
+    i += code[i] === '\\' ? 2 : 1
+  }
+  return i
+}
+
 /** [start, end) ranges of string and template literals, skipping comments. */
 function stringRanges(code) {
   const ranges = []
@@ -57,14 +69,9 @@ function stringRanges(code) {
       if (i === -1) break
       i += 2
     } else if (c === '"' || c === "'" || c === '`') {
-      const start = i++
-      while (i < code.length && code[i] !== c) {
-        // A quote string can't span lines; stop there so stray apostrophes in JSX text stay contained.
-        if (c !== '`' && code[i] === '\n') break
-        i += code[i] === '\\' ? 2 : 1
-      }
-      ranges.push([start, i])
-      i++
+      const end = stringEnd(code, i)
+      ranges.push([i, end])
+      i = end + 1
     } else {
       i++
     }

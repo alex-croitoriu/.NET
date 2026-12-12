@@ -10,6 +10,20 @@
   ],
   "rules": {
     "react/rules-of-hooks": "error",
+    "complexity": [
+      "error",
+      {
+        "max": 15
+      }
+    ],
+    "max-lines-per-function": [
+      "error",
+      {
+        "max": 100,
+        "skipBlankLines": true,
+        "skipComments": true
+      }
+    ],
     "react/only-export-components": [
       "warn",
       {
@@ -140,6 +154,31 @@
       ],
       "rules": {
         "react/only-export-components": "off"
+      }
+    },
+    {
+      "files": [
+        "src/**/*.test.ts",
+        "src/**/*.test.tsx"
+      ],
+      "rules": {
+        "max-lines-per-function": "off"
+      }
+    },
+    {
+      "files": [
+        "src/features/styleguide/components/StyleguideSections.tsx"
+      ],
+      "rules": {
+        "max-lines-per-function": "off"
+      }
+    },
+    {
+      "files": [
+        "src/shared/ui/button.tsx"
+      ],
+      "rules": {
+        "complexity": "off"
       }
     }
   ]

@@ -12,8 +12,17 @@ import { Field } from '@/shared/ui/field'
  * The Photos field of the listing form: thumbnails of the photos (the first is the cover), a remove
  * button on each, and an "Add photos" tile that opens the file picker or takes dropped files.
  * Tiles fade in and out and the rest slide into place, so adding and removing stays legible.
+ * `id` names the field (its label, hint and error point at it); change it only when a page shows two.
  */
-export function PhotoPicker({ photos, disabled = false }: { photos: PhotoDrafts; disabled?: boolean }) {
+export function PhotoPicker({
+  photos,
+  disabled = false,
+  id = 'photos',
+}: {
+  photos: PhotoDrafts
+  disabled?: boolean
+  id?: string
+}) {
   const input = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
   const count = photos.items.length
@@ -26,7 +35,7 @@ export function PhotoPicker({ photos, disabled = false }: { photos: PhotoDrafts;
 
   return (
     <Field
-      id="photos"
+      id={id}
       label="Photos"
       hint={`Up to ${MAX_PHOTOS} JPEG, PNG or WebP photos, ${MAX_PHOTO_MB} MB each. The first one is the cover.`}
       error={photos.problem}
@@ -92,11 +101,11 @@ export function PhotoPicker({ photos, disabled = false }: { photos: PhotoDrafts;
             {!photos.full && (
               <motion.li key="add" layout transition={spring.snappy} className="aspect-square">
                 <button
-                  id="photos"
+                  id={id}
                   type="button"
                   disabled={disabled}
                   onClick={() => input.current?.click()}
-                  aria-describedby={photos.problem ? 'photos-error' : 'photos-hint'}
+                  aria-describedby={photos.problem ? `${id}-error` : `${id}-hint`}
                   className="squircle flex size-full cursor-pointer touch-manipulation flex-col items-center justify-center gap-1 rounded-md border-2 border-dashed border-border text-muted-foreground outline-none transition-colors duration-150 ease-out hover:border-primary/50 hover:bg-muted/60 hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 active:bg-muted disabled:pointer-events-none disabled:opacity-50"
                 >
                   <ImagePlusIcon className="size-5" aria-hidden />

@@ -35,6 +35,8 @@ export * from './listingSummary';
 export * from './listPriceRequest';
 export * from './loginRequest';
 export * from './loginResponse';
+export * from './loginWithGoogleRequest';
+export * from './loginWithGoogleResponse';
 export * from './memberSummary';
 export * from './myListingItem';
 export * from './myReservationItem';

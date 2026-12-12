@@ -31,7 +31,7 @@ public sealed class CreateMemberTests : IntegrationTestBase
         Assert.Equal("ana.pop@uaic.ro", saved.Email.Value);
         Assert.Equal(Factory.Clock.GetUtcNow(), saved.CreatedAt);
         Assert.NotEqual("campus-pass-123", saved.PasswordHash);
-        Assert.True(Factory.Services.GetRequiredService<IPasswordHasher>().Verify(saved.PasswordHash, "campus-pass-123"));
+        Assert.True(Factory.Services.GetRequiredService<IPasswordHasher>().Verify(saved.PasswordHash!, "campus-pass-123"));
     }
 
     [Fact]

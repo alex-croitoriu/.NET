@@ -1,3 +1,4 @@
+using CampusMarket.Features.Auth;
 using CampusMarket.Features.Listings.SuggestPrice;
 using CampusMarket.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -29,6 +30,8 @@ public sealed class CampusMarketApiFactory(
 
     public FakePricePredictor Pricing { get; } = new();
 
+    public FakeGoogleIdTokenValidator Google { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         _connection.Open();
@@ -59,6 +62,9 @@ public sealed class CampusMarketApiFactory(
                 services.RemoveAll<IPricePredictor>();
                 services.AddSingleton<IPricePredictor>(Pricing);
             }
+
+            services.RemoveAll<IGoogleIdTokenValidator>();
+            services.AddSingleton<IGoogleIdTokenValidator>(Google);
 
             services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
                 options.TokenValidationParameters.LifetimeValidator = (notBefore, expires, _, _) =>

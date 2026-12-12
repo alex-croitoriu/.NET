@@ -6,10 +6,15 @@ namespace CampusMarket.UnitTests.TestData;
 public static class Build
 {
     public static readonly DateTimeOffset Now = new(2026, 1, 15, 10, 0, 0, TimeSpan.Zero);
+    public const string GoogleSubject = "109876543210987654321";
 
     public static Member NewMember(string displayName = "Ana Pop", string email = "ana@campus.ro",
         DateTimeOffset? createdAt = null, Guid? id = null, string passwordHash = "password-hash") =>
         Member.Create(displayName, Email.Create(email).Value, passwordHash, createdAt ?? Now, id ?? TestIds.MemberId).Value;
+
+    public static Member NewGoogleMember(string displayName = "Ana Pop", string email = "ana@campus.ro",
+        string googleSubject = GoogleSubject, Guid? id = null) =>
+        Member.CreateWithGoogle(displayName, Email.Create(email).Value, googleSubject, Now, id ?? TestIds.MemberId).Value;
 
     public static Listing DraftListing(
         Guid? sellerId = null,

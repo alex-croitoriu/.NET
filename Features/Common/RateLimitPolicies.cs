@@ -4,6 +4,6 @@ namespace CampusMarket.Features.Common;
 // .RequireRateLimiting(RateLimitPolicies.X).
 public static class RateLimitPolicies
 {
-    // Brute-force protection for POST /auth/login: a few attempts per client IP per window.
+    // Brute-force protection for POST /auth/login and POST /auth/google: a few attempts per client IP per window, shared by both.
     public const string Login = "login";
 }

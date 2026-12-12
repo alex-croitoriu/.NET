@@ -17,5 +17,7 @@ public interface IMemberRepository
 
     Task<Member?> GetByEmailAsync(Email email, CancellationToken cancellationToken = default);
 
+    Task<Member?> GetByGoogleSubjectAsync(string googleSubject, CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<Member>> GetAllAsync(CancellationToken cancellationToken = default);
 }

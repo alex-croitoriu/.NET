@@ -14,7 +14,10 @@ public sealed class OpenApiDocumentTests : IntegrationTestBase
     private static readonly string[] HttpMethods = ["get", "post", "put", "delete", "patch"];
 
     // Mirrors the .AllowAnonymous() calls in Features/; AuthorizationTests proves the rest return 401 without a token.
-    private static readonly HashSet<string> AnonymousOperations = ["Login", "CreateMember", "GetListings", "GetListingById", "GetListingPhoto"];
+    private static readonly HashSet<string> AnonymousOperations = ["Login", "LoginWithGoogle", "CreateMember", "GetListings", "GetListingById", "GetListingPhoto"];
+
+    // Anonymous routes that answer 401 for bad credentials.
+    private static readonly HashSet<string> AnonymousOperationsWith401 = ["Login", "LoginWithGoogle"];
 
     private HttpClient DevelopmentClient() =>
         Factory.WithWebHostBuilder(builder => builder.UseEnvironment("Development")).CreateClient();
@@ -124,7 +127,7 @@ public sealed class OpenApiDocumentTests : IntegrationTestBase
             if (AnonymousOperations.Contains(id))
             {
                 Assert.False(secured, $"{id} is anonymous but documented as needing a token");
-                if (id != "Login")
+                if (!AnonymousOperationsWith401.Contains(id))
                     Assert.False(responses.TryGetProperty("401", out _), $"{id} is anonymous but documents 401");
             }
             else

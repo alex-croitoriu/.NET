@@ -20,7 +20,7 @@ public sealed class LoginHandler(
 
         var member = await members.GetByEmailAsync(email.Value, cancellationToken);
 
-        if (member is null || command.Password is null || !passwords.Verify(member.PasswordHash, command.Password))
+        if (member?.PasswordHash is null || command.Password is null || !passwords.Verify(member.PasswordHash, command.Password))
             return Error.Unauthorized("Invalid email or password.");
 
         return LoginResponse.From(tokens.Issue(member));

@@ -8,6 +8,10 @@ public static class MemberErrors
 
     public static Error EmailAlreadyUsed(Email email) => Error.Conflict($"A member with email {email} already exists.");
 
+    // Google sign-in never links to an existing account: the email may have been registered by someone else.
+    public static Error EmailUsedByAnotherSignIn(Email email) =>
+        Error.Conflict($"A member with email {email} already exists. Log in with your email and password.");
+
     public static readonly Error HasListings = Error.Conflict(
         "A member who still has listings cannot be deleted. Delete their listings first.");
 

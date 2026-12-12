@@ -1,6 +1,7 @@
 using Asp.Versioning.Builder;
 using CampusMarket.Features.Auth.GetCurrentMember;
 using CampusMarket.Features.Auth.Login;
+using CampusMarket.Features.Auth.LoginWithGoogle;
 
 namespace CampusMarket.Features.Auth;
 
@@ -13,6 +14,7 @@ public static class AuthEndpoints
             .WithApiVersionSet(versionSet);
 
         LoginEndpoint.Map(group);
+        LoginWithGoogleEndpoint.Map(group);
         GetCurrentMemberEndpoint.Map(group);
 
         return app;

@@ -30,6 +30,8 @@ import type {
   GetCurrentMemberResponse,
   LoginRequest,
   LoginResponse,
+  LoginWithGoogleRequest,
+  LoginWithGoogleResponse,
   ProblemDetails
 } from '../model';
 
@@ -124,6 +126,75 @@ export const useLogin = <TError = ErrorType<ProblemDetails>,
         TContext
       > => {
       return useMutation(getLoginMutationOptions(options), queryClient);
+    }
+    /**
+ * Exchanges a Google ID token (the `credential` Google Identity Services gives the browser) for a JWT access token, the same kind `POST /auth/login` returns. The first Google sign-in creates the member account (`isNewMember` is true). An email already registered with a password gets 409: log in with the password instead. Answers 503 when the API has no Google client ID configured. Shares the login rate limit per client IP: further attempts get 429 with a `Retry-After` header.
+ * @summary Log in with Google
+ */
+export const loginWithGoogle = (
+    loginWithGoogleRequest: BodyType<LoginWithGoogleRequest>,
+ options?: SecondParameter<typeof http>,signal?: AbortSignal
+) => {
+
+
+      return http<LoginWithGoogleResponse>(
+      {url: `/v1/auth/google`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: loginWithGoogleRequest, signal
+    },
+      options);
+    }
+
+
+
+
+export const getLoginWithGoogleMutationKey = () => ['loginWithGoogle'] as const;
+
+export const getLoginWithGoogleMutationOptions = <TError = ErrorType<ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof loginWithGoogle>>, TError,LoginWithGoogleMutationVariables, TContext>, request?: SecondParameter<typeof http>}
+): UseMutationOptions<Awaited<ReturnType<typeof loginWithGoogle>>, TError,LoginWithGoogleMutationVariables, TContext> => {
+
+const mutationKey = getLoginWithGoogleMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof loginWithGoogle>>, LoginWithGoogleMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  loginWithGoogle(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LoginWithGoogleMutationResult = NonNullable<Awaited<ReturnType<typeof loginWithGoogle>>>
+    export type LoginWithGoogleMutationBody = BodyType<LoginWithGoogleRequest>
+    export type LoginWithGoogleMutationError = ErrorType<ProblemDetails>
+    export type LoginWithGoogleMutationVariables = {data: BodyType<LoginWithGoogleRequest>}
+
+    /**
+ * Exchanges a Google ID token (the `credential` Google Identity Services gives the browser) for a JWT access token, the same kind `POST /auth/login` returns. The first Google sign-in creates the member account (`isNewMember` is true). An email already registered with a password gets 409: log in with the password instead. Answers 503 when the API has no Google client ID configured. Shares the login rate limit per client IP: further attempts get 429 with a `Retry-After` header.
+ * @summary Log in with Google
+ */
+export const useLoginWithGoogle = <TError = ErrorType<ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof loginWithGoogle>>, TError,LoginWithGoogleMutationVariables, TContext>, request?: SecondParameter<typeof http>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof loginWithGoogle>>,
+        TError,
+        LoginWithGoogleMutationVariables,
+        TContext
+      > => {
+      return useMutation(getLoginWithGoogleMutationOptions(options), queryClient);
     }
     /**
  * Returns the member identified by the access token.

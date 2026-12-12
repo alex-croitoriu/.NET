@@ -46,6 +46,8 @@ builder.Services.AddPricing(builder.Configuration);
 
 builder.Services.AddJwtAuthentication(builder.Configuration);
 
+builder.Services.AddGoogleSignIn(builder.Configuration);
+
 builder.Services.AddHandlers();
 
 builder.Services.AddErrorHandling();
@@ -59,6 +61,9 @@ app.UseHttpsInProduction();
 
 // Load the price model now rather than on the first price suggestion (it logs whether it was found).
 app.Services.GetRequiredService<IPricePredictor>();
+
+// Same for Google sign-in: it logs at startup whether Google:ClientId is set.
+app.Services.GetRequiredService<IGoogleIdTokenValidator>();
 
 await using (var scope = app.Services.CreateAsyncScope())
 {

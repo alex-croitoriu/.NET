@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "CampusMarket - CQRS handlers, JWT auth, URL-segment API versioning",
-    "description": "19 folders covering every endpoint: Auth (login, /auth/me), 6 Members, 8 Listings and 1 Reservations slice. Routes are versioned by URL segment (/api/v{version}/...); the version comes from the apiVersion collection variable and every versioned response must report the api-supported-versions header.\n\nAuth: the collection sends Authorization: Bearer {{sellerToken}} by default. Folder 02 logs in three members and saves sellerToken, otherToken and buyerToken; requests acting as someone else override the auth with one of the others, and anonymous requests (sign-up, login, listing reads) use No Auth. Without a valid token, protected routes answer a bare 401 with WWW-Authenticate: Bearer.\n\nExpected failures come back as ProblemDetails (400 validation, 401 bad credentials on login, 403 not your resource, 404 not found, 409 conflict with the entity's current state, 429 too many login attempts).\n\nRun the collection top to bottom with the Collection Runner: folders are ordered by dependency and the tests save ids and tokens in collection variables. The API stores data in SQLite (campusmarket.db), so the first request picks a new runId and every run uses fresh emails; the collection can be re-run without resetting the database.\n\nBefore starting the API, set the JWT signing key (at least 32 bytes), e.g. dotnet user-secrets set \"Jwt:SigningKey\" \"<random 32+ characters>\".\n\nLogin is rate limited per client IP (5 attempts per minute by default, every attempt counts). Folder 02 logs in 6 times, so start the API with a higher limit, as CI does: RateLimiting__Login__PermitLimit=10 dotnet run. Folder 19 runs last and uses up the window on purpose; wait a minute before running the collection again.",
+    "description": "20 folders covering every endpoint: Auth (login, Google login, /auth/me), 6 Members, 8 Listings and 1 Reservations slice. Routes are versioned by URL segment (/api/v{version}/...); the version comes from the apiVersion collection variable and every versioned response must report the api-supported-versions header.\n\nAuth: the collection sends Authorization: Bearer {{sellerToken}} by default. Folder 02 logs in three members and saves sellerToken, otherToken and buyerToken; requests acting as someone else override the auth with one of the others, and anonymous requests (sign-up, login, listing reads) use No Auth. Without a valid token, protected routes answer a bare 401 with WWW-Authenticate: Bearer.\n\nExpected failures come back as ProblemDetails (400 validation, 401 bad credentials on login, 403 not your resource, 404 not found, 409 conflict with the entity's current state, 429 too many login attempts, 503 Google sign-in not configured).\n\nRun the collection top to bottom with the Collection Runner: folders are ordered by dependency and the tests save ids and tokens in collection variables. The API stores data in SQLite (campusmarket.db), so the first request picks a new runId and every run uses fresh emails; the collection can be re-run without resetting the database.\n\nBefore starting the API, set the JWT signing key (at least 32 bytes), e.g. dotnet user-secrets set \"Jwt:SigningKey\" \"<random 32+ characters>\".\n\nLogin is rate limited per client IP (5 attempts per minute by default, every attempt counts). Folder 02 logs in 6 times and folder 19 tries Google sign-in twice (the two share the limit), so start the API with a higher limit, as CI does: RateLimiting__Login__PermitLimit=10 dotnet run. Folder 20 runs last and uses up the window on purpose; wait a minute before running the collection again.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -4239,8 +4239,102 @@
       ]
     },
     {
-      "name": "19 Auth - Login rate limit",
-      "description": "POST /api/v{version}/auth/login is limited per client IP (RateLimiting:Login in appsettings.json: 5 attempts per 60-second window; CI raises it so folder 02 fits). Every attempt counts, successful or not. This folder runs last because it uses up the window: it repeats a login with the correct password until the API answers 429, then checks the ProblemDetails body and the Retry-After header. Wait for the window to end before running the collection again.",
+      "name": "19 Auth - LoginWithGoogle",
+      "description": "POST /api/v{version}/auth/google exchanges a Google ID token for an access token. A real Google token can't be scripted, so this folder checks a missing and a made-up token. It shares the login rate limit with folder 02.",
+      "item": [
+        {
+          "name": "400 missing idToken",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 Bad Request\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"detail explains why\", () => pm.expect(pm.response.json().detail).to.eql(\"IdToken is required.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/auth/google",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "auth",
+                "google"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idToken\": \"\"\n}"
+            }
+          }
+        },
+        {
+          "name": "401 or 503 edge case: a made-up token is never accepted",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// 503 when the API has no Google:ClientId (as in CI), 401 when it has one: either way no access token.",
+                  "pm.test(\"401 Unauthorized or 503 Service Unavailable\", () => pm.expect([401, 503]).to.include(pm.response.code));",
+                  "pm.test(\"body is ProblemDetails\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"));",
+                  "pm.test(\"no access token\", () => pm.expect(pm.response.json()).to.not.have.property(\"accessToken\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v{{apiVersion}}/auth/google",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v{{apiVersion}}",
+                "auth",
+                "google"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idToken\": \"not-a-real-google-token\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "20 Auth - Login rate limit",
+      "description": "POST /api/v{version}/auth/login is limited per client IP (RateLimiting:Login in appsettings.json: 5 attempts per 60-second window; CI raises it so folders 02 and 19 fit). Every attempt counts, successful or not. This folder runs last because it uses up the window: it repeats a login with the correct password until the API answers 429, then checks the ProblemDetails body and the Retry-After header. Wait for the window to end before running the collection again.",
       "item": [
         {
           "name": "429 edge case: logging in again and again is rejected, even with the correct password",

@@ -22,9 +22,15 @@ public sealed class MemberConfiguration : IEntityTypeConfiguration<Member>
 
         builder.HasIndex(m => m.Email).IsUnique();
 
+        // Null for members who only sign in with Google.
         builder.Property(m => m.PasswordHash)
-            .IsRequired()
             .HasMaxLength(Member.MaxPasswordHashLength);
+
+        builder.Property(m => m.GoogleSubject)
+            .HasMaxLength(Member.MaxGoogleSubjectLength);
+
+        // One member per Google account. SQLite allows any number of NULLs in a UNIQUE index, so password-only members don't clash.
+        builder.HasIndex(m => m.GoogleSubject).IsUnique();
 
         builder.Property(m => m.CreatedAt).IsRequired();
     }

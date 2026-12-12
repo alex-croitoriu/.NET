@@ -21,6 +21,9 @@ public sealed class EfMemberRepository(CampusMarketDbContext db) : IMemberReposi
     public Task<Member?> GetByEmailAsync(Email email, CancellationToken cancellationToken = default) =>
         db.Members.FirstOrDefaultAsync(m => m.Email == email, cancellationToken);
 
+    public Task<Member?> GetByGoogleSubjectAsync(string googleSubject, CancellationToken cancellationToken = default) =>
+        db.Members.FirstOrDefaultAsync(m => m.GoogleSubject == googleSubject, cancellationToken);
+
     public async Task<IReadOnlyList<Member>> GetAllAsync(CancellationToken cancellationToken = default) =>
         await db.Members.AsNoTracking().ToListAsync(cancellationToken);
 }

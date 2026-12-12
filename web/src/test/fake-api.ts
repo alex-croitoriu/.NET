@@ -10,7 +10,7 @@
  *
  * Reset after every test (setup.ts). A request without a route fails the request and logs an error.
  */
-import { AxiosError, type AxiosAdapter, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios'
+import { AxiosError, AxiosHeaders, type AxiosAdapter, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios'
 
 import { api } from '@/shared/api/http'
 import type { ProblemDetails } from '@/shared/api/problem'
@@ -124,6 +124,22 @@ export const fakeApi = {
 export function problem(status: number, detail?: string): FakeResponse {
   const body: ProblemDetails = { status, title: `Error ${status}`, detail }
   return { status, body }
+}
+
+/**
+ * The error the generated client rejects with for a ProblemDetails response, for testing pure functions
+ * that take one (components get theirs through fakeApi and problem()).
+ */
+export function apiError(status: number, detail?: string): AxiosError {
+  const config = { headers: new AxiosHeaders() } as InternalAxiosRequestConfig
+  const response: AxiosResponse = { status, data: problem(status, detail).body, statusText: '', headers: {}, config }
+  return new AxiosError(
+    `Request failed with status code ${status}`,
+    status >= 500 ? AxiosError.ERR_BAD_RESPONSE : AxiosError.ERR_BAD_REQUEST,
+    config,
+    {},
+    response,
+  )
 }
 
 /** A response that waits until `resolve` is called: for asserting loading states. */

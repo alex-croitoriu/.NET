@@ -140,6 +140,18 @@ describe('PriceSuggestion', () => {
     expect(fakeApi.calls('POST', SUGGEST).at(-1)?.body).toMatchObject({ listPrice: { amount: 30000 } })
   })
 
+  it('says what is missing again when a field is cleared after a suggestion, offering to ask again', async () => {
+    fakeApi.on('POST', SUGGEST, () => ({ body: aSuggestion({ suggestedPrice: 120 }) }))
+    const { user } = renderPanel()
+    await user.click(screen.getByRole('button', { name: 'Suggest a price' }))
+    await screen.findByRole('button', useButton('120'))
+
+    await user.clear(screen.getByLabelText('Original price'))
+
+    expect(screen.getByText('Add the original price to get a suggested price.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Suggest again' })).toBeDisabled()
+  })
+
   it('says suggestions are unavailable when the model isn’t loaded (503)', async () => {
     fakeApi.on('POST', SUGGEST, () => problem(503, 'The price model is not loaded.'))
     const { user } = renderPanel()

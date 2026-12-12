@@ -12,8 +12,17 @@ import { Field } from '@/shared/ui/field'
  * The Photos field of the listing form: thumbnails of the photos (the first is the cover), a remove
  * button on each, and an "Add photos" tile that opens the file picker or takes dropped files.
  * Tiles fade in and out and the rest slide into place, so adding and removing stays legible.
+ * `id` names the field (its label, hint and error point at it); change it only when a page shows two.
  */
-export function PhotoPicker({ photos, disabled = false }: { photos: PhotoDrafts; disabled?: boolean }) {
+export function PhotoPicker({
+  photos,
+  disabled = false,
+  id = 'photos',
+}: {
+  photos: PhotoDrafts
+  disabled?: boolean
+  id?: string
+}) {
   const input = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
   const count = photos.items.length
@@ -26,7 +35,7 @@ export function PhotoPicker({ photos, disabled = false }: { photos: PhotoDrafts;
 
   return (
     <Field
-      id="photos"
+      id={id}
       label="Photos"
       hint={`Up to ${MAX_PHOTOS} JPEG, PNG or WebP photos, ${MAX_PHOTO_MB} MB each. The first one is the cover.`}
       error={photos.problem}
@@ -56,55 +65,24 @@ export function PhotoPicker({ photos, disabled = false }: { photos: PhotoDrafts;
                 transition={spring.snappy}
                 className="squircle relative aspect-square overflow-hidden rounded-md bg-muted"
               >
-                <img
-                  src={item.url}
-                  alt={i === 0 ? 'Photo 1, the cover' : `Photo ${i + 1}`}
-                  width={160}
-                  height={160}
-                  decoding="async"
-                  draggable={false}
-                  className="size-full object-cover"
+                <PhotoTile
+                  url={item.url}
+                  index={i}
+                  uploading={photos.uploading === item.key}
+                  disabled={disabled}
+                  onRemove={() => photos.remove(item.key)}
                 />
-                {i === 0 && (
-                  <span className="pointer-events-none absolute bottom-1 left-1 rounded-full bg-foreground/60 px-1.5 py-0.5 text-[0.6875rem] font-medium text-background backdrop-blur-sm">
-                    Cover
-                  </span>
-                )}
-                {photos.uploading === item.key ? (
-                  <div className="absolute inset-0 grid place-items-center bg-background/60" aria-label="Uploading">
-                    <Loader2Icon className="size-5 animate-spin text-foreground" aria-hidden />
-                  </div>
-                ) : (
-                  <Button
-                    type="button"
-                    variant="overlay"
-                    size="icon-xs"
-                    aria-label={`Remove photo ${i + 1}`}
-                    disabled={disabled}
-                    onClick={() => photos.remove(item.key)}
-                    className="absolute top-1 right-1"
-                  >
-                    <XIcon />
-                  </Button>
-                )}
               </motion.li>
             ))}
             {!photos.full && (
               <motion.li key="add" layout transition={spring.snappy} className="aspect-square">
-                <button
-                  id="photos"
-                  type="button"
+                <AddPhotosButton
+                  id={id}
+                  count={count}
                   disabled={disabled}
+                  described={photos.problem ? `${id}-error` : `${id}-hint`}
                   onClick={() => input.current?.click()}
-                  aria-describedby={photos.problem ? 'photos-error' : 'photos-hint'}
-                  className="squircle flex size-full cursor-pointer touch-manipulation flex-col items-center justify-center gap-1 rounded-md border-2 border-dashed border-border text-muted-foreground outline-none transition-colors duration-150 ease-out hover:border-primary/50 hover:bg-muted/60 hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 active:bg-muted disabled:pointer-events-none disabled:opacity-50"
-                >
-                  <ImagePlusIcon className="size-5" aria-hidden />
-                  <span className="text-xs font-medium">{count === 0 ? 'Add photos' : 'Add more'}</span>
-                  <span className="tabular text-[0.6875rem]">
-                    {count} of {MAX_PHOTOS}
-                  </span>
-                </button>
+                />
               </motion.li>
             )}
           </AnimatePresence>
@@ -123,5 +101,89 @@ export function PhotoPicker({ photos, disabled = false }: { photos: PhotoDrafts;
         }}
       />
     </Field>
+  )
+}
+
+/** A chosen photo: the first is marked as the cover; a spinner while it uploads, otherwise a remove button. */
+function PhotoTile({
+  url,
+  index,
+  uploading,
+  disabled,
+  onRemove,
+}: {
+  url: string
+  index: number
+  uploading: boolean
+  disabled: boolean
+  onRemove: () => void
+}) {
+  return (
+    <>
+      <img
+        src={url}
+        alt={index === 0 ? 'Photo 1, the cover' : `Photo ${index + 1}`}
+        width={160}
+        height={160}
+        decoding="async"
+        draggable={false}
+        className="size-full object-cover"
+      />
+      {index === 0 && (
+        <span className="pointer-events-none absolute bottom-1 left-1 rounded-full bg-foreground/60 px-1.5 py-0.5 text-[0.6875rem] font-medium text-background backdrop-blur-sm">
+          Cover
+        </span>
+      )}
+      {uploading ? (
+        <div className="absolute inset-0 grid place-items-center bg-background/60" aria-label="Uploading">
+          <Loader2Icon className="size-5 animate-spin text-foreground" aria-hidden />
+        </div>
+      ) : (
+        <Button
+          type="button"
+          variant="overlay"
+          size="icon-xs"
+          aria-label={`Remove photo ${index + 1}`}
+          disabled={disabled}
+          onClick={onRemove}
+          className="absolute top-1 right-1"
+        >
+          <XIcon />
+        </Button>
+      )}
+    </>
+  )
+}
+
+/** The tile that opens the file picker, with how many photos there are of the maximum. */
+function AddPhotosButton({
+  id,
+  count,
+  disabled,
+  described,
+  onClick,
+}: {
+  id: string
+  count: number
+  disabled: boolean
+  /** The id of the hint or, when there's a problem, the error. */
+  described: string
+  onClick: () => void
+}) {
+  return (
+    <button
+      id={id}
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      aria-describedby={described}
+      className="squircle flex size-full cursor-pointer touch-manipulation flex-col items-center justify-center gap-1 rounded-md border-2 border-dashed border-border text-muted-foreground outline-none transition-colors duration-150 ease-out hover:border-primary/50 hover:bg-muted/60 hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 active:bg-muted disabled:pointer-events-none disabled:opacity-50"
+    >
+      <ImagePlusIcon className="size-5" aria-hidden />
+      <span className="text-xs font-medium">{count === 0 ? 'Add photos' : 'Add more'}</span>
+      <span className="tabular text-[0.6875rem]">
+        {count} of {MAX_PHOTOS}
+      </span>
+    </button>
   )
 }

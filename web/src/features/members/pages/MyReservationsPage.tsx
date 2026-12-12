@@ -10,6 +10,7 @@ import { formatDateTime, formatRelative } from '@/shared/lib/format'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
+import { EmptyState } from '@/shared/ui/empty-state'
 import { ContentSwap, PageTransition, Reveal, RevealGroup } from '@/shared/ui/reveal'
 import { Skeleton } from '@/shared/ui/skeleton'
 
@@ -49,16 +50,16 @@ export function MyReservationsPage() {
       >
         {items && items.length === 0 ? (
           <Reveal>
-            <Card className="items-center gap-3 px-6 py-12 text-center">
-              <CalendarClockIcon className="size-6 text-muted-foreground" aria-hidden />
-              <p className="font-medium">Nothing reserved yet</p>
-              <p className="max-w-xs text-sm text-pretty text-muted-foreground">
-                Reserve a listing and it shows up here with the time the seller holds it until.
-              </p>
-              <Button asChild variant="outline" className="mt-2">
-                <Link to="/listings">Browse listings</Link>
-              </Button>
-            </Card>
+            <EmptyState
+              icon={CalendarClockIcon}
+              title="Nothing reserved yet"
+              description="Reserve a listing and it shows up here with the time the seller holds it until."
+              actions={
+                <Button asChild variant="outline">
+                  <Link to="/listings">Browse listings</Link>
+                </Button>
+              }
+            />
           </Reveal>
         ) : (
           <RevealGroup as="ul" className="flex flex-col gap-3">

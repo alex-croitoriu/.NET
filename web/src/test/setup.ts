@@ -8,6 +8,7 @@ import { MotionGlobalConfig } from 'motion/react'
 import { afterEach, vi } from 'vitest'
 
 import { resetFakeApi } from './fake-api'
+import { authToken } from '@/shared/lib/auth-token'
 
 // Motion jumps straight to each animation's end state: no waiting for springs in tests.
 MotionGlobalConfig.skipAnimations = true
@@ -44,5 +45,7 @@ Element.prototype.scrollTo = () => {}
 afterEach(() => {
   cleanup()
   resetFakeApi()
+  // Signed out again (signInAs); clear() also stops the token's expiry timer.
+  authToken.clear('logout')
   localStorage.clear()
 })

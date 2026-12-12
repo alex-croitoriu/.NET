@@ -1,4 +1,4 @@
-import { BookOpenIcon, CopyIcon, LogOutIcon, PlusIcon, Trash2Icon } from 'lucide-react'
+import { BookOpenIcon, CopyIcon, LogOutIcon, PackageOpenIcon, PlusIcon, RotateCwIcon, SearchXIcon, Trash2Icon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -25,6 +25,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/shared/ui/dropdown-menu'
+import { EmptyState } from '@/shared/ui/empty-state'
 import { Field } from '@/shared/ui/field'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
@@ -57,9 +58,9 @@ const samplePhotos: CarouselPhoto[] = [
 ]
 
 /** The listing form's Photos field, live: pick, drop and remove files (they're only staged here). */
-function PhotoPickerDemo() {
+function PhotoPickerDemo({ id }: { id: string }) {
   const photos = usePhotoDrafts()
-  return <PhotoPicker photos={photos} />
+  return <PhotoPicker photos={photos} id={id} />
 }
 
 const supportsSquircle = typeof CSS !== 'undefined' && CSS.supports('corner-shape', 'squircle')
@@ -347,14 +348,14 @@ export function StyleguideSections({ scope }: { scope: 'light' | 'dark' }) {
 
       <Section
         title="Photos"
-        description="PhotoCarousel: swipe on touch, arrows on hover or keyboard focus (cards), or always (a listing's page, with counter and thumbnails). Dots show the position. The listing form's PhotoPicker (light column) stages photos: drop or pick files, remove them; the first is the cover."
+        description="PhotoCarousel: swipe on touch, arrows on hover or keyboard focus (cards), or always (a listing's page, with counter and thumbnails). Dots show the position. The listing form's PhotoPicker stages photos: drop or pick files, remove them; the first is the cover."
       >
         <div className="grid gap-6 sm:grid-cols-2">
           <PhotoCarousel photos={samplePhotos} label="Card photos" />
           <PhotoCarousel photos={samplePhotos} label="Listing page photos" controls="always" counter thumbnails />
         </div>
-        {/* Once per page: the field has a fixed id (its label points at it). */}
-        {scope === 'light' && <PhotoPickerDemo />}
+        {/* One per theme column, each with its own id so the labels stay unique on the page. */}
+        <PhotoPickerDemo id={id('photos')} />
       </Section>
 
       <Section title="Tabs">
@@ -463,6 +464,49 @@ export function StyleguideSections({ scope }: { scope: 'light' | 'dark' }) {
             <Skeleton className="h-8 w-20" />
           </div>
         </Card>
+      </Section>
+
+      <Section
+        title="Empty states"
+        description={'<EmptyState> stands in for content that isn’t there: an empty list, no results, a listing that is missing or didn’t load. Say what happened, then offer the next step. Error cards skip the icon; a missing page’s card uses titleAs="h1".'}
+      >
+        <div className="grid gap-4 lg:grid-cols-3">
+          <EmptyState
+            icon={PackageOpenIcon}
+            title="Nothing for sale yet"
+            description="New listings appear here as soon as sellers publish them."
+            actions={
+              <Button variant="outline" onClick={() => toast('Opens Sell something')}>
+                Sell something
+              </Button>
+            }
+          />
+          <EmptyState
+            icon={SearchXIcon}
+            title="Nothing matches “calculus” in laptops"
+            description="Check the spelling, or try fewer or shorter words."
+            actions={
+              <>
+                <Button variant="outline" onClick={() => toast('Searches all categories')}>
+                  Search all categories
+                </Button>
+                <Button variant="ghost" onClick={() => toast('Clears the search')}>
+                  Clear search
+                </Button>
+              </>
+            }
+          />
+          <EmptyState
+            title="Listings didn’t load"
+            description="Check that the API is running, then try again."
+            actions={
+              <Button variant="outline" onClick={() => toast('Tries again')}>
+                <RotateCwIcon />
+                Try again
+              </Button>
+            }
+          />
+        </div>
       </Section>
 
       <MotionSection />

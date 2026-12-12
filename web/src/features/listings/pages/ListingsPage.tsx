@@ -8,7 +8,7 @@ import { ListingSearch } from '../components/ListingSearch'
 import { useGetListings } from '@/shared/api/generated/listings/listings'
 import { ListingCategory } from '@/shared/api/generated/model'
 import { Button } from '@/shared/ui/button'
-import { Card } from '@/shared/ui/card'
+import { EmptyState } from '@/shared/ui/empty-state'
 import { ContentSwap, PageTransition, Reveal, RevealGroup } from '@/shared/ui/reveal'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs'
 
@@ -132,56 +132,51 @@ export function ListingsPage() {
           >
             {listings.isError && !data ? (
               <Reveal>
-                <Card className="items-center gap-3 px-6 py-12 text-center">
-                  <p className="font-medium">Listings didn’t load</p>
-                  <p className="max-w-xs text-sm text-pretty text-muted-foreground">
-                    Check that the API is running, then try again.
-                  </p>
-                  <Button variant="outline" className="mt-2" loading={listings.isFetching} onClick={() => listings.refetch()}>
-                    <RotateCwIcon />
-                    Try again
-                  </Button>
-                </Card>
+                <EmptyState
+                  title="Listings didn’t load"
+                  description="Check that the API is running, then try again."
+                  actions={
+                    <Button variant="outline" loading={listings.isFetching} onClick={() => listings.refetch()}>
+                      <RotateCwIcon />
+                      Try again
+                    </Button>
+                  }
+                />
               </Reveal>
             ) : data && data.items.length === 0 && query ? (
               <Reveal>
-                <Card className="items-center gap-3 px-6 py-12 text-center">
-                  <SearchXIcon className="size-6 text-muted-foreground" aria-hidden />
-                  <p className="font-medium">
-                    Nothing matches “{query}”{category ? ` in ${categoryLabel[category].toLowerCase()}` : ''}
-                  </p>
-                  <p className="max-w-xs text-sm text-pretty text-muted-foreground">
-                    Check the spelling, or try fewer or shorter words. Every word has to appear in the title or
-                    description.
-                  </p>
-                  <div className="mt-2 flex flex-wrap justify-center gap-2">
-                    {category && (
-                      <Button variant="outline" onClick={() => update({ category: ALL })}>
-                        Search all categories
+                <EmptyState
+                  icon={SearchXIcon}
+                  title={<>Nothing matches “{query}”{category ? ` in ${categoryLabel[category].toLowerCase()}` : ''}</>}
+                  description="Check the spelling, or try fewer or shorter words. Every word has to appear in the title or description."
+                  actions={
+                    <>
+                      {category && (
+                        <Button variant="outline" onClick={() => update({ category: ALL })}>
+                          Search all categories
+                        </Button>
+                      )}
+                      <Button variant={category ? 'ghost' : 'outline'} onClick={() => update({ q: '' })}>
+                        Clear search
                       </Button>
-                    )}
-                    <Button variant={category ? 'ghost' : 'outline'} onClick={() => update({ q: '' })}>
-                      Clear search
-                    </Button>
-                  </div>
-                </Card>
+                    </>
+                  }
+                />
               </Reveal>
             ) : data && data.items.length === 0 ? (
               <Reveal>
-                <Card className="items-center gap-3 px-6 py-12 text-center">
-                  <PackageOpenIcon className="size-6 text-muted-foreground" aria-hidden />
-                  <p className="font-medium">
-                    {category ? `No ${categoryLabel[category].toLowerCase()} right now` : 'Nothing for sale yet'}
-                  </p>
-                  <p className="max-w-xs text-sm text-pretty text-muted-foreground">
-                    New listings appear here as soon as sellers publish them.
-                  </p>
-                  {category && (
-                    <Button variant="outline" className="mt-2" onClick={() => update({ category: ALL })}>
-                      Show everything
-                    </Button>
-                  )}
-                </Card>
+                <EmptyState
+                  icon={PackageOpenIcon}
+                  title={category ? `No ${categoryLabel[category].toLowerCase()} right now` : 'Nothing for sale yet'}
+                  description="New listings appear here as soon as sellers publish them."
+                  actions={
+                    category && (
+                      <Button variant="outline" onClick={() => update({ category: ALL })}>
+                        Show everything
+                      </Button>
+                    )
+                  }
+                />
               </Reveal>
             ) : data ? (
               <RevealGroup

@@ -1,4 +1,4 @@
-import { ChevronLeftIcon, LockIcon, PackageOpenIcon } from 'lucide-react'
+import { ChevronLeftIcon, LockIcon, type LucideIcon, PackageOpenIcon } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
@@ -14,6 +14,7 @@ import type { GetListingByIdResponse } from '@/shared/api/generated/model'
 import { problemMessage, problemStatus } from '@/shared/api/problem'
 import { Button } from '@/shared/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card'
+import { EmptyState } from '@/shared/ui/empty-state'
 import { ContentSwap, PageTransition, Reveal } from '@/shared/ui/reveal'
 import { Skeleton } from '@/shared/ui/skeleton'
 
@@ -47,11 +48,11 @@ export function EditListingPage() {
       <ContentSwap loading={listing.isPending || isLoadingMember} skeleton={<EditSkeleton />}>
         {listing.data && member ? (
           listing.data.sellerId !== member.id ? (
-            <Notice icon={<LockIcon />} title="You can only edit your own listings">
+            <Notice icon={LockIcon} title="You can only edit your own listings">
               This listing belongs to another student.
             </Notice>
           ) : listing.data.status === 'Reserved' || listing.data.status === 'Sold' ? (
-            <Notice icon={<LockIcon />} title={listing.data.status === 'Sold' ? 'Sold listings can’t be edited' : 'Reserved listings can’t be edited'}>
+            <Notice icon={LockIcon} title={listing.data.status === 'Sold' ? 'Sold listings can’t be edited' : 'Reserved listings can’t be edited'}>
               {listing.data.status === 'Sold'
                 ? 'The sale is done, so the listing stays as the buyer saw it.'
                 : 'A buyer is holding it at the price they saw, so the details stay as they are.'}
@@ -64,7 +65,7 @@ export function EditListingPage() {
             </Reveal>
           )
         ) : problemStatus(listing.error) === 404 ? (
-          <Notice icon={<PackageOpenIcon />} title="This listing doesn’t exist">
+          <Notice icon={PackageOpenIcon} title="This listing doesn’t exist">
             You may have deleted it, or the link is incomplete.
           </Notice>
         ) : listing.isError ? (
@@ -162,17 +163,19 @@ function EditForm({ listing }: { listing: GetListingByIdResponse }) {
   )
 }
 
-function Notice({ icon, title, children }: { icon?: ReactNode; title: string; children: ReactNode }) {
+function Notice({ icon, title, children }: { icon?: LucideIcon; title: string; children: ReactNode }) {
   return (
     <Reveal>
-      <Card className="items-center gap-3 px-6 py-12 text-center">
-        {icon && <span className="text-muted-foreground [&_svg]:size-6" aria-hidden>{icon}</span>}
-        <p className="font-medium">{title}</p>
-        <p className="max-w-xs text-sm text-pretty text-muted-foreground">{children}</p>
-        <Button asChild variant="outline" className="mt-2">
-          <Link to="/listings">Browse listings</Link>
-        </Button>
-      </Card>
+      <EmptyState
+        icon={icon}
+        title={title}
+        description={children}
+        actions={
+          <Button asChild variant="outline">
+            <Link to="/listings">Browse listings</Link>
+          </Button>
+        }
+      />
     </Reveal>
   )
 }

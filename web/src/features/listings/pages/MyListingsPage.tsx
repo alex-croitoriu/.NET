@@ -25,6 +25,7 @@ import { formatDate, moneyParts } from '@/shared/lib/format'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
+import { EmptyState } from '@/shared/ui/empty-state'
 import { ContentSwap, PageTransition, Reveal, RevealGroup } from '@/shared/ui/reveal'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs'
@@ -138,27 +139,31 @@ export function MyListingsPage() {
           >
             {listings.isError && !items ? (
               <Reveal>
-                <Card className="items-center gap-3 px-6 py-12 text-center">
-                  <p className="font-medium">Your listings didn’t load</p>
-                  <p className="max-w-xs text-sm text-pretty text-muted-foreground">Check that the API is running, then try again.</p>
-                  <Button variant="outline" className="mt-2" loading={listings.isFetching} onClick={() => listings.refetch()}>
-                    <RotateCwIcon />
-                    Try again
-                  </Button>
-                </Card>
+                <EmptyState
+                  title="Your listings didn’t load"
+                  description="Check that the API is running, then try again."
+                  actions={
+                    <Button variant="outline" loading={listings.isFetching} onClick={() => listings.refetch()}>
+                      <RotateCwIcon />
+                      Try again
+                    </Button>
+                  }
+                />
               </Reveal>
             ) : shown.length === 0 ? (
               <Reveal initial={revealed ? false : undefined}>
-                <Card className="items-center gap-3 px-6 py-12 text-center">
-                  <current.empty.icon className="size-6 text-muted-foreground" aria-hidden />
-                  <p className="font-medium">{current.empty.title}</p>
-                  <p className="max-w-xs text-sm text-pretty text-muted-foreground">{current.empty.body}</p>
-                  {(current.status === 'Draft' || current.status === 'Active') && (
-                    <Button asChild variant="outline" className="mt-2">
-                      <Link to="/listings/new">Sell something</Link>
-                    </Button>
-                  )}
-                </Card>
+                <EmptyState
+                  icon={current.empty.icon}
+                  title={current.empty.title}
+                  description={current.empty.body}
+                  actions={
+                    (current.status === 'Draft' || current.status === 'Active') && (
+                      <Button asChild variant="outline">
+                        <Link to="/listings/new">Sell something</Link>
+                      </Button>
+                    )
+                  }
+                />
               </Reveal>
             ) : (
               <RevealGroup as="ul" className="flex flex-col gap-3" onAnimationComplete={() => setRevealed(true)}>

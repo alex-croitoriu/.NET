@@ -19,6 +19,7 @@ import { cn } from '@/shared/lib/utils'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
+import { EmptyState } from '@/shared/ui/empty-state'
 import { ContentSwap, PageTransition, Reveal, RevealGroup } from '@/shared/ui/reveal'
 import { Skeleton } from '@/shared/ui/skeleton'
 
@@ -50,29 +51,31 @@ export function ListingDetailPage() {
           <ListingDetail listing={listing.data} now={now} />
         ) : problemStatus(listing.error) === 404 ? (
           <Reveal>
-            <Card className="items-center gap-3 px-6 py-12 text-center">
-              <PackageOpenIcon className="size-6 text-muted-foreground" aria-hidden />
-              <h1 className="font-medium">This listing doesn’t exist</h1>
-              <p className="max-w-xs text-sm text-pretty text-muted-foreground">
-                The seller may have deleted it, or the link is incomplete.
-              </p>
-              <Button asChild variant="outline" className="mt-2">
-                <Link to="/listings">Browse listings</Link>
-              </Button>
-            </Card>
+            <EmptyState
+              icon={PackageOpenIcon}
+              titleAs="h1"
+              title="This listing doesn’t exist"
+              description="The seller may have deleted it, or the link is incomplete."
+              actions={
+                <Button asChild variant="outline">
+                  <Link to="/listings">Browse listings</Link>
+                </Button>
+              }
+            />
           </Reveal>
         ) : listing.isError ? (
           <Reveal>
-            <Card className="items-center gap-3 px-6 py-12 text-center">
-              <h1 className="font-medium">This listing didn’t load</h1>
-              <p className="max-w-xs text-sm text-pretty text-muted-foreground">
-                Check that the API is running, then try again.
-              </p>
-              <Button variant="outline" className="mt-2" loading={listing.isFetching} onClick={() => listing.refetch()}>
-                <RotateCwIcon />
-                Try again
-              </Button>
-            </Card>
+            <EmptyState
+              titleAs="h1"
+              title="This listing didn’t load"
+              description="Check that the API is running, then try again."
+              actions={
+                <Button variant="outline" loading={listing.isFetching} onClick={() => listing.refetch()}>
+                  <RotateCwIcon />
+                  Try again
+                </Button>
+              }
+            />
           </Reveal>
         ) : null}
       </ContentSwap>

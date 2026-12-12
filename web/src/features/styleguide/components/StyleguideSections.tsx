@@ -1,4 +1,4 @@
-import { BookOpenIcon, CopyIcon, LogOutIcon, PlusIcon, Trash2Icon } from 'lucide-react'
+import { BookOpenIcon, CopyIcon, LogOutIcon, PackageOpenIcon, PlusIcon, RotateCwIcon, SearchXIcon, Trash2Icon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -25,6 +25,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/shared/ui/dropdown-menu'
+import { EmptyState } from '@/shared/ui/empty-state'
 import { Field } from '@/shared/ui/field'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
@@ -463,6 +464,49 @@ export function StyleguideSections({ scope }: { scope: 'light' | 'dark' }) {
             <Skeleton className="h-8 w-20" />
           </div>
         </Card>
+      </Section>
+
+      <Section
+        title="Empty states"
+        description={'<EmptyState> stands in for content that isn’t there: an empty list, no results, a listing that is missing or didn’t load. Say what happened, then offer the next step. Error cards skip the icon; a missing page’s card uses titleAs="h1".'}
+      >
+        <div className="grid gap-4 lg:grid-cols-3">
+          <EmptyState
+            icon={PackageOpenIcon}
+            title="Nothing for sale yet"
+            description="New listings appear here as soon as sellers publish them."
+            actions={
+              <Button variant="outline" onClick={() => toast('Opens Sell something')}>
+                Sell something
+              </Button>
+            }
+          />
+          <EmptyState
+            icon={SearchXIcon}
+            title="Nothing matches “calculus” in laptops"
+            description="Check the spelling, or try fewer or shorter words."
+            actions={
+              <>
+                <Button variant="outline" onClick={() => toast('Searches all categories')}>
+                  Search all categories
+                </Button>
+                <Button variant="ghost" onClick={() => toast('Clears the search')}>
+                  Clear search
+                </Button>
+              </>
+            }
+          />
+          <EmptyState
+            title="Listings didn’t load"
+            description="Check that the API is running, then try again."
+            actions={
+              <Button variant="outline" onClick={() => toast('Tries again')}>
+                <RotateCwIcon />
+                Try again
+              </Button>
+            }
+          />
+        </div>
       </Section>
 
       <MotionSection />

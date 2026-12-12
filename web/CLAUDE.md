@@ -56,7 +56,7 @@ src/
     index.ts                the feature's public API: the only file other code may import
   shared/
     ui/                     shadcn components (button, card, input, label, dialog, dropdown-menu, tabs, sonner, skeleton, badge)
-                            + reveal.tsx (PageTransition, Reveal, RevealGroup, ContentSwap), field.tsx (Field)
+                            + reveal.tsx (PageTransition, Reveal, RevealGroup, ContentSwap), field.tsx (Field), empty-state.tsx (EmptyState)
     lib/                    utils (cn), motion presets, theme, auth token, formatters
     api/                    http.ts (axios + orval mutator), problem.ts, generated/
   test/                     setup.ts, render.tsx (renderWithProviders), fake-api.ts (fakeApi): test helpers only
@@ -103,6 +103,7 @@ To add a feature, create `src/features/<name>/` with the folders above, export i
 - **Tab bars never scroll sideways.** On phones, `<TabsList wrap className="grid-cols-2">` turns the bar into rows inside the same pill (pick columns so the longest label fits at 360px); the header's nav tabs share the row's width and use a `short` label where needed. Don't put tabs, pills or anything with a shadow inside an `overflow-x-auto` box: it clips the shadow into a hard edge.
 - **Photos** use `<PhotoCarousel>` (`src/shared/ui/photo-carousel.tsx`): a CSS scroll-snap strip (native swipe and trackpad scroll), arrows with `variant="overlay"`, position dots, and optionally a counter and thumbnails. On cards, arrows appear on hover or focus with a fine pointer (touch swipes) and every photo links to the listing; on the listing page they're always shown. `GET /v1/listings` only carries `coverPhotoUrl`, so `ListingCardPhotos` loads the full set (`GET /v1/listings/{id}`, the detail page's own query) when the card nears the viewport. A listing without photos shows `NoPhoto` (its category's icon) so cards keep one shape. Photo URLs from the API (`/api/v1/listings/{id}/photos/{photoId}`) go straight into `src`.
 - **Adding and removing photos** happens in the listing form's Photos field (`PhotoPicker` + `usePhotoDrafts`, `features/listings`), on Sell something and Edit listing. Changes are staged and only sent when the page saves (`photos.save(listingId)`: removals first, then uploads in order, first photo = cover), so Cancel discards them. Files are checked against the API's limits before upload (JPEG/PNG/WebP, 5 MB, 5 photos). If an upload fails after a new listing was created, the page continues on that listing's edit page instead of retrying, so no duplicate listing is created.
+- **Empty, missing and failed content** uses `<EmptyState icon title description actions>` (`src/shared/ui/empty-state.tsx`) inside a `<Reveal>`: an empty list, no search results, a listing that doesn't exist or didn't load. It says what happened and offers the next step (buttons go in `actions`, without their own margin). Error cards skip the icon; when the card is the page's only content, use `titleAs="h1"`. Don't rebuild the card by hand.
 - Add every new component, variant and state to `/styleguide` (`src/features/styleguide`).
 
 ### Every interactive element has all of these states

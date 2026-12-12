@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 import { ListingCard, ListingCardSkeleton } from '@/features/listings'
 import { useGetListings } from '@/shared/api/generated/listings/listings'
 import { Button } from '@/shared/ui/button'
-import { Card } from '@/shared/ui/card'
+import { EmptyState } from '@/shared/ui/empty-state'
 import { ContentSwap, Reveal, RevealGroup } from '@/shared/ui/reveal'
 
 const COUNT = 6
@@ -56,20 +56,22 @@ export function FeaturedListings() {
           </RevealGroup>
         ) : (
           <Reveal>
-            <Card className="items-center gap-3 px-6 py-12 text-center">
-              <PackageOpenIcon className="size-6 text-muted-foreground" aria-hidden />
-              <p className="font-medium">{listings.isError ? 'Listings didn’t load' : 'Nothing for sale yet'}</p>
-              <p className="max-w-xs text-sm text-pretty text-muted-foreground">
-                {listings.isError
+            <EmptyState
+              icon={PackageOpenIcon}
+              title={listings.isError ? 'Listings didn’t load' : 'Nothing for sale yet'}
+              description={
+                listings.isError
                   ? 'Check that the API is running, then reload the page.'
-                  : 'Be the first: list something you no longer need.'}
-              </p>
-              {!listings.isError && (
-                <Button asChild variant="outline" className="mt-2">
-                  <Link to="/listings/new">Sell something</Link>
-                </Button>
-              )}
-            </Card>
+                  : 'Be the first: list something you no longer need.'
+              }
+              actions={
+                !listings.isError && (
+                  <Button asChild variant="outline">
+                    <Link to="/listings/new">Sell something</Link>
+                  </Button>
+                )
+              }
+            />
           </Reveal>
         )}
       </ContentSwap>

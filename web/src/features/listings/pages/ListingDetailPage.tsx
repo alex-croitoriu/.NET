@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 
 import { categorySingular, conditionLabel, reservationBadge, statusBadge } from '../components/labels'
 import { ConfirmSaleButton } from '../components/ConfirmSaleButton'
+import { effectiveStatus, isHoldRunning, runningHold } from '../components/holds'
 import { ListingGallery } from '../components/ListingPhotos'
 import { HoldNote } from '../components/HoldNote'
 import { ReserveButton } from '../components/ReserveButton'
@@ -85,10 +86,9 @@ export function ListingDetailPage() {
 
 function ListingDetail({ listing, now }: { listing: GetListingByIdResponse; now: number }) {
   const { member } = useSession()
-  // The server releases a lapsed hold lazily (on the next reserve), so a "Reserved" listing whose hold
-  // has passed can already be reserved again.
-  const hold = listing.reservations.find((r) => r.status === 'Active' && Date.parse(r.expiresAt) > now)
-  const effectiveStatus = listing.status === 'Reserved' && !hold ? 'Active' : listing.status
+  // A "Reserved" listing whose hold has passed can already be reserved again (see holds.ts).
+  const hold = runningHold(listing.reservations, now)
+  const status = effectiveStatus(listing.status, hold)
 
   return (
     <RevealGroup className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-x-10">
@@ -102,7 +102,7 @@ function ListingDetail({ listing, now }: { listing: GetListingByIdResponse; now:
       <Reveal as="header" className="flex flex-col gap-3 lg:col-start-1">
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-sm text-muted-foreground">{categorySingular[listing.category]}</p>
-          <Badge variant={statusBadge[effectiveStatus].variant}>{statusBadge[effectiveStatus].label}</Badge>
+          <Badge variant={statusBadge[status].variant}>{statusBadge[status].label}</Badge>
         </div>
         <h1 className="font-display text-4xl text-balance sm:text-5xl">{listing.title}</h1>
         <p className="text-muted-foreground">{conditionLabel[listing.condition]}</p>
@@ -116,7 +116,7 @@ function ListingDetail({ listing, now }: { listing: GetListingByIdResponse; now:
       >
         <PricePanel
           listing={listing}
-          effectiveStatus={effectiveStatus}
+          effectiveStatus={status}
           hold={hold}
           isSeller={member?.id === listing.sellerId}
           isHolder={!!hold && member?.id === hold.buyerId}
@@ -135,69 +135,90 @@ function ListingDetail({ listing, now }: { listing: GetListingByIdResponse; now:
         )}
       </Reveal>
 
-      <Reveal as="section" aria-labelledby="listing-details" className="flex flex-col gap-3 lg:col-start-1">
-        <h2 id="listing-details" className="font-display text-2xl">
-          Details
-        </h2>
-        <Card className="gap-0 px-5 py-1">
-          <dl className="divide-y">
-            <Fact term="Category">{categorySingular[listing.category]}</Fact>
-            <Fact term="Condition">{conditionLabel[listing.condition]}</Fact>
-            {listing.purchasedOn && (
-              <Fact term="Age">
-                {formatAge(listing.purchasedOn, now)}, bought {formatMonthYear(listing.purchasedOn)}
-              </Fact>
-            )}
-            {listing.originalPrice != null && (
-              <Fact term="Original price">
-                <span className="tabular">{formatMoney(listing.originalPrice, listing.currency)}</span>
-              </Fact>
-            )}
-            <Fact term="Listed">
-              <time dateTime={listing.createdAt}>{formatDate(listing.createdAt)}</time>
-            </Fact>
-            {listing.soldAt && (
-              <Fact term="Sold">
-                <time dateTime={listing.soldAt}>{formatDate(listing.soldAt)}</time>
-                {listing.soldPrice != null && (
-                  <>
-                    {' '}
-                    for <span className="tabular">{formatMoney(listing.soldPrice, listing.currency)}</span>
-                  </>
-                )}
-              </Fact>
-            )}
-          </dl>
-        </Card>
-      </Reveal>
+      <DetailsSection listing={listing} now={now} />
 
       {listing.reservations.length > 0 && (
-        <Reveal as="section" aria-labelledby="listing-reservations" className="flex flex-col gap-3 lg:col-start-1">
-          <h2 id="listing-reservations" className="font-display text-2xl">
-            Reservations
-          </h2>
-          <Card className="gap-0 px-5 py-1">
-            <ul className="divide-y">
-              {[...listing.reservations]
-                .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
-                .map((reservation) => (
-                  <ReservationRow
-                    key={reservation.id}
-                    reservation={reservation}
-                    isYou={member?.id === reservation.buyerId}
-                    // Buyer names are for the seller only; everyone else sees "Another student".
-                    showBuyer={member?.id === listing.sellerId}
-                    now={now}
-                  />
-                ))}
-            </ul>
-          </Card>
-        </Reveal>
+        <ReservationsSection listing={listing} memberId={member?.id} now={now} />
       )}
     </RevealGroup>
   )
 }
 
+/** The facts a buyer compares: category, condition, age, what it cost new, when it was listed and sold. */
+function DetailsSection({ listing, now }: { listing: GetListingByIdResponse; now: number }) {
+  return (
+    <Reveal as="section" aria-labelledby="listing-details" className="flex flex-col gap-3 lg:col-start-1">
+      <h2 id="listing-details" className="font-display text-2xl">
+        Details
+      </h2>
+      <Card className="gap-0 px-5 py-1">
+        <dl className="divide-y">
+          <Fact term="Category">{categorySingular[listing.category]}</Fact>
+          <Fact term="Condition">{conditionLabel[listing.condition]}</Fact>
+          {listing.purchasedOn && (
+            <Fact term="Age">
+              {formatAge(listing.purchasedOn, now)}, bought {formatMonthYear(listing.purchasedOn)}
+            </Fact>
+          )}
+          {listing.originalPrice != null && (
+            <Fact term="Original price">
+              <span className="tabular">{formatMoney(listing.originalPrice, listing.currency)}</span>
+            </Fact>
+          )}
+          <Fact term="Listed">
+            <time dateTime={listing.createdAt}>{formatDate(listing.createdAt)}</time>
+          </Fact>
+          {listing.soldAt && (
+            <Fact term="Sold">
+              <time dateTime={listing.soldAt}>{formatDate(listing.soldAt)}</time>
+              {listing.soldPrice != null && (
+                <>
+                  {' '}
+                  for <span className="tabular">{formatMoney(listing.soldPrice, listing.currency)}</span>
+                </>
+              )}
+            </Fact>
+          )}
+        </dl>
+      </Card>
+    </Reveal>
+  )
+}
+
+/** Every reservation, newest first. Buyer names are for the seller only; everyone else sees "Another student". */
+function ReservationsSection({
+  listing,
+  memberId,
+  now,
+}: {
+  listing: GetListingByIdResponse
+  memberId: string | undefined
+  now: number
+}) {
+  const newestFirst = [...listing.reservations].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+  return (
+    <Reveal as="section" aria-labelledby="listing-reservations" className="flex flex-col gap-3 lg:col-start-1">
+      <h2 id="listing-reservations" className="font-display text-2xl">
+        Reservations
+      </h2>
+      <Card className="gap-0 px-5 py-1">
+        <ul className="divide-y">
+          {newestFirst.map((reservation) => (
+            <ReservationRow
+              key={reservation.id}
+              reservation={reservation}
+              isYou={memberId === reservation.buyerId}
+              showBuyer={memberId === listing.sellerId}
+              now={now}
+            />
+          ))}
+        </ul>
+      </Card>
+    </Reveal>
+  )
+}
+
+/** The price, loud, and what this visitor can do: the seller's actions or the buyer's. */
 function PricePanel({
   listing,
   effectiveStatus,
@@ -232,42 +253,66 @@ function PricePanel({
 
       {isSeller ? (
         <SellerActions listing={listing} hold={hold} now={now} />
-      ) : effectiveStatus === 'Active' ? (
-        <div className="flex flex-col gap-3">
-          <ReserveButton listing={{ ...listing, status: 'Active' }} size="lg" className="w-full" />
-          <p className="text-sm text-pretty text-muted-foreground">
-            The seller holds it for you for 48 hours. If you don’t buy it by then, it goes back on sale.
-          </p>
-        </div>
-      ) : effectiveStatus === 'Reserved' && hold ? (
-        isHolder ? (
-          <div className="flex flex-col gap-3">
-            <p className="text-sm text-pretty">
-              Held for you until{' '}
-              <time dateTime={hold.expiresAt} className="font-medium">
-                {formatDateTime(hold.expiresAt)}
-              </time>
-              .
-            </p>
-            <Button asChild variant="outline" className="w-full">
-              <Link to="/reservations">My reservations</Link>
-            </Button>
-          </div>
-        ) : (
-          <p className="text-sm text-pretty text-muted-foreground">
-            Another student reserved this until{' '}
-            <time dateTime={hold.expiresAt} className="font-medium text-foreground">
-              {formatDateTime(hold.expiresAt)}
-            </time>
-            . If they don’t buy it, it goes back on sale.
-          </p>
-        )
-      ) : effectiveStatus === 'Sold' ? (
-        <p className="text-sm text-muted-foreground">This item has been sold.</p>
       ) : (
-        <p className="text-sm text-muted-foreground">This listing isn’t published yet.</p>
+        <BuyerActions listing={listing} effectiveStatus={effectiveStatus} hold={hold} isHolder={isHolder} />
       )}
     </Card>
+  )
+}
+
+/** Anyone but the seller: reserve it, see your own hold, or see why it can't be reserved. */
+function BuyerActions({
+  listing,
+  effectiveStatus,
+  hold,
+  isHolder,
+}: {
+  listing: GetListingByIdResponse
+  effectiveStatus: GetListingByIdResponse['status']
+  hold: ReservationResponse | undefined
+  isHolder: boolean
+}) {
+  if (effectiveStatus === 'Active') {
+    return (
+      <div className="flex flex-col gap-3">
+        <ReserveButton listing={{ ...listing, status: 'Active' }} size="lg" className="w-full" />
+        <p className="text-sm text-pretty text-muted-foreground">
+          The seller holds it for you for 48 hours. If you don’t buy it by then, it goes back on sale.
+        </p>
+      </div>
+    )
+  }
+  if (effectiveStatus === 'Reserved' && hold && isHolder) {
+    return (
+      <div className="flex flex-col gap-3">
+        <p className="text-sm text-pretty">
+          Held for you until{' '}
+          <time dateTime={hold.expiresAt} className="font-medium">
+            {formatDateTime(hold.expiresAt)}
+          </time>
+          .
+        </p>
+        <Button asChild variant="outline" className="w-full">
+          <Link to="/reservations">My reservations</Link>
+        </Button>
+      </div>
+    )
+  }
+  if (effectiveStatus === 'Reserved' && hold) {
+    return (
+      <p className="text-sm text-pretty text-muted-foreground">
+        Another student reserved this until{' '}
+        <time dateTime={hold.expiresAt} className="font-medium text-foreground">
+          {formatDateTime(hold.expiresAt)}
+        </time>
+        . If they don’t buy it, it goes back on sale.
+      </p>
+    )
+  }
+  return (
+    <p className="text-sm text-muted-foreground">
+      {effectiveStatus === 'Sold' ? 'This item has been sold.' : 'This listing isn’t published yet.'}
+    </p>
   )
 }
 
@@ -358,8 +403,8 @@ function ReservationRow({
   now: number
 }) {
   const buyer = useBuyer(showBuyer ? reservation.buyerId : undefined)
-  // Same lazy-expiry rule as the panel: an "Active" hold past its time has ended.
-  const lapsed = reservation.status === 'Active' && Date.parse(reservation.expiresAt) <= now
+  // Same lazy-expiry rule as the panel (holds.ts): an "Active" hold past its time has ended.
+  const lapsed = reservation.status === 'Active' && !isHoldRunning(reservation, now)
   const badge = reservationBadge[lapsed ? 'Expired' : reservation.status]
 
   return (

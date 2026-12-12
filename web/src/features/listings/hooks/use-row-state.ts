@@ -1,3 +1,4 @@
+import { runningHold } from '../components/holds'
 import { useGetListingById } from '@/shared/api/generated/listings/listings'
 import type { GetListingByIdResponse, MyListingItem, ReservationResponse } from '@/shared/api/generated/model'
 
@@ -31,7 +32,7 @@ export function rowState(
   if (item.status === 'Active') return { kind: 'active' }
   if (loading) return { kind: 'loading' }
   const reservations = listing?.reservations ?? []
-  const hold = reservations.find((r) => r.status === 'Active' && Date.parse(r.expiresAt) > now)
+  const hold = runningHold(reservations, now)
   if (hold) return { kind: 'held', hold }
   const confirmed = reservations.find((r) => r.status === 'Confirmed')
   if (confirmed) return { kind: 'sold-to', buyerId: confirmed.buyerId, soldAt: listing?.soldAt ?? undefined }

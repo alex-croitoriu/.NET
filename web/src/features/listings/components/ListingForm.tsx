@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { type ChangeEvent, type FormEvent, type ReactNode, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 
+import { useListingForm } from '../hooks/use-listing-form'
 import { categorySingular, conditionLabel } from './labels'
 import { type ListingFormValues, today } from './listing-values'
 import { PriceSuggestion } from './PriceSuggestion'
@@ -14,24 +15,6 @@ import { Textarea } from '@/shared/ui/textarea'
 // Domain/Listings/Listing.cs
 const MAX_TITLE = 120
 const MAX_DESCRIPTION = 2000
-
-type FieldName = 'title' | 'price' | 'originalPrice' | 'purchasedOn'
-
-// The same rules as the domain (Listing.SetDetails), so most mistakes never reach the API.
-function validate(values: ListingFormValues): Partial<Record<FieldName, string>> {
-  const errors: Partial<Record<FieldName, string>> = {}
-  if (!values.title.trim()) errors.title = 'Add a title.'
-  const price = Number(values.price)
-  if (!values.price) errors.price = 'Add a price.'
-  else if (!Number.isFinite(price) || price <= 0) errors.price = 'The price must be more than 0.'
-  if (values.originalPrice && !(Number(values.originalPrice) > 0))
-    errors.originalPrice = 'The original price must be more than 0, or leave it empty.'
-  if (values.purchasedOn && values.purchasedOn > today()) errors.purchasedOn = 'The purchase date can’t be in the future.'
-  return errors
-}
-
-// Matches the order on screen, so a failed submit focuses the topmost invalid field.
-const order: FieldName[] = ['title', 'originalPrice', 'purchasedOn', 'price']
 
 /**
  * The fields of a listing, shared by "Sell something" and "Edit listing". The page supplies the submit
@@ -63,62 +46,11 @@ export function ListingForm({
    */
   suggestPrice?: 'new' | 'on-sale'
 }) {
-  const [values, setValues] = useState(initialValues)
-  const [touched, setTouched] = useState<Partial<Record<FieldName, boolean>>>({})
-  const refs = useRef<Partial<Record<FieldName, HTMLInputElement | null>>>({})
-  const errors = validate(values)
-  const shown = (name: FieldName) => (touched[name] ? errors[name] : undefined)
-
-  function set<K extends keyof ListingFormValues>(name: K, value: ListingFormValues[K]) {
-    setValues((current) => ({ ...current, [name]: value }))
-  }
-
-  function control(name: FieldName, hint?: boolean) {
-    const message = shown(name)
-    return {
-      id: name,
-      name,
-      ref: (el: HTMLInputElement | null) => {
-        refs.current[name] = el
-      },
-      value: values[name],
-      onChange: (e: ChangeEvent<HTMLInputElement>) => set(name, e.target.value),
-      onBlur: () => setTouched((t) => ({ ...t, [name]: true })),
-      'aria-invalid': message ? true : undefined,
-      'aria-describedby': message ? `${name}-error` : hint ? `${name}-hint` : undefined,
-    }
-  }
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null
-    const intent = submitter?.value ?? ''
-    const invalid = order.find((name) => errors[name])
-    if (invalid) {
-      setTouched({ title: true, price: true, originalPrice: true, purchasedOn: true })
-      refs.current[invalid]?.focus()
-      return
-    }
-    onSubmit(values, intent)
-  }
+  const { values, set, touch, shown, control, handleSubmit } = useListingForm(initialValues, onSubmit)
 
   return (
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
-      <AnimatePresence initial={false}>
-        {error && (
-          <motion.p
-            key="error"
-            role="alert"
-            variants={fadeUp}
-            initial="hidden"
-            animate="visible"
-            exit="exit"
-            className="squircle rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive dark:text-foreground"
-          >
-            {error}
-          </motion.p>
-        )}
-      </AnimatePresence>
+      <FormAlert error={error} />
 
       {photos}
 
@@ -138,36 +70,12 @@ export function ListingForm({
         />
       </Field>
 
-      <div className="grid gap-5 sm:grid-cols-2">
-        <Field id="category" label="Category">
-          <Select value={values.category} onValueChange={(v) => set('category', v as ListingCategory)}>
-            <SelectTrigger id="category" className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {Object.values(ListingCategory).map((c) => (
-                <SelectItem key={c} value={c}>
-                  {categorySingular[c]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
-        <Field id="condition" label="Condition">
-          <Select value={values.condition} onValueChange={(v) => set('condition', v as ItemCondition)}>
-            <SelectTrigger id="condition" className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {Object.values(ItemCondition).map((c) => (
-                <SelectItem key={c} value={c}>
-                  {conditionLabel[c]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
-      </div>
+      <ItemFields
+        category={values.category}
+        condition={values.condition}
+        onCategory={(v) => set('category', v)}
+        onCondition={(v) => set('condition', v)}
+      />
 
       <div className="grid gap-5 sm:grid-cols-2">
         <Field id="originalPrice" label="Original price" hint="Optional. What you paid new." error={shown('originalPrice')}>
@@ -202,7 +110,7 @@ export function ListingForm({
             onSale={suggestPrice === 'on-sale'}
             onUse={(price) => {
               set('price', String(price))
-              setTouched((t) => ({ ...t, price: true }))
+              touch('price')
             }}
           />
         )}
@@ -220,6 +128,73 @@ function MoneyInput({ currency, children }: { currency: string; children: ReactN
       <span className="pointer-events-none absolute inset-y-0 right-3 grid place-items-center text-sm text-muted-foreground">
         {currency}
       </span>
+    </div>
+  )
+}
+
+/** Server errors (ProblemDetails) above the fields. */
+function FormAlert({ error }: { error: string | null }) {
+  return (
+    <AnimatePresence initial={false}>
+      {error && (
+        <motion.p
+          key="error"
+          role="alert"
+          variants={fadeUp}
+          initial="hidden"
+          animate="visible"
+          exit="exit"
+          className="squircle rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive dark:text-foreground"
+        >
+          {error}
+        </motion.p>
+      )}
+    </AnimatePresence>
+  )
+}
+
+/** What the item is: category and condition. */
+function ItemFields({
+  category,
+  condition,
+  onCategory,
+  onCondition,
+}: {
+  category: ListingCategory
+  condition: ItemCondition
+  onCategory: (category: ListingCategory) => void
+  onCondition: (condition: ItemCondition) => void
+}) {
+  return (
+    <div className="grid gap-5 sm:grid-cols-2">
+      <Field id="category" label="Category">
+        <Select value={category} onValueChange={(v) => onCategory(v as ListingCategory)}>
+          <SelectTrigger id="category" className="w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {Object.values(ListingCategory).map((c) => (
+              <SelectItem key={c} value={c}>
+                {categorySingular[c]}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </Field>
+      <Field id="condition" label="Condition">
+        <Select value={condition} onValueChange={(v) => onCondition(v as ItemCondition)}>
+          <SelectTrigger id="condition" className="w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {Object.values(ItemCondition).map((c) => (
+              <SelectItem key={c} value={c}>
+                {conditionLabel[c]}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </Field>
     </div>
   )
 }

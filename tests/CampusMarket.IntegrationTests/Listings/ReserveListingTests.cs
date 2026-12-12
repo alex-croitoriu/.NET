@@ -2,7 +2,9 @@ using System.Net;
 using CampusMarket.Domain.Listings;
 using CampusMarket.Domain.Reservations;
 using CampusMarket.Features.Listings.ReserveListing;
+using CampusMarket.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CampusMarket.IntegrationTests.Listings;
 
@@ -79,6 +81,43 @@ public sealed class ReserveListingTests : IntegrationTestBase
         var reservation = Assert.Single(saved.Reservations);
         Assert.Equal(firstReservation.Id, reservation.Id);
         Assert.Equal(TestIds.MemberId, reservation.BuyerId);
+    }
+
+    // Two buyers reserve at the same moment: both requests load the Active listing (Version 2), the other buyer
+    // saves first. The domain rule can't see that (this request still holds Active), so only Listing.Version as
+    // concurrency token stops a second reservation: the stale UPDATE matches no row and the request answers 409.
+    [Fact]
+    public async Task Given_AnotherBuyerReservesWhileTheRequestIsInFlight_When_Reserving_Then_Returns409AndOnlyTheFirstReservationIsStored()
+    {
+        var buyer = NewMember(TestIds.BuyerId, "Ion Rusu", "ion.rusu@uaic.ro");
+        var otherBuyer = NewMember(TestIds.MemberId, "Maria Ionescu", "maria.ionescu@uaic.ro");
+        var listing = NewListing(TestIds.ListingId);
+        listing.Publish();
+        await SeedAsync(buyer, otherBuyer, listing);
+        AuthenticateAs(buyer.Id);
+        var otherReservationId = Guid.Empty;
+        Factory.BeforeNextSave = async () =>
+        {
+            using var scope = Factory.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<CampusMarketDbContext>();
+            var sameListing = await db.Listings.SingleAsync();
+            otherReservationId = sameListing.Reserve(otherBuyer.Id, 0, Factory.Clock.GetUtcNow()).Value.Id;
+            await db.SaveChangesAsync();
+        };
+
+        var response = await Client.PostAsync($"/api/v1/listings/{listing.Id}/reservations", null);
+
+        await AssertProblemAsync(response, HttpStatusCode.Conflict, "Conflict",
+            $"Listing {listing.Id} was changed by another request.");
+
+        Assert.Null(Factory.BeforeNextSave);
+        var saved = await QueryDbAsync(db => db.Listings.SingleAsync());
+        Assert.Equal(ListingStatus.Reserved, saved.Status);
+        Assert.Equal(3, saved.Version);
+        var reservation = Assert.Single(saved.Reservations);
+        Assert.Equal(otherReservationId, reservation.Id);
+        Assert.Equal(otherBuyer.Id, reservation.BuyerId);
+        Assert.Equal(ReservationStatus.Active, reservation.Status);
     }
 
     [Fact]

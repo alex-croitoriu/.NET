@@ -32,6 +32,10 @@ public sealed class CampusMarketApiFactory(
 
     public FakeGoogleIdTokenValidator Google { get; } = new();
 
+    // Set by concurrency tests: runs once, just before the next SaveChanges, as if another request had saved
+    // first (see RunBeforeNextSaveInterceptor). A field, so the interceptor can clear it atomically.
+    public Func<Task>? BeforeNextSave;
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         _connection.Open();
@@ -52,7 +56,8 @@ public sealed class CampusMarketApiFactory(
         {
             services.RemoveAll<DbContextOptions<CampusMarketDbContext>>();
             services.RemoveAll<IDbContextOptionsConfiguration<CampusMarketDbContext>>();
-            services.AddDbContext<CampusMarketDbContext>(options => options.UseSqlite(_connection));
+            services.AddDbContext<CampusMarketDbContext>(options =>
+                options.UseSqlite(_connection).AddInterceptors(new RunBeforeNextSaveInterceptor(this)));
 
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(Clock);
